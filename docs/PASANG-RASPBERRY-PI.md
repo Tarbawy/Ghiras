@@ -170,15 +170,19 @@ Untuk menghentikan Ghiras sahaja: `sudo tailscale serve --https=9444 off` (janga
 
 ## 6b. Akses awam melalui Tailscale Funnel (pilihan)
 
-Funnel membuka Ghiras kepada **internet** (tanpa aplikasi Tailscale pada telefon). Funnel hanya menyokong port 443, 8443 dan 10000. Jika port itu sudah digunakan oleh aplikasi lain, gunakan laluan `/` pada 443 selagi laluan itu kosong (laluan lain seperti `/sppsm` kekal):
+Funnel membuka Ghiras kepada **internet** (tanpa aplikasi Tailscale pada telefon). Funnel hanya menyokong port 443, 8443 dan 10000, dan port-port ini mungkin sudah dikongsi oleh aplikasi lain (cth. `/sppsm`, Katalog).
+
+Ghiras menyokong laluan khas **`/ghiras`**, jadi ia boleh ditambah pada port Funnel sedia ada **tanpa menyentuh laluan `/`** atau laluan aplikasi lain. Konfigurasi Nginx (`deploy/nginx-ghiras.conf`) sudah melayan `/ghiras/` selain `/`.
 
 ```bash
-tailscale funnel status                      # semak laluan yang sudah digunakan
-sudo tailscale funnel --bg --https=443 --set-path=/ http://127.0.0.1:8082
-tailscale funnel status                      # pastikan /sppsm dan lain-lain masih ada
+tailscale funnel status                      # 1. semak laluan sedia ada; pastikan /ghiras belum digunakan
+sudo tailscale funnel --bg --https=443 --set-path=/ghiras http://127.0.0.1:8082/ghiras
+tailscale funnel status                      # 2. pastikan entri lain (/sppsm, :8443 dll.) masih sama
 ```
 
-Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net` → `php8.6 artisan config:cache`.
+> ⚠️ Jangan sekali-kali guna `--set-path=/` atau `tailscale serve --bg <url>` tanpa `--https=` dan `--set-path`: ia boleh menimpa laluan `/` aplikasi lain.
+
+Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net/ghiras` → `php8.6 artisan config:cache`, dan buka `https://rpi4b.<tailnet>.ts.net/ghiras/`.
 
 **Senarai semak keselamatan sebelum dibuka kepada awam:**
 
@@ -191,7 +195,7 @@ Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net` → `php8.6 arti
 
 Ghiras mengehadkan cubaan log masuk: 5 cubaan gagal bagi satu akaun/PIN dikunci 15 minit, dan setiap alamat IP dihadkan 20 cubaan seminit.
 
-Untuk menutup akses awam Ghiras sahaja: `sudo tailscale funnel --https=443 --set-path=/ off`.
+Untuk menutup akses awam Ghiras sahaja: `sudo tailscale funnel --https=443 --set-path=/ghiras off`.
 
 ## 7. Kemaskini selepas ini
 
