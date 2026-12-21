@@ -139,24 +139,32 @@ Untuk memasang sebagai aplikasi (PWA) pada telefon, pelayar memerlukan **HTTPS**
 Hanya peranti dalam tailnet anda (cth. telefon anak yang dipasang aplikasi Tailscale) boleh membuka Ghiras; ia tidak terbuka kepada internet.
 
 1. Dalam [konsol admin Tailscale](https://login.tailscale.com/admin/dns), hidupkan **MagicDNS** dan **HTTPS Certificates**.
-2. Di Pi:
+2. **Semak dahulu** apa yang sudah dilayan oleh Tailscale pada Pi ini. Jangan gunakan port yang sudah ada dalam senarai (terutamanya 443 jika aplikasi lain seperti SPPSM atau Funnel menggunakannya):
 
    ```bash
-   sudo tailscale serve --bg http://127.0.0.1:8082
-   tailscale serve status        # papar alamat https://rpi4b.<tailnet>.ts.net
+   tailscale serve status
    ```
 
-3. Dalam `/var/www/ghiras/.env`, tetapkan `APP_URL=https://rpi4b.<tailnet>.ts.net` (alamat daripada langkah 2), kemudian:
+3. Layan Ghiras pada **port HTTPS khas** (lalai 8444; tukar jika sudah digunakan):
+
+   ```bash
+   sudo tailscale serve --bg --https=8444 http://127.0.0.1:8082
+   tailscale serve status        # pastikan entri lain kekal tidak berubah
+   ```
+
+4. Dalam `/var/www/ghiras/.env`, tetapkan `APP_URL=https://rpi4b.<tailnet>.ts.net:8444`, kemudian:
 
    ```bash
    php8.6 artisan config:clear && php8.6 artisan config:cache
    ```
 
-4. Pada telefon (dengan Tailscale aktif), buka alamat `https://…ts.net` tersebut. Di Chrome: menu ⋮ → **Tambah ke skrin utama / Pasang aplikasi**. Di iPhone (Safari): Kongsi → **Add to Home Screen**.
+5. Pada telefon (dengan Tailscale aktif), buka `https://rpi4b.<tailnet>.ts.net:8444`. Di Chrome: menu ⋮ → **Pasang aplikasi / Tambah ke skrin utama**. Di iPhone (Safari): Kongsi → **Add to Home Screen**.
 
-Ghiras mempercayai proksi tempatan dan menganggap sambungan sebagai HTTPS apabila hos sepadan dengan `APP_URL`, jadi kuki selamat dan pengalihan berfungsi dengan betul. Akses terus melalui `http://rpi4b.local:8082` masih boleh digunakan dalam rangkaian rumah.
+Ghiras mempercayai proksi tempatan dan menganggap sambungan sebagai HTTPS apabila hos sepadan dengan `APP_URL`, jadi kuki selamat dan pengalihan berfungsi dengan betul, termasuk pada port bukan 443. Akses terus melalui `http://rpi4b.local:8082` masih boleh digunakan dalam rangkaian rumah.
 
-Untuk menghentikan: `sudo tailscale serve reset`.
+> ⚠️ Jangan jalankan `tailscale serve --bg http://127.0.0.1:8082` tanpa `--https=<port>`: ia akan mengambil alih `/` pada port 443 dan boleh menjejaskan laman lain di port itu.
+
+Untuk menghentikan Ghiras sahaja: `sudo tailscale serve --https=8444 off` (jangan guna `tailscale serve reset` kerana ia membuang semua entri, termasuk aplikasi lain).
 
 ## 7. Kemaskini selepas ini
 
