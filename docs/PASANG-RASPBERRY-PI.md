@@ -143,28 +143,29 @@ Hanya peranti dalam tailnet anda (cth. telefon anak yang dipasang aplikasi Tails
 
    ```bash
    tailscale serve status
+   sudo ss -ltnp | grep -E ':9444\b' || echo "Port 9444 kosong ✅"   # port juga tidak boleh digunakan oleh Nginx/aplikasi lain
    ```
 
-3. Layan Ghiras pada **port HTTPS khas** (lalai 8444; tukar jika sudah digunakan):
+3. Layan Ghiras pada **port HTTPS khas** (lalai 9444; tukar jika sudah digunakan):
 
    ```bash
-   sudo tailscale serve --bg --https=8444 http://127.0.0.1:8082
+   sudo tailscale serve --bg --https=9444 http://127.0.0.1:8082
    tailscale serve status        # pastikan entri lain kekal tidak berubah
    ```
 
-4. Dalam `/var/www/ghiras/.env`, tetapkan `APP_URL=https://rpi4b.<tailnet>.ts.net:8444`, kemudian:
+4. Dalam `/var/www/ghiras/.env`, tetapkan `APP_URL=https://rpi4b.<tailnet>.ts.net:9444`, kemudian:
 
    ```bash
    php8.6 artisan config:clear && php8.6 artisan config:cache
    ```
 
-5. Pada telefon (dengan Tailscale aktif), buka `https://rpi4b.<tailnet>.ts.net:8444`. Di Chrome: menu ⋮ → **Pasang aplikasi / Tambah ke skrin utama**. Di iPhone (Safari): Kongsi → **Add to Home Screen**.
+5. Pada telefon (dengan Tailscale aktif), buka `https://rpi4b.<tailnet>.ts.net:9444`. Di Chrome: menu ⋮ → **Pasang aplikasi / Tambah ke skrin utama**. Di iPhone (Safari): Kongsi → **Add to Home Screen**.
 
 Ghiras mempercayai proksi tempatan dan menganggap sambungan sebagai HTTPS apabila hos sepadan dengan `APP_URL`, jadi kuki selamat dan pengalihan berfungsi dengan betul, termasuk pada port bukan 443. Akses terus melalui `http://rpi4b.local:8082` masih boleh digunakan dalam rangkaian rumah.
 
 > ⚠️ Jangan jalankan `tailscale serve --bg http://127.0.0.1:8082` tanpa `--https=<port>`: ia akan mengambil alih `/` pada port 443 dan boleh menjejaskan laman lain di port itu.
 
-Untuk menghentikan Ghiras sahaja: `sudo tailscale serve --https=8444 off` (jangan guna `tailscale serve reset` kerana ia membuang semua entri, termasuk aplikasi lain).
+Untuk menghentikan Ghiras sahaja: `sudo tailscale serve --https=9444 off` (jangan guna `tailscale serve reset` kerana ia membuang semua entri, termasuk aplikasi lain).
 
 ## 7. Kemaskini selepas ini
 
