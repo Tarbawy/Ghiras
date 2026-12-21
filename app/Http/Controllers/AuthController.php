@@ -49,13 +49,11 @@ class AuthController extends Controller
             return back()->withInput()->with('danger', 'E-mel atau kata laluan tidak sah.');
         }
         RateLimiter::clear($key);
-        $m = DB::table('family_members as fm')->join('families as f', 'f.id', '=', 'fm.family_id')
-            ->where('fm.user_id', $user->id)->where('fm.role', 'parent')->where('f.is_active', true)
-            ->orderBy('fm.id')->value('fm.family_id');
+        $m = FamilyService::parentFamilyOf($user->id);
         if (!$m && !$user->isAdmin()) {
             return back()->withInput()->with('danger', 'Akaun ini tidak dikaitkan dengan mana-mana keluarga yang aktif.');
         }
-        return $this->signIn($request, $user, $m ? (int) $m : null, $m ? 'parent' : null, $request->boolean('remember'));
+        return $this->signIn($request, $user, $m, $m ? 'parent' : null, $request->boolean('remember'));
     }
 
     public function showChildLogin(Request $request)

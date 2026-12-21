@@ -229,6 +229,48 @@ class GhirasFlowTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_admin_without_family_can_create_own_family_and_add_children(): void
+    {
+        $uid = DB::table('users')->insertGetId(['name' => 'Pentadbir', 'email' => 'admin@contoh.my', 'password' => Hash::make('rahsia123'), 'system_role' => 'admin', 'is_active' => 1]);
+        $this->post('/masuk', ['email' => 'admin@contoh.my', 'password' => 'rahsia123'])->assertRedirect(route('admin.home'));
+        $this->get('/admin')->assertOk()->assertSee('belum mempunyai keluarga');
+        // Admin tanpa keluarga tidak boleh ke halaman ibu bapa
+        $this->get('/ibubapa/anak/baru')->assertRedirect(route('admin.home'));
+
+        // Borang tidak lengkap → ralat, bukan diam
+        $this->post('/admin/keluarga', ['family' => '', 'relation' => 'ayah', 'owner' => 'self'])->assertSessionHasErrors('family');
+
+        $this->post('/admin/keluarga', ['family' => 'Keluarga Ahmad', 'relation' => 'ayah', 'owner' => 'self'])
+            ->assertRedirect(route('parent.children.create'));
+        $fid = (int) DB::table('families')->where('name', 'Keluarga Ahmad')->value('id');
+        $this->assertDatabaseHas('family_members', ['family_id' => $fid, 'user_id' => $uid, 'role' => 'parent']);
+        $this->assertGreaterThan(0, DB::table('activities')->where('family_id', $fid)->count());
+
+        $cid = $this->addChild();
+        $this->assertDatabaseHas('family_members', ['family_id' => $fid, 'user_id' => $cid, 'role' => 'child']);
+        $this->post('/ibubapa/tetapan/ibubapa', ['name' => 'Ummi', 'email' => 'ummi@contoh.my', 'relation' => 'ibu', 'password' => 'rahsia123'])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('family_members')->where('family_id', $fid)->where('role', 'parent')->count());
+
+        // Halaman admin masih boleh dibuka dan memaparkan menu pentadbir
+        $this->get('/admin')->assertOk()->assertSee('Buka mod ibu bapa');
+
+        // Log masuk semula → terus ke keluarga
+        $this->post('/keluar');
+        $this->post('/masuk', ['email' => 'admin@contoh.my', 'password' => 'rahsia123'])->assertRedirect(route('parent.home'));
+    }
+
+    public function test_admin_can_create_family_with_new_parent_account(): void
+    {
+        DB::table('users')->insert(['name' => 'Pentadbir', 'email' => 'admin@contoh.my', 'password' => Hash::make('rahsia123'), 'system_role' => 'admin', 'is_active' => 1]);
+        $this->post('/masuk', ['email' => 'admin@contoh.my', 'password' => 'rahsia123']);
+        $this->post('/admin/keluarga', ['family' => 'Keluarga Ali', 'relation' => 'ayah', 'owner' => 'new'])->assertSessionHasErrors(['name', 'email', 'password']);
+        $this->post('/admin/keluarga', ['family' => 'Keluarga Ali', 'relation' => 'ayah', 'owner' => 'new', 'name' => 'Ali', 'email' => 'ali@contoh.my', 'password' => 'rahsia123'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertDatabaseHas('users', ['email' => 'ali@contoh.my', 'system_role' => 'user']);
+        $this->post('/keluar');
+        $this->post('/masuk', ['email' => 'ali@contoh.my', 'password' => 'rahsia123'])->assertRedirect(route('parent.home'));
+    }
+
     private function actingAsChild(int $cid, int $fid): void
     {
         $this->actingAs(\App\Models\User::find($cid))->withSession(['fid' => $fid, 'role' => 'child']);

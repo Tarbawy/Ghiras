@@ -29,9 +29,22 @@ Artisan::command('ghiras:admin {email} {--name=Pentadbir} {--password=}', functi
 
 Artisan::command('ghiras:family {email} {--family=} {--name=} {--relation=ayah} {--password=}', function (string $email) {
     $email = mb_strtolower($email);
-    if (DB::table('users')->where('email', $email)->exists()) {
-        $this->error("E-mel $email telah didaftarkan.");
-        return 1;
+    $existing = DB::table('users')->where('email', $email)->first();
+    if ($existing) {
+        if (FamilyService::parentFamilyOf((int) $existing->id)) {
+            $this->error("E-mel $email sudah menjadi ibu/bapa dalam satu keluarga. Tambah ahli lain melalui Tetapan dalam aplikasi.");
+            return 1;
+        }
+        // Akaun sedia ada (cth. pentadbir) tanpa keluarga: jadikan ibu/bapa keluarga baharu
+        $family = $this->option('family') ?: $this->ask('Nama keluarga');
+        if (!in_array($this->option('relation'), ['ayah', 'ibu', 'penjaga'], true)) {
+            $this->error('Hubungan tidak sah (ayah|ibu|penjaga).');
+            return 1;
+        }
+        $fid = FamilyService::createForUser($family, (int) $existing->id, $this->option('relation'));
+        $code = DB::table('families')->where('id', $fid)->value('code');
+        $this->info("Keluarga \"$family\" dicipta untuk akaun sedia ada $email. Kod keluarga: $code. Log keluar dan masuk semula.");
+        return 0;
     }
     $family = $this->option('family') ?: $this->ask('Nama keluarga');
     $name = $this->option('name') ?: $this->ask('Nama ibu/bapa');

@@ -88,6 +88,8 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
 // ===== Pentadbir sistem =====
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('home');
+    Route::post('/keluarga', [AdminController::class, 'createFamily'])->name('family.create');
+    Route::post('/keluarga-saya', [AdminController::class, 'enterFamily'])->name('family.enter');
     Route::post('/keluarga/{family}/status', [AdminController::class, 'toggleFamily'])->whereNumber('family')->name('family.toggle');
     Route::get('/templat', [AdminController::class, 'templates'])->name('templates');
     Route::post('/templat', [AdminController::class, 'saveTemplate'])->name('templates.save');

@@ -1,6 +1,6 @@
 @php
     use App\Support\Ctx;
-    $nav = $nav ?? (auth()->check() ? (Ctx::isChild() ? 'child' : (Ctx::isParent() ? 'parent' : (Ctx::isAdmin() ? 'admin' : 'none'))) : 'none');
+    $nav = $nav ?? (auth()->check() ? ((request()->routeIs('admin.*') && Ctx::isAdmin()) ? 'admin' : (Ctx::isChild() ? 'child' : (Ctx::isParent() ? 'parent' : (Ctx::isAdmin() ? 'admin' : 'none')))) : 'none');
     $pendingCount = $nav === 'parent' ? \App\Services\Tracker::pendingCount(Ctx::familyId()) : 0;
     $user = auth()->user();
 @endphp
@@ -56,8 +56,10 @@
                 @elseif($nav === 'child')
                     <li><a class="dropdown-item" href="{{ route('child.me') }}"><i class="bi bi-person me-2"></i>Profil saya</a></li>
                 @endif
-                @if(Ctx::isAdmin())
+                @if(Ctx::isAdmin() && $nav !== 'admin')
                     <li><a class="dropdown-item" href="{{ route('admin.home') }}"><i class="bi bi-shield-lock me-2"></i>Pentadbir sistem</a></li>
+                @elseif($nav === 'admin' && Ctx::isParent())
+                    <li><a class="dropdown-item" href="{{ route('parent.home') }}"><i class="bi bi-house-heart me-2"></i>Keluarga saya</a></li>
                 @endif
                 @if(Ctx::familyId())
                     <li><form method="post" action="{{ route('switch') }}">@csrf<button class="dropdown-item"><i class="bi bi-people me-2"></i>Tukar profil</button></form></li>

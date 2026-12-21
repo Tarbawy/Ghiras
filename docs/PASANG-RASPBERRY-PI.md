@@ -111,6 +111,8 @@ php8.6 artisan migrate --seed --force
 php8.6 artisan ghiras:admin emel.anda@contoh.my --name="Dr. Ahmad"     # akan minta kata laluan
 ```
 
+> **Penting:** akaun pentadbir hanya mengurus sistem. Selepas log masuk, di halaman Pentadbir pilih **Tambah keluarga → Saya sendiri** untuk mencipta keluarga anda; selepas itu barulah anak dan isteri/suami boleh ditambah (Anak → Tambah, dan Tetapan → Tambah ibu/ayah/penjaga).
+>
 > Alternatif: langkau arahan `ghiras:admin` dan buka `http://<ip-pi>:8082/pasang` untuk mencipta akaun pentadbir (dan keluarga anda) melalui pelayar.
 
 ## 5. Kolam PHP-FPM khas Ghiras
@@ -187,7 +189,7 @@ Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net/ghiras` → `php8
 **Senarai semak keselamatan sebelum dibuka kepada awam:**
 
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`
-- [ ] `GHIRAS_ALLOW_REGISTRATION=false` (lalai dalam production): orang awam tidak boleh mendaftar keluarga sendiri. Tambah keluarga dengan `php8.6 artisan ghiras:family emel@contoh.my`
+- [ ] `GHIRAS_ALLOW_REGISTRATION=false` (lalai dalam production): orang awam tidak boleh mendaftar keluarga sendiri. Tambah keluarga melalui halaman Pentadbir → **Tambah keluarga** (atau `php8.6 artisan ghiras:family emel@contoh.my`)
 - [ ] Akaun pentadbir telah dicipta (halaman `/pasang` tertutup secara automatik selepas itu)
 - [ ] Kata laluan ibu bapa kuat; PIN anak tidak mudah diteka (bukan 1234)
 - [ ] Data demo tidak dicipta pada pemasangan sebenar

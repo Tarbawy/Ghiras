@@ -41,6 +41,28 @@ final class FamilyService
         });
     }
 
+    /** Cipta keluarga baharu dengan pengguna sedia ada (cth. pentadbir) sebagai ibu/bapa. */
+    public static function createForUser(string $familyName, int $userId, string $relation): int
+    {
+        return DB::transaction(function () use ($familyName, $userId, $relation) {
+            $fid = DB::insert('families', ['name' => $familyName, 'code' => self::generateCode()]);
+            DB::insert('family_members', ['family_id' => $fid, 'user_id' => $userId, 'role' => 'parent', 'relation' => $relation]);
+            self::copyTemplates($fid);
+            return $fid;
+        });
+    }
+
+    /** Keluarga pertama yang aktif di mana pengguna ini ialah ibu/bapa. */
+    public static function parentFamilyOf(int $userId): ?int
+    {
+        $id = DB::value(
+            "SELECT fm.family_id FROM family_members fm JOIN families f ON f.id = fm.family_id
+             WHERE fm.user_id = ? AND fm.role = 'parent' AND f.is_active = 1 ORDER BY fm.id LIMIT 1",
+            [$userId]
+        );
+        return $id ? (int) $id : null;
+    }
+
     public static function copyTemplates(int $fid): void
     {
         $map = [];

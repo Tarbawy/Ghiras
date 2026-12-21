@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\FamilyService;
 use App\Services\Settings;
 use App\Support\Audit;
 use App\Support\Sql;
@@ -32,7 +33,48 @@ class AdminController extends Controller
             'families' => $families, 'stats' => $stats,
             'allowRegistration' => Settings::get(null, 'allow_registration', '1') === '1',
             'envRegistration' => (bool) config('ghiras.allow_registration'),
+            'myFamily' => FamilyService::parentFamilyOf((int) auth()->id()),
         ]);
+    }
+
+    /** Cipta keluarga: sama ada untuk pentadbir sendiri, atau dengan akaun ibu/bapa baharu. */
+    public function createFamily(Request $request)
+    {
+        $self = $request->input('owner') === 'self';
+        $data = $request->validate([
+            'family' => 'required|string|min:2|max:120',
+            'relation' => ['required', Rule::in(['ayah', 'ibu', 'penjaga'])],
+            'owner' => ['required', Rule::in(['self', 'new'])],
+            'name' => [Rule::requiredIf(!$self), 'nullable', 'string', 'min:2', 'max:120'],
+            'email' => [Rule::requiredIf(!$self), 'nullable', 'email', 'max:190', 'unique:users,email'],
+            'password' => [Rule::requiredIf(!$self), 'nullable', 'string', 'min:8'],
+        ], [], ['family' => 'nama keluarga', 'relation' => 'hubungan', 'name' => 'nama ibu/bapa', 'email' => 'e-mel', 'password' => 'kata laluan']);
+
+        if ($self) {
+            $uid = (int) auth()->id();
+            $fid = FamilyService::createForUser($data['family'], $uid, $data['relation']);
+            Audit::log('admin.family.create', 'family', $fid, ['owner' => 'self']);
+            session(['fid' => $fid, 'role' => 'parent']);
+            $code = Sql::value('SELECT code FROM families WHERE id = ?', [$fid]);
+            return redirect()->route('parent.children.create')
+                ->with('success', "Keluarga {$data['family']} dicipta (kod keluarga: $code). Anda kini dalam mod ibu bapa. Langkah seterusnya: tambah profil anak, kemudian tambah isteri/suami di Tetapan.");
+        }
+
+        $r = FamilyService::create($data['family'], $data['name'], $data['email'], $data['password'], $data['relation']);
+        Audit::log('admin.family.create', 'family', $r['family_id'], ['owner' => 'new']);
+        $code = Sql::value('SELECT code FROM families WHERE id = ?', [$r['family_id']]);
+        return back()->with('success', "Keluarga {$data['family']} dicipta (kod keluarga: $code). Ibu/bapa boleh log masuk dengan {$data['email']}.");
+    }
+
+    /** Pentadbir yang juga ibu/bapa: masuk ke mod keluarga sendiri. */
+    public function enterFamily()
+    {
+        $fid = FamilyService::parentFamilyOf((int) auth()->id());
+        if (!$fid) {
+            return back()->with('warning', 'Anda belum mempunyai keluarga. Cipta keluarga anda dahulu.');
+        }
+        session(['fid' => $fid, 'role' => 'parent']);
+        return redirect()->route('parent.home');
     }
 
     public function toggleFamily(int $family)
