@@ -75,6 +75,11 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::post('/tetapan/akaun', [SettingsController::class, 'account'])->name('settings.account');
 });
 
+// ===== App Ghiras Anak: pintu masuk dalam skop /anak/ (PWA khas anak) =====
+Route::get('/anak/masuk', [AuthController::class, 'kidsEntry'])->name('kids.entry');
+Route::post('/anak/masuk', [AuthController::class, 'kidsLogin'])->middleware('throttle:20,1');
+Route::post('/anak/masuk/kod', [AuthController::class, 'kidsCode'])->middleware('throttle:20,1')->name('kids.code');
+
 // ===== Anak =====
 Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group(function () {
     Route::get('/', [ChildController::class, 'home'])->name('home');

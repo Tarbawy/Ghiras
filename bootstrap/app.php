@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
-        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('anak', 'anak/*') ? route('kids.entry') : route('login'));
         $middleware->redirectUsersTo(fn () => \App\Support\Ctx::home());
         // Peranti keluarga: kuki kod keluarga tidak perlu disulitkan
         $middleware->encryptCookies(except: ['ghiras_family']);

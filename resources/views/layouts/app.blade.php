@@ -3,6 +3,8 @@
     $nav = $nav ?? (auth()->check() ? ((request()->routeIs('admin.*') && Ctx::isAdmin()) ? 'admin' : (Ctx::isChild() ? 'child' : (Ctx::isParent() ? 'parent' : (Ctx::isAdmin() ? 'admin' : 'none')))) : 'none');
     $pendingCount = $nav === 'parent' ? \App\Services\Tracker::pendingCount(Ctx::familyId()) : 0;
     $user = auth()->user();
+    // App Ghiras Anak (PWA berasingan, skop /anak/)
+    $kidsApp = request()->is('anak', 'anak/*');
 @endphp
 <!DOCTYPE html>
 <html lang="ms" data-bs-theme="light">
@@ -10,17 +12,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#059669">
+    <meta name="theme-color" content="{{ $kidsApp ? '#F97316' : '#059669' }}">
     <meta name="description" content="Ghiras — Sistem Tarbiah dan Pembangunan Sahsiah Keluarga">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Ghiras">
-    <title>{{ isset($title) ? $title . ' · ' : '' }}Ghiras | غِرَاس</title>
-    <link rel="manifest" href="{{ rel_asset('manifest.webmanifest') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ $kidsApp ? 'Ghiras Anak' : 'Ghiras' }}">
+    <title>{{ isset($title) ? $title . ' · ' : '' }}{{ $kidsApp ? 'Ghiras Anak' : 'Ghiras | غِرَاس' }}</title>
+    <link rel="manifest" href="{{ rel_asset($kidsApp ? 'anak.webmanifest' : 'manifest.webmanifest') }}">
     <link rel="icon" href="{{ rel_asset('favicon.ico') }}" sizes="32x32">
-    <link rel="icon" href="{{ rel_asset('icons/logo.svg') }}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ rel_asset('icons/apple-touch-icon.png') }}">
+    <link rel="icon" href="{{ rel_asset($kidsApp ? 'icons/anak.svg' : 'icons/logo.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ rel_asset($kidsApp ? 'icons/anak-180.png' : 'icons/apple-touch-icon.png') }}">
     <script>
         (function () { var t = localStorage.getItem('ghiras-theme'); if (!t || t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-bs-theme', t); })();
         window.GHIRAS_BASE = @json(rel_asset(''));
@@ -30,13 +32,17 @@
     <link rel="stylesheet" href="{{ asset_v('assets/css/app.css') }}">
     @stack('head')
 </head>
-<body class="{{ $nav === 'none' ? 'no-nav' : 'has-nav' }} {{ $bodyClass ?? '' }}">
+<body class="{{ $nav === 'none' ? 'no-nav' : 'has-nav' }} {{ $kidsApp ? 'g-kids' : '' }} {{ $bodyClass ?? '' }}">
 
 @if($nav !== 'none')
 <header class="g-topbar">
     <div class="container-lg d-flex align-items-center gap-2 py-2">
         <a href="{{ Ctx::home() }}" class="g-brand me-auto">
-            <img src="{{ rel_asset('icons/logo.svg') }}" alt=""> GHIRAS <span class="ar d-none d-sm-inline">غِرَاس</span>
+            @if($kidsApp)
+                <img src="{{ rel_asset('icons/anak.svg') }}" alt=""> <span class="g-kids-title">GHIRAS ANAK</span>
+            @else
+                <img src="{{ rel_asset('icons/logo.svg') }}" alt=""> GHIRAS <span class="ar d-none d-sm-inline">غِرَاس</span>
+            @endif
         </a>
         <nav class="g-desktop-nav d-none d-lg-flex gap-1 me-2">
             @include('partials.nav-links', ['nav' => $nav, 'pendingCount' => $pendingCount, 'desktop' => true])

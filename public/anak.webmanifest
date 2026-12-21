@@ -1,0 +1,24 @@
+{
+  "name": "Ghiras Anak — Kebun Kebaikanku",
+  "short_name": "Ghiras Anak",
+  "description": "Rekod amalan harian, kumpul bintang dan siram pokok kebaikanmu!",
+  "id": "anak/",
+  "start_url": "anak/masuk?sumber=pwa",
+  "scope": "anak/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF7ED",
+  "theme_color": "#F97316",
+  "lang": "ms",
+  "dir": "ltr",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/anak-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/anak-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/anak-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Amalan hari ini", "url": "anak/amalan", "icons": [{ "src": "icons/anak-192.png", "sizes": "192x192" }] },
+    { "name": "Kebun saya", "url": "anak/kebun", "icons": [{ "src": "icons/anak-192.png", "sizes": "192x192" }] }
+  ]
+}

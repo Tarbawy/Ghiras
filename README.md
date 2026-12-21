@@ -59,3 +59,8 @@ Mata aplikasi tidak disamakan dengan pahala; anak dibandingkan dengan dirinya se
 ## Lesen
 
 Hak cipta © 2026 Ahmad (Tarbawy). Semua hak terpelihara melainkan dinyatakan sebaliknya.
+
+
+## App Ghiras Anak (PWA khas anak)
+
+Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` pada peranti anak, kemudian *Tambah ke skrin utama*. Anak hanya pilih profil dan masukkan PIN. Manifest: `public/anak.webmanifest` (skop `anak/`).

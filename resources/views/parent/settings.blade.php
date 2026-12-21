@@ -24,6 +24,28 @@
         <button class="btn btn-primary">Simpan tetapan</button>
     </form>
 
+    <div class="g-card g-kids-card" id="app-anak">
+        <div class="g-card-title">📱 App Ghiras Anak</div>
+        <div class="d-flex gap-3 align-items-start">
+            <img src="{{ rel_asset('icons/anak-192.png') }}" alt="" width="64" height="64" class="rounded-4 flex-shrink-0">
+            <div class="small">
+                App khas untuk anak dengan ikon dan paparan sendiri. Anak hanya perlu tekan gambar profil dan masukkan PIN; kod keluarga diingat oleh peranti.
+            </div>
+        </div>
+        <ol class="small mt-3 mb-2 ps-3">
+            <li>Buka pautan di bawah pada telefon atau tablet anak.</li>
+            <li>Android (Chrome): menu ⋮ → <em>Pasang aplikasi</em> / <em>Tambah ke skrin utama</em>. iPhone/iPad (Safari): butang Kongsi → <em>Add to Home Screen</em>.</li>
+            <li>Ikon <strong>Ghiras Anak</strong> akan muncul di skrin utama.</li>
+        </ol>
+        @php $kidsLink = url('/anak/masuk') . '?kod=' . $family->code; @endphp
+        <div class="input-group">
+            <input class="form-control form-control-sm" value="{{ $kidsLink }}" readonly id="kids-link">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-copy="#kids-link"><i class="bi bi-clipboard"></i> Salin</button>
+            <a class="btn btn-sm btn-primary" href="{{ $kidsLink }}" target="_blank" rel="noopener">Buka</a>
+        </div>
+        <div class="small text-muted mt-2">Pautan ini mengandungi kod keluarga. Kongsikan hanya dengan ahli keluarga.</div>
+    </div>
+
     <form method="post" action="{{ route('parent.settings.domains') }}" class="g-card">
         @csrf
         <div class="g-card-title">⚖️ Pemberat domain</div>

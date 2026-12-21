@@ -125,21 +125,90 @@ class AuthController extends Controller
         return $this->signIn($request, $user, (int) $family->id, $member->role, true);
     }
 
+    // ----- App Ghiras Anak (PWA khas anak, skop /anak/) -----
+
+    /** Skrin masuk app anak: pilih profil anak + PIN. ?kod=XXXX menyimpan kod keluarga pada peranti. */
+    public function kidsEntry(Request $request)
+    {
+        if (Ctx::isChild()) {
+            return redirect()->route('child.home');
+        }
+        if ($request->filled('kod')) {
+            $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $request->query('kod')));
+            if (DB::table('families')->where('code', $code)->where('is_active', true)->exists()) {
+                return redirect()->route('kids.entry')
+                    ->withCookie(Cookie::make(self::DEVICE_COOKIE, $code, 60 * 24 * 365, null, null, null, true, false, 'Lax'));
+            }
+            return redirect()->route('kids.entry')->with('danger', 'Kod keluarga tidak dijumpai.');
+        }
+        $code = $this->deviceCode($request);
+        $family = $code ? DB::table('families')->where('code', $code)->where('is_active', true)->first() : null;
+        return view('kids.entry', [
+            'family' => $family,
+            'children' => $family ? array_values(array_filter(FamilyService::children((int) $family->id), fn ($c) => $c['is_active'])) : [],
+        ]);
+    }
+
+    /** Simpan kod keluarga pada peranti anak (sekali sahaja). */
+    public function kidsCode(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['code' => 'required|string|max:12'], [], ['code' => 'kod keluarga']);
+        $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['code']));
+        $key = 'kidscode|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            return back()->with('danger', 'Terlalu banyak cubaan. Minta bantuan ayah atau ibu.');
+        }
+        if (!DB::table('families')->where('code', $code)->where('is_active', true)->exists()) {
+            RateLimiter::hit($key, 900);
+            return back()->withInput()->with('danger', 'Kod keluarga tidak dijumpai. Semak semula dengan ayah atau ibu.');
+        }
+        return redirect()->route('kids.entry')
+            ->withCookie(Cookie::make(self::DEVICE_COOKIE, $code, 60 * 24 * 365, null, null, null, true, false, 'Lax'));
+    }
+
+    /** Log masuk anak dengan PIN dalam app anak (anak sahaja, bukan ibu bapa). */
+    public function kidsLogin(Request $request): RedirectResponse
+    {
+        $code = $this->deviceCode($request);
+        $family = $code ? DB::table('families')->where('code', $code)->where('is_active', true)->first() : null;
+        if (!$family) {
+            return redirect()->route('kids.entry');
+        }
+        $data = $request->validate(['user_id' => 'required|integer', 'secret' => 'required|digits_between:4,6']);
+        $key = "profile:{$family->id}:{$data['user_id']}|" . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->with('danger', 'Terlalu banyak cubaan. Cuba lagi selepas 15 minit, atau minta bantuan ayah atau ibu.');
+        }
+        $member = DB::table('family_members')->where('family_id', $family->id)->where('user_id', $data['user_id'])->where('role', 'child')->first();
+        $user = $member ? User::where('id', $member->user_id)->where('is_active', true)->first() : null;
+        if (!$user || !$user->pin_hash || !Hash::check($data['secret'], $user->pin_hash)) {
+            RateLimiter::hit($key, 900);
+            return back()->with('danger', 'PIN tidak tepat. Cuba lagi ya!')->with('pick', $data['user_id']);
+        }
+        RateLimiter::clear($key);
+        return $this->signIn($request, $user, (int) $family->id, 'child', true);
+    }
+
     public function switchProfile(Request $request): RedirectResponse
     {
+        $wasChild = Ctx::isChild();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        if ($wasChild) {
+            return redirect()->route('kids.entry');
+        }
         return redirect()->route($this->deviceCode($request) ? 'profiles' : 'login');
     }
 
     public function logout(Request $request): RedirectResponse
     {
         Audit::log('logout');
+        $wasChild = Ctx::isChild();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        $r = redirect()->route('login')->with('success', 'Anda telah log keluar. Jumpa lagi!');
+        $r = redirect()->route($wasChild && !$request->boolean('forget') ? 'kids.entry' : 'login')->with('success', 'Anda telah log keluar. Jumpa lagi!');
         if ($request->boolean('forget')) {
             $r->withoutCookie(self::DEVICE_COOKIE);
         }

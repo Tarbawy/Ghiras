@@ -163,6 +163,16 @@
     p.classList.add('active');
   });
 
+  // ===== Salin teks (cth. pautan app anak) =====
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    const el = document.querySelector(b.dataset.copy);
+    if (!el) return;
+    try { await navigator.clipboard.writeText(el.value || el.textContent); toast('Pautan disalin.', 'success'); }
+    catch { el.select?.(); document.execCommand('copy'); toast('Pautan disalin.', 'success'); }
+  });
+
   // ===== Pad PIN pada skrin profil =====
   const pinForm = document.getElementById('pin-form');
   if (pinForm) {

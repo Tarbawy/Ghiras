@@ -215,3 +215,26 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 .g-sticky-actions { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 1010; }
 @media (min-width: 992px) { .g-sticky-actions { bottom: 1rem; } }
 .g-principle { font-size: .82rem; color: var(--g-muted); border-left: 3px solid var(--g-gold); padding-left: .7rem; }
+
+/* ===== App Ghiras Anak (PWA khas anak, skop /anak/) ===== */
+.g-kids { --g-kids-a: #f97316; --g-kids-b: #ec4899; --g-kids-c: #8b5cf6; }
+.g-kids .g-topbar { background: linear-gradient(90deg, #fff7ed, #fdf2f8); }
+[data-bs-theme="dark"] .g-kids .g-topbar { background: linear-gradient(90deg, #2a1a10, #2a1022); }
+.g-kids-auth { background: radial-gradient(900px 420px at 15% -10%, #fed7aa, transparent 70%), radial-gradient(900px 420px at 90% 0%, #fbcfe8, transparent 70%), radial-gradient(900px 500px at 50% 120%, #ddd6fe, transparent 70%), #fffbf5; }
+[data-bs-theme="dark"] .g-kids-auth { background: radial-gradient(900px 420px at 15% -10%, #4a2a12, transparent 70%), radial-gradient(900px 420px at 90% 0%, #4a1636, transparent 70%), var(--bs-body-bg); }
+.g-kids-title { font-weight: 900; background: linear-gradient(90deg, var(--g-kids-a), var(--g-kids-b), var(--g-kids-c)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.g-kids-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.g-kids-grid .g-profile { border-width: 3px; transition: transform .15s; }
+.g-kids-grid .g-profile:nth-child(4n+1) .g-avatar { background: #ffedd5; }
+.g-kids-grid .g-profile:nth-child(4n+2) .g-avatar { background: #fce7f3; }
+.g-kids-grid .g-profile:nth-child(4n+3) .g-avatar { background: #ede9fe; }
+.g-kids-grid .g-profile:nth-child(4n+4) .g-avatar { background: #dcfce7; }
+.g-kids-grid .g-profile .g-avatar { width: 84px; height: 84px; font-size: 3rem; }
+.g-kids-grid .g-profile .nm { font-size: 1.1rem; }
+.g-kids-grid .g-profile:hover, .g-kids-grid .g-profile:focus-visible { border-color: var(--g-kids-a); transform: translateY(-3px) rotate(-1deg); }
+.btn-kids { background: linear-gradient(90deg, var(--g-kids-a, #f97316), var(--g-kids-b, #ec4899)); color: #fff; border: 0; font-weight: 800; }
+.btn-kids:hover, .btn-kids:focus { color: #fff; filter: brightness(1.05); }
+.g-bounce { animation: g-bounce 2.4s ease-in-out infinite; }
+@keyframes g-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .g-bounce { animation: none; } }
+.g-kids-card { border: 2px dashed #fdba74; }

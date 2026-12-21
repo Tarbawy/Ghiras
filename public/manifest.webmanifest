@@ -18,7 +18,6 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Amalan hari ini", "url": "./anak/amalan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Pengesahan", "url": "./ibubapa/pengesahan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

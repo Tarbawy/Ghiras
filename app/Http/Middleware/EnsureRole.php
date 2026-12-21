@@ -35,6 +35,10 @@ class EnsureRole
             if ($request->expectsJson()) {
                 return response()->json(['ok' => false, 'error' => 'Akses ditolak.'], 403);
             }
+            // App Ghiras Anak: kekal dalam skop /anak/ supaya anak boleh memilih profilnya
+            if ($role === 'child') {
+                return redirect()->route('kids.entry');
+            }
             return redirect(Ctx::home());
         }
         return $next($request);

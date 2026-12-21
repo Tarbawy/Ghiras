@@ -271,6 +271,43 @@ class GhirasFlowTest extends TestCase
         $this->post('/masuk', ['email' => 'ali@contoh.my', 'password' => 'rahsia123'])->assertRedirect(route('parent.home'));
     }
 
+    public function test_kids_app_entry_with_family_code_and_pin(): void
+    {
+        ['fid' => $fid, 'code' => $code] = $this->registerFamily();
+        $cid = $this->addChild();
+        $this->get('/ibubapa/tetapan')->assertOk()->assertSee('/anak/masuk?kod=' . $code, false);
+        $this->post('/keluar');
+
+        // Manifest khas anak dengan skop /anak/
+        $m = json_decode(file_get_contents(public_path('anak.webmanifest')), true);
+        $this->assertSame('anak/', $m['scope']);
+        $this->assertStringStartsWith('anak/masuk', $m['start_url']);
+
+        // Belum log masuk → kekal dalam skop app anak
+        $this->get('/anak')->assertRedirect(route('kids.entry'));
+        $this->get('/anak/masuk')->assertOk()->assertSee('Kod keluarga')->assertSee('anak.webmanifest', false);
+
+        // Kod salah, kemudian kod betul disimpan dalam kuki peranti
+        $this->post('/anak/masuk/kod', ['code' => 'ZZZZZZ'])->assertSessionHas('danger');
+        $this->get('/anak/masuk?kod=' . strtolower($code))->assertRedirect(route('kids.entry'))->assertCookie('ghiras_family', $code, false);
+
+        $page = $this->withUnencryptedCookie('ghiras_family', $code)->get('/anak/masuk');
+        $page->assertOk()->assertSee('Abdullah')->assertDontSee('data-role="parent"', false);
+
+        // Ibu bapa tidak boleh masuk melalui app anak
+        $parentId = (int) DB::table('family_members')->where('family_id', $fid)->where('role', 'parent')->value('user_id');
+        $this->withUnencryptedCookie('ghiras_family', $code)->post('/anak/masuk', ['user_id' => $parentId, 'secret' => '1234'])->assertSessionHas('danger');
+        $this->assertGuest();
+
+        $this->withUnencryptedCookie('ghiras_family', $code)->post('/anak/masuk', ['user_id' => $cid, 'secret' => '9999'])->assertSessionHas('danger');
+        $this->withUnencryptedCookie('ghiras_family', $code)->post('/anak/masuk', ['user_id' => $cid, 'secret' => '1234'])->assertRedirect(route('child.home'));
+        $this->get('/anak')->assertOk()->assertSee('anak.webmanifest', false);
+        $this->get('/anak/masuk')->assertRedirect(route('child.home'));
+
+        // Tukar profil kembali ke skrin app anak
+        $this->post('/tukar-profil')->assertRedirect(route('kids.entry'));
+    }
+
     private function actingAsChild(int $cid, int $fid): void
     {
         $this->actingAs(\App\Models\User::find($cid))->withSession(['fid' => $fid, 'role' => 'child']);

@@ -64,5 +64,11 @@
     <button class="btn btn-primary btn-sm" data-install>Pasang</button>
 </div>
 
+<a href="{{ route('parent.settings') }}#app-anak" class="g-card g-kids-card mt-3 d-flex align-items-center gap-3 text-decoration-none">
+    <img src="{{ rel_asset('icons/anak-192.png') }}" alt="" width="48" height="48" class="rounded-3">
+    <span class="flex-grow-1"><span class="fw-bold d-block text-body">App Ghiras Anak</span><span class="small text-muted">Pasang app khas anak di telefon atau tablet mereka</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+
 <p class="g-principle mt-4">“Mata aplikasi bukan pahala di sisi Allah.” Ghiras membantu membina tabiat; keikhlasan dan kasih sayang tetap menjadi asas tarbiah.</p>
 @endsection
