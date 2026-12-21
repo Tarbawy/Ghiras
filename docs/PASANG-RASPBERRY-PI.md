@@ -68,7 +68,7 @@ EXIT;
 ```bash
 sudo mkdir -p /var/www/ghiras
 sudo chown "$USER":www-data /var/www/ghiras
-git clone https://github.com/Tarbawy/ghiras.git /var/www/ghiras
+git clone https://github.com/Tarbawy/Ghiras.git /var/www/ghiras
 cd /var/www/ghiras
 php8.6 /usr/local/bin/composer install --no-dev --optimize-autoloader
 ```
