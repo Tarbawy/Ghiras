@@ -8,7 +8,7 @@ Panduan ini memasang Ghiras **bersebelahan** aplikasi lain yang sedia ada (cth. 
 | PHP | **8.6-FPM**, kolam khas `ghiras` (soket sendiri) | kekal PHP 8.2 |
 | Tetapan PHP | dalam `/etc/php/8.6/fpm/pool.d/ghiras.conf` | `php.ini` global tidak diubah |
 | Pangkalan data | `ghiras` + pengguna `ghiras` | tidak disentuh |
-| Nginx | laman `ghiras` di port **8081** | laman sedia ada kekal |
+| Nginx | laman `ghiras` di port **8082** | laman sedia ada kekal |
 
 > Laravel 13 memerlukan PHP 8.3 ke atas. Oleh itu Ghiras menggunakan PHP 8.6 manakala PHP 8.2 kekal untuk aplikasi lain.
 > Semua arahan `php` untuk Ghiras ditulis sebagai **`php8.6`** supaya tidak bergantung pada versi PHP lalai sistem.
@@ -22,6 +22,12 @@ Jika `apache2` terpasang secara tidak sengaja (ia akan cuba mengambil port 80 ya
 ```bash
 sudo systemctl disable --now apache2
 sudo systemctl status nginx --no-pager    # pastikan Nginx masih "active (running)"
+```
+
+Semak port yang ingin digunakan (lalai **8082**) masih kosong. Jika arahan di bawah memaparkan sesuatu, port itu sudah digunakan oleh laman lain; pilih port lain (cth. 8083) dan gantikan `8082` dalam `deploy/nginx-ghiras.conf` serta `APP_URL`:
+
+```bash
+sudo ss -ltnp | grep -E ':8082\b' || echo "Port 8082 kosong ✅"
 ```
 
 Pastikan juga PHP CLI lalai kekal 8.2 untuk aplikasi sedia ada:
@@ -52,7 +58,7 @@ sudo php8.6 /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=comp
 ## 2. Pangkalan data (MariaDB)
 
 ```bash
-sudo mariadb
+sudo mariadb            # jika diminta kata laluan / akses ditolak: sudo mariadb -u root -p
 ```
 
 ```sql
@@ -92,7 +98,7 @@ Ubah sekurang-kurangnya:
 ```dotenv
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=http://<ip-pi>:8081
+APP_URL=http://<ip-pi>:8082
 DB_PASSWORD=GANTI_KATA_LALUAN_KUAT
 ```
 
@@ -104,7 +110,7 @@ php8.6 artisan migrate --seed --force
 php8.6 artisan ghiras:admin emel.anda@contoh.my --name="Dr. Ahmad"     # akan minta kata laluan
 ```
 
-> Alternatif: langkau arahan `ghiras:admin` dan buka `http://<ip-pi>:8081/pasang` untuk mencipta akaun pentadbir (dan keluarga anda) melalui pelayar.
+> Alternatif: langkau arahan `ghiras:admin` dan buka `http://<ip-pi>:8082/pasang` untuk mencipta akaun pentadbir (dan keluarga anda) melalui pelayar.
 
 ## 5. Kolam PHP-FPM khas Ghiras
 
@@ -124,7 +130,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 `nginx -t` akan menyemak **semua** laman. Jika ia gagal, jangan muat semula; betulkan dahulu supaya laman sedia ada tidak terjejas.
 
-Buka `http://<ip-pi>:8081` dari telefon atau komputer dalam rangkaian yang sama. 🎉
+Buka `http://<ip-pi>:8082` dari telefon atau komputer dalam rangkaian yang sama. 🎉
 
 Untuk memasang sebagai aplikasi (PWA) pada telefon, pelayar memerlukan **HTTPS** (kecuali `localhost`). Pilihan: Cloudflare Tunnel, Tailscale (`tailscale serve`), atau sijil tempatan. Ini boleh dibuat kemudian; aplikasi tetap berfungsi melalui HTTP biasa.
 
