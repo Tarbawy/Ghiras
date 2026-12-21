@@ -132,7 +132,31 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Buka `http://<ip-pi>:8082` dari telefon atau komputer dalam rangkaian yang sama. 🎉
 
-Untuk memasang sebagai aplikasi (PWA) pada telefon, pelayar memerlukan **HTTPS** (kecuali `localhost`). Pilihan: Cloudflare Tunnel, Tailscale (`tailscale serve`), atau sijil tempatan. Ini boleh dibuat kemudian; aplikasi tetap berfungsi melalui HTTP biasa.
+Untuk memasang sebagai aplikasi (PWA) pada telefon, pelayar memerlukan **HTTPS** (kecuali `localhost`). Cara paling mudah semasa menguji bersama keluarga ialah Tailscale (langkah 6a).
+
+## 6a. HTTPS melalui Tailscale (untuk PWA, akses peribadi)
+
+Hanya peranti dalam tailnet anda (cth. telefon anak yang dipasang aplikasi Tailscale) boleh membuka Ghiras; ia tidak terbuka kepada internet.
+
+1. Dalam [konsol admin Tailscale](https://login.tailscale.com/admin/dns), hidupkan **MagicDNS** dan **HTTPS Certificates**.
+2. Di Pi:
+
+   ```bash
+   sudo tailscale serve --bg http://127.0.0.1:8082
+   tailscale serve status        # papar alamat https://rpi4b.<tailnet>.ts.net
+   ```
+
+3. Dalam `/var/www/ghiras/.env`, tetapkan `APP_URL=https://rpi4b.<tailnet>.ts.net` (alamat daripada langkah 2), kemudian:
+
+   ```bash
+   php8.6 artisan config:clear && php8.6 artisan config:cache
+   ```
+
+4. Pada telefon (dengan Tailscale aktif), buka alamat `https://…ts.net` tersebut. Di Chrome: menu ⋮ → **Tambah ke skrin utama / Pasang aplikasi**. Di iPhone (Safari): Kongsi → **Add to Home Screen**.
+
+Ghiras mempercayai proksi tempatan dan menganggap sambungan sebagai HTTPS apabila hos sepadan dengan `APP_URL`, jadi kuki selamat dan pengalihan berfungsi dengan betul. Akses terus melalui `http://rpi4b.local:8082` masih boleh digunakan dalam rangkaian rumah.
+
+Untuk menghentikan: `sudo tailscale serve reset`.
 
 ## 7. Kemaskini selepas ini
 
