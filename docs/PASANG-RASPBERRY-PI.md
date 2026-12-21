@@ -100,6 +100,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=http://<ip-pi>:8082
 DB_PASSWORD=GANTI_KATA_LALUAN_KUAT
+GHIRAS_ALLOW_REGISTRATION=false   # true hanya jika keluarga lain dibenarkan mendaftar sendiri
 ```
 
 Kemudian:
@@ -166,6 +167,31 @@ Ghiras mempercayai proksi tempatan dan menganggap sambungan sebagai HTTPS apabil
 > ⚠️ Jangan jalankan `tailscale serve --bg http://127.0.0.1:8082` tanpa `--https=<port>`: ia akan mengambil alih `/` pada port 443 dan boleh menjejaskan laman lain di port itu.
 
 Untuk menghentikan Ghiras sahaja: `sudo tailscale serve --https=9444 off` (jangan guna `tailscale serve reset` kerana ia membuang semua entri, termasuk aplikasi lain).
+
+## 6b. Akses awam melalui Tailscale Funnel (pilihan)
+
+Funnel membuka Ghiras kepada **internet** (tanpa aplikasi Tailscale pada telefon). Funnel hanya menyokong port 443, 8443 dan 10000. Jika port itu sudah digunakan oleh aplikasi lain, gunakan laluan `/` pada 443 selagi laluan itu kosong (laluan lain seperti `/sppsm` kekal):
+
+```bash
+tailscale funnel status                      # semak laluan yang sudah digunakan
+sudo tailscale funnel --bg --https=443 --set-path=/ http://127.0.0.1:8082
+tailscale funnel status                      # pastikan /sppsm dan lain-lain masih ada
+```
+
+Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net` → `php8.6 artisan config:cache`.
+
+**Senarai semak keselamatan sebelum dibuka kepada awam:**
+
+- [ ] `APP_ENV=production` dan `APP_DEBUG=false`
+- [ ] `GHIRAS_ALLOW_REGISTRATION=false` (lalai dalam production): orang awam tidak boleh mendaftar keluarga sendiri. Tambah keluarga dengan `php8.6 artisan ghiras:family emel@contoh.my`
+- [ ] Akaun pentadbir telah dicipta (halaman `/pasang` tertutup secara automatik selepas itu)
+- [ ] Kata laluan ibu bapa kuat; PIN anak tidak mudah diteka (bukan 1234)
+- [ ] Data demo tidak dicipta pada pemasangan sebenar
+- [ ] Sandaran pangkalan data dijadualkan
+
+Ghiras mengehadkan cubaan log masuk: 5 cubaan gagal bagi satu akaun/PIN dikunci 15 minit, dan setiap alamat IP dihadkan 20 cubaan seminit.
+
+Untuk menutup akses awam Ghiras sahaja: `sudo tailscale funnel --https=443 --set-path=/ off`.
 
 ## 7. Kemaskini selepas ini
 

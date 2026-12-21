@@ -14,6 +14,9 @@
     </div>
     <button class="btn btn-primary btn-sm">Simpan</button>
 </form>
+@unless($envRegistration)
+    <div class="alert alert-info small">Pendaftaran awam ditutup oleh <code>GHIRAS_ALLOW_REGISTRATION=false</code> dalam <code>.env</code> (lalai bagi production). Keluarga baharu boleh ditambah oleh pentadbir melalui <code>php8.6 artisan ghiras:family</code>.</div>
+@endunless
 <div class="g-card">
     <div class="g-card-title">🏡 Keluarga</div>
     <div class="table-responsive">

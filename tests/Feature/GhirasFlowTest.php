@@ -19,6 +19,12 @@ class GhirasFlowTest extends TestCase
 
     protected bool $seed = true;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Settings::flush();
+    }
+
     private function registerFamily(string $email = 'ayah@contoh.my', string $family = 'Keluarga Ujian'): array
     {
         $this->post('/daftar', [
@@ -197,6 +203,30 @@ class GhirasFlowTest extends TestCase
         }
         // 6 hari selesai + 1 hari uzur (tidak memutuskan rantaian); hari ini belum direkod tidak memutuskan
         $this->assertSame(6, Progress::streak($cid, $f['fid']));
+    }
+
+    public function test_registration_can_be_closed_by_env_or_admin(): void
+    {
+        config(['ghiras.allow_registration' => false]);
+        $this->get('/daftar')->assertRedirect(route('login'));
+        $this->post('/daftar', ['family' => 'X', 'name' => 'X', 'email' => 'x@contoh.my', 'relation' => 'ayah',
+            'password' => 'rahsia123', 'password_confirmation' => 'rahsia123'])->assertForbidden();
+        $this->get('/masuk')->assertDontSee('Daftar keluarga baharu');
+
+        config(['ghiras.allow_registration' => true]);
+        Settings::set(null, 'allow_registration', '0');
+        $this->get('/daftar')->assertRedirect(route('login'));
+    }
+
+    public function test_login_is_rate_limited(): void
+    {
+        $this->registerFamily();
+        $this->post('/keluar');
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/masuk', ['email' => 'ayah@contoh.my', 'password' => 'salah-salah']);
+        }
+        $this->post('/masuk', ['email' => 'ayah@contoh.my', 'password' => 'rahsia123'])->assertSessionHas('danger');
+        $this->assertGuest();
     }
 
     private function actingAsChild(int $cid, int $fid): void

@@ -31,6 +31,7 @@ class AdminController extends Controller
         return view('admin.index', [
             'families' => $families, 'stats' => $stats,
             'allowRegistration' => Settings::get(null, 'allow_registration', '1') === '1',
+            'envRegistration' => (bool) config('ghiras.allow_registration'),
         ]);
     }
 

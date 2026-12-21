@@ -20,6 +20,17 @@ final class Settings
 
     private static array $cache = [];
 
+    public static function flush(): void
+    {
+        self::$cache = [];
+    }
+
+    /** Pendaftaran keluarga baharu dibuka hanya jika dibenarkan oleh .env DAN tetapan pentadbir. */
+    public static function registrationOpen(): bool
+    {
+        return (bool) config('ghiras.allow_registration') && self::get(null, 'allow_registration', '1') === '1';
+    }
+
     public static function get(?int $familyId, string $key, ?string $default = null): ?string
     {
         $ck = ($familyId ?? 0) . ':' . $key;

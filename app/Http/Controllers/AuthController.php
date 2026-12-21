@@ -33,7 +33,7 @@ class AuthController extends Controller
 
     public function showLogin()
     {
-        return view('auth.login', ['allowRegister' => Settings::get(null, 'allow_registration', '1') === '1']);
+        return view('auth.login', ['allowRegister' => Settings::registrationOpen()]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -150,7 +150,7 @@ class AuthController extends Controller
 
     public function showRegister()
     {
-        if (Settings::get(null, 'allow_registration', '1') !== '1') {
+        if (!Settings::registrationOpen()) {
             return redirect()->route('login')->with('warning', 'Pendaftaran keluarga baharu ditutup buat masa ini.');
         }
         return view('auth.register');
@@ -158,7 +158,7 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
-        abort_if(Settings::get(null, 'allow_registration', '1') !== '1', 403);
+        abort_if(!Settings::registrationOpen(), 403);
         $data = $request->validate([
             'family' => 'required|string|min:2|max:120',
             'name' => 'required|string|min:2|max:120',

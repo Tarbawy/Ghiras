@@ -27,6 +27,24 @@ Artisan::command('ghiras:admin {email} {--name=Pentadbir} {--password=}', functi
     }
 })->purpose('Cipta atau naik taraf akaun pentadbir sistem');
 
+Artisan::command('ghiras:family {email} {--family=} {--name=} {--relation=ayah} {--password=}', function (string $email) {
+    $email = mb_strtolower($email);
+    if (DB::table('users')->where('email', $email)->exists()) {
+        $this->error("E-mel $email telah didaftarkan.");
+        return 1;
+    }
+    $family = $this->option('family') ?: $this->ask('Nama keluarga');
+    $name = $this->option('name') ?: $this->ask('Nama ibu/bapa');
+    $password = $this->option('password') ?: $this->secret('Kata laluan sementara (min. 8 aksara)');
+    if (strlen((string) $password) < 8 || !in_array($this->option('relation'), ['ayah', 'ibu', 'penjaga'], true)) {
+        $this->error('Kata laluan terlalu pendek atau hubungan tidak sah (ayah|ibu|penjaga).');
+        return 1;
+    }
+    $r = FamilyService::create($family, $name, $email, $password, $this->option('relation'));
+    $code = DB::table('families')->where('id', $r['family_id'])->value('code');
+    $this->info("Keluarga \"$family\" dicipta. Kod keluarga: $code. Log masuk ibu bapa: $email");
+})->purpose('Cipta keluarga baharu beserta akaun ibu/bapa (apabila pendaftaran awam ditutup)');
+
 Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}', function () {
     $email = $this->option('email');
     if (DB::table('users')->where('email', $email)->exists()) {
