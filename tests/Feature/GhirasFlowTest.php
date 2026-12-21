@@ -308,6 +308,30 @@ class GhirasFlowTest extends TestCase
         $this->post('/tukar-profil')->assertRedirect(route('kids.entry'));
     }
 
+    public function test_parent_can_change_family_code(): void
+    {
+        ['fid' => $fid, 'code' => $old] = $this->registerFamily();
+        DB::table('families')->insertGetId(['name' => 'Lain', 'code' => 'TAKEN1']);
+
+        $this->post('/ibubapa/tetapan/kod', ['code' => 'ab', 'action' => 'custom'])->assertSessionHasErrors('code');
+        $this->post('/ibubapa/tetapan/kod', ['code' => 'ab-12!x', 'action' => 'custom'])->assertSessionHasErrors('code');
+        $this->post('/ibubapa/tetapan/kod', ['code' => 'taken1', 'action' => 'custom'])->assertSessionHasErrors('code');
+
+        $this->post('/ibubapa/tetapan/kod', ['code' => ' ahmad 2026 ', 'action' => 'custom'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success')->assertCookie('ghiras_family', 'AHMAD2026', false);
+        $this->assertSame('AHMAD2026', DB::table('families')->where('id', $fid)->value('code'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.family_code']);
+
+        $this->post('/ibubapa/tetapan/kod', ['action' => 'random'])->assertSessionHas('success');
+        $new = DB::table('families')->where('id', $fid)->value('code');
+        $this->assertNotSame('AHMAD2026', $new);
+        $this->assertMatchesRegularExpression('/^[A-Z0-9]{6}$/', $new);
+
+        // Kod lama tidak lagi diterima oleh app anak
+        $this->post('/keluar');
+        $this->get('/anak/masuk?kod=' . $old)->assertSessionHas('danger');
+    }
+
     private function actingAsChild(int $cid, int $fid): void
     {
         $this->actingAs(\App\Models\User::find($cid))->withSession(['fid' => $fid, 'role' => 'child']);

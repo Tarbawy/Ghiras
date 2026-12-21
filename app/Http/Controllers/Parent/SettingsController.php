@@ -30,6 +30,32 @@ class SettingsController extends Controller
         ]);
     }
 
+    /** Tukar kod keluarga: kod pilihan sendiri atau jana kod rawak baharu. */
+    public function code(Request $request)
+    {
+        $fid = Ctx::familyId();
+        $old = (string) Sql::value('SELECT code FROM families WHERE id = ?', [$fid]);
+        if ($request->input('action') === 'random') {
+            $code = FamilyService::generateCode();
+        } else {
+            $request->merge(['code' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('code')))]);
+            $code = $request->validate([
+                'code' => ['required', 'string', 'regex:/^[A-Z0-9]{6,12}$/', Rule::unique('families', 'code')->ignore($fid)],
+            ], [
+                'code.regex' => 'Kod keluarga mesti 6 hingga 12 huruf atau nombor, tanpa ruang atau simbol.',
+                'code.unique' => 'Kod keluarga ini sudah digunakan. Sila pilih kod lain.',
+            ], ['code' => 'kod keluarga'])['code'];
+            if ($code === $old) {
+                return back()->with('info', 'Kod keluarga tidak berubah.');
+            }
+        }
+        Sql::update('families', ['code' => $code], 'id = :id', ['id' => $fid]);
+        Audit::log('settings.family_code', 'family', $fid, ['old' => $old, 'new' => $code]);
+        // Peranti ini sendiri terus menggunakan kod baharu
+        return back()->with('success', "Kod keluarga kini $code. Peranti anak yang menggunakan kod lama perlu memasukkan kod baharu sekali lagi.")
+            ->withCookie(\Illuminate\Support\Facades\Cookie::make('ghiras_family', $code, 60 * 24 * 365, null, null, null, true, false, 'Lax'));
+    }
+
     public function family(Request $request)
     {
         $fid = Ctx::familyId();

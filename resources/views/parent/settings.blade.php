@@ -3,11 +3,30 @@
 <h1 class="h4 mb-3">Tetapan keluarga</h1>
 <div class="row g-3">
 <div class="col-lg-6">
+    <div class="collapse {{ $errors->has('code') ? 'show' : '' }}" id="ubah-kod">
+        <form method="post" action="{{ route('parent.settings.code') }}" class="g-card" data-confirm="Tukar kod keluarga? Peranti anak yang menggunakan kod lama perlu memasukkan kod baharu.">
+            @csrf
+            <div class="g-card-title">🔑 Ubah kod keluarga</div>
+            <label class="form-label small fw-semibold" for="code">Kod baharu (6–12 huruf atau nombor)</label>
+            <input class="form-control fw-bold text-uppercase mb-2" id="code" name="code" value="{{ old('code', $family->code) }}" maxlength="12" autocapitalize="characters" autocomplete="off" style="letter-spacing:3px">
+            <div class="small text-muted mb-3">Pilih kod yang mudah diingat anak tetapi tidak mudah diteka orang lain (elakkan nama keluarga sahaja). PIN anak tetap diperlukan untuk log masuk.</div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" name="action" value="custom">Simpan kod</button>
+                <button class="btn btn-outline-secondary" name="action" value="random"><i class="bi bi-shuffle"></i> Jana kod rawak</button>
+            </div>
+            <div class="alert alert-warning small mt-3 mb-0">Selepas kod ditukar, peranti dan app Ghiras Anak yang menggunakan kod lama akan meminta kod baharu sekali lagi.</div>
+        </form>
+    </div>
     <form method="post" action="{{ route('parent.settings.family') }}" class="g-card">
         @csrf
         <div class="g-card-title">🏡 Keluarga</div>
         <div class="mb-3"><label class="form-label fw-semibold">Nama keluarga</label><input class="form-control" name="name" value="{{ $family->name }}" required></div>
-        <div class="mb-3"><label class="form-label fw-semibold">Kod keluarga (untuk log masuk anak)</label><input class="form-control fw-bold" value="{{ $family->code }}" readonly style="letter-spacing:3px"></div>
+        <div class="mb-3"><label class="form-label fw-semibold">Kod keluarga (untuk log masuk anak)</label>
+            <div class="input-group">
+                <input class="form-control fw-bold" value="{{ $family->code }}" readonly style="letter-spacing:3px">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#ubah-kod"><i class="bi bi-pencil"></i> Ubah</button>
+            </div>
+        </div>
         <div class="g-card-title mt-4">🎯 Pemarkahan</div>
         <div class="row g-2">
             <div class="col-6 mb-3"><label class="form-label small fw-semibold">Ambang istiqamah (%)</label><input type="number" class="form-control" name="streak_threshold" min="50" max="100" value="{{ $s['streak_threshold'] }}"></div>

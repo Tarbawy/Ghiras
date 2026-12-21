@@ -70,6 +70,7 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
 
     Route::get('/tetapan', [SettingsController::class, 'index'])->name('settings');
     Route::post('/tetapan/keluarga', [SettingsController::class, 'family'])->name('settings.family');
+    Route::post('/tetapan/kod', [SettingsController::class, 'code'])->middleware('throttle:10,1')->name('settings.code');
     Route::post('/tetapan/domain', [SettingsController::class, 'domains'])->name('settings.domains');
     Route::post('/tetapan/ibubapa', [SettingsController::class, 'addParent'])->name('settings.parent');
     Route::post('/tetapan/akaun', [SettingsController::class, 'account'])->name('settings.account');
