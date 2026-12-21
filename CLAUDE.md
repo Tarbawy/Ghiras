@@ -1,0 +1,10 @@
+# Ghiras — panduan untuk pembantu AI
+
+- Laravel 13, PHP 8.3+ (Raspberry Pi menggunakan `php8.6`), MariaDB. Antara muka Bahasa Melayu.
+- Tiada Vite/npm: aset hadapan dalam `public/assets` (Bootstrap 5, Bootstrap Icons, fon) — jangan tambah langkah build.
+- Logik domain dalam `app/Services` (`Progress`, `Tracker`, `FamilyService`, `Settings`) menggunakan `App\Support\Sql` (pembalut query builder yang memulangkan array).
+- Multi-tenant: setiap pertanyaan data keluarga mesti ditapis dengan `Ctx::familyId()`; dapatkan anak melalui `FamilyService::child($fid, $id)`.
+- Lejar `point_transactions` adalah tambah-sahaja; ubah mata melalui `Tracker::settle()` (transaksi delta), jangan UPDATE/DELETE.
+- XP tidak pernah dikurangkan oleh potongan; GP tidak boleh negatif.
+- Ujian: `php artisan test` (pangkalan data `ghiras_test` pada MariaDB). Tambah ujian dalam `tests/Feature`.
+- Jangan sekali-kali komit `.env` atau rahsia — repositori ini awam.

@@ -1,0 +1,223 @@
+/* Ghiras — interaksi asas (tanpa kebergantungan selain Bootstrap) */
+(function () {
+  'use strict';
+  const root = document.documentElement;
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+
+  // ===== Mod gelap / cerah =====
+  function applyTheme(t) {
+    const theme = t === 'auto' || !t ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+    root.setAttribute('data-bs-theme', theme);
+    document.querySelectorAll('[data-theme-icon]').forEach((el) => {
+      el.className = theme === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+    });
+  }
+  applyTheme(localStorage.getItem('ghiras-theme'));
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-toggle-theme]');
+    if (!btn) return;
+    const next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('ghiras-theme', next);
+    applyTheme(next);
+  });
+
+  // ===== Notis ringkas =====
+  function toast(msg, type = 'success') {
+    let wrap = document.querySelector('.g-toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'g-toast-wrap';
+      document.body.appendChild(wrap);
+    }
+    const el = document.createElement('div');
+    el.className = `alert alert-${type} shadow-sm g-pop`;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  window.ghirasToast = toast;
+
+  // Auto tutup mesej flash
+  document.querySelectorAll('.alert[data-autohide]').forEach((el) => setTimeout(() => el.remove(), 5000));
+
+  // ===== Konfeti kecil untuk raikan kebaikan =====
+  function celebrate(x, y) {
+    const items = ['⭐', '🌱', '✨', '🪙', '🌿'];
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('span');
+      s.className = 'g-confetti';
+      s.textContent = items[i % items.length];
+      s.style.left = x + 'px';
+      s.style.top = y + 'px';
+      s.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+      s.style.setProperty('--y', (-60 - Math.random() * 120) + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1200);
+    }
+    if (navigator.vibrate) navigator.vibrate(25);
+  }
+
+  // ===== Borang AJAX: data-ajax (kemas kini tanpa muat semula) =====
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('form[data-ajax]');
+    if (!form) return;
+    e.preventDefault();
+    const submitter = e.submitter;
+    const fd = new FormData(form);
+    if (submitter && submitter.name) fd.set(submitter.name, submitter.value);
+    form.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'fetch' },
+        body: fd,
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        toast(data.error || data.message || 'Maaf, berlaku ralat. Cuba lagi.', 'danger');
+        return;
+      }
+      updateAfterRecord(form, data, submitter);
+    } catch (err) {
+      toast('Tiada sambungan internet. Sila cuba lagi apabila talian pulih.', 'warning');
+    } finally {
+      form.querySelectorAll('button').forEach((b) => (b.disabled = false));
+    }
+  });
+
+  const STATUS = {
+    done: ['✅', 'done'], partial: ['🟡', 'partial'], pending: ['⏳', 'pending'], rejected: ['↩️', 'rejected'],
+    not_done: ['❌', ''], excused: ['⚪', ''], na: ['➖', ''], null: ['', ''],
+  };
+
+  function updateAfterRecord(form, data, submitter) {
+    if (form.dataset.reload !== undefined) {
+      location.reload();
+      return;
+    }
+    const item = form.closest('.g-item');
+    if (item) {
+      const st = data.status ?? null;
+      const check = item.querySelector('.g-check');
+      if (check) {
+        const [icon, cls] = STATUS[st] || ['', ''];
+        check.className = 'g-check ' + cls;
+        check.textContent = icon;
+        check.classList.add('g-pop');
+      }
+      item.classList.toggle('is-done', st === 'done');
+      const modeInput = form.querySelector('input[name="mode"]');
+      if (modeInput) modeInput.value = st ? 'undo' : (form.dataset.defaultMode || 'done');
+      item.querySelectorAll('.g-status-group .btn').forEach((b) => b.classList.toggle('active', b.value === st));
+      const label = item.querySelector('[data-status-label]');
+      if (label && data.statusLabel) label.textContent = data.statusLabel;
+      if (st === 'done' || st === 'partial') {
+        const r = (submitter || check || item).getBoundingClientRect();
+        celebrate(r.left + r.width / 2, r.top);
+      }
+      if (st === 'pending') toast('Direkodkan! Menunggu pengesahan ayah/ibu ⏳', 'warning');
+    }
+    if (data.pct !== undefined) {
+      document.querySelectorAll('[data-day-pct]').forEach((el) => {
+        el.style.setProperty('--p', data.pct ?? 0);
+        const s = el.querySelector('span');
+        if (s) s.textContent = (data.pct ?? 0) + '%';
+      });
+      document.querySelectorAll('[data-day-count]').forEach((el) => (el.textContent = `${data.done}/${data.applicable}`));
+      document.querySelectorAll('[data-day-bar]').forEach((el) => (el.style.width = (data.pct ?? 0) + '%'));
+    }
+    if (data.totals) {
+      document.querySelectorAll('[data-xp]').forEach((el) => (el.textContent = Number(data.totals.xp).toLocaleString('en')));
+      document.querySelectorAll('[data-gp]').forEach((el) => (el.textContent = Number(data.totals.gp).toLocaleString('en')));
+    }
+    if (form.dataset.resetQty !== undefined) {
+      const q = form.querySelector('input[name="qty"]');
+      if (q) q.value = 1;
+      const cnt = item?.querySelector('[data-count]');
+      if (cnt && data.status) cnt.textContent = Number(cnt.textContent || 0) + Number(form.querySelector('input[name="qty"]')?.value || 1);
+    }
+  }
+
+  // ===== Pengesahan tindakan =====
+  document.addEventListener('submit', (e) => {
+    const msg = e.target.dataset.confirm;
+    if (msg && !confirm(msg)) e.preventDefault();
+  }, true);
+
+  // ===== Pilih semua (pengesahan pukal / pilih anak) =====
+  document.addEventListener('change', (e) => {
+    const all = e.target.closest('[data-check-all]');
+    if (!all) return;
+    document.querySelectorAll(all.dataset.checkAll).forEach((c) => (c.checked = all.checked));
+  });
+
+  // ===== Pratetap markah =====
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-preset]');
+    if (!p) return;
+    const form = p.closest('form');
+    form.querySelector('[name="reason"]').value = p.dataset.reason;
+    form.querySelector('[name="points"]').value = p.dataset.points;
+    form.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+    p.classList.add('active');
+  });
+
+  // ===== Pad PIN pada skrin profil =====
+  const pinForm = document.getElementById('pin-form');
+  if (pinForm) {
+    const secret = pinForm.querySelector('[name="secret"]');
+    const dots = pinForm.querySelectorAll('.g-pin-dots span');
+    const modalEl = document.getElementById('pinModal');
+    const modal = modalEl ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
+    const render = () => dots.forEach((d, i) => d.classList.toggle('on', i < secret.value.length));
+    document.querySelectorAll('[data-profile]').forEach((btn) => btn.addEventListener('click', () => {
+      pinForm.querySelector('[name="user_id"]').value = btn.dataset.profile;
+      pinForm.querySelector('[data-who]').textContent = btn.dataset.name;
+      const isParent = btn.dataset.role === 'parent' && btn.dataset.pin !== '1';
+      pinForm.querySelector('.g-pinpad').classList.toggle('d-none', isParent);
+      pinForm.querySelector('.g-pin-dots').classList.toggle('d-none', isParent);
+      pinForm.querySelector('[data-password]').classList.toggle('d-none', !isParent);
+      secret.type = isParent ? 'password' : 'hidden';
+      secret.value = '';
+      render();
+      modal?.show();
+      if (isParent) setTimeout(() => pinForm.querySelector('[data-password] input')?.focus(), 300);
+    }));
+    pinForm.querySelector('[data-password] input')?.addEventListener('input', (e) => (secret.value = e.target.value));
+    pinForm.querySelectorAll('.g-pinpad button').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.k;
+      if (k === 'del') secret.value = secret.value.slice(0, -1);
+      else if (k === 'ok') { if (secret.value.length >= 4) pinForm.submit(); return; }
+      else if (secret.value.length < 6) secret.value += k;
+      render();
+    }));
+    const pre = pinForm.dataset.pick;
+    if (pre) document.querySelector(`[data-profile="${pre}"]`)?.click();
+  }
+
+  // ===== PWA: daftar service worker & butang pasang =====
+  if ('serviceWorker' in navigator && window.GHIRAS_BASE !== undefined) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(window.GHIRAS_BASE + 'sw.js', { scope: window.GHIRAS_BASE }).catch(() => {});
+    });
+  }
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.querySelectorAll('.g-install-banner').forEach((b) => b.classList.add('show'));
+  });
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-install]')) return;
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.querySelectorAll('.g-install-banner').forEach((b) => b.classList.remove('show'));
+  });
+
+  // Status talian
+  window.addEventListener('offline', () => toast('Anda kini luar talian. Rekod akan gagal sehingga talian pulih.', 'warning'));
+  window.addEventListener('online', () => toast('Talian internet pulih. Alhamdulillah!', 'success'));
+})();

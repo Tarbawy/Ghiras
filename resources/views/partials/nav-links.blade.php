@@ -1,0 +1,35 @@
+@php
+    $links = match($nav) {
+        'parent' => [
+            ['parent.home', 'house-heart', 'Utama', 'parent.home', false, 'house-heart-fill'],
+            ['parent.children', 'people', 'Anak', 'parent.children*', false, 'people-fill'],
+            ['parent.points', 'plus-lg', 'Markah', 'parent.points*', true, 'plus-lg'],
+            ['parent.approvals', 'patch-check', 'Sahkan', 'parent.approvals*', false, 'patch-check-fill'],
+            ['parent.activities', 'list-check', 'Amalan', 'parent.activities*', false, 'list-check'],
+        ],
+        'child' => [
+            ['child.home', 'house-heart', 'Utama', 'child.home', false, 'house-heart-fill'],
+            ['child.activities', 'check2-square', 'Amalan', 'child.activities', false, 'check-square-fill'],
+            ['child.garden', 'tree', 'Kebun', 'child.garden', false, 'tree-fill'],
+            ['child.me', 'person', 'Saya', 'child.me', false, 'person-fill'],
+        ],
+        'admin' => [
+            ['admin.home', 'grid', 'Keluarga', 'admin.home', false, 'grid-fill'],
+            ['admin.templates', 'collection', 'Templat', 'admin.templates', false, 'collection-fill'],
+            ['admin.maintenance', 'arrow-repeat', 'Kemaskini', 'admin.maintenance', false, 'arrow-repeat'],
+        ],
+        default => [],
+    };
+@endphp
+@foreach($links as $l)
+    @php $active = request()->routeIs($l[3]); $fab = !$desktop && ($l[4] ?? false); @endphp
+    <a href="{{ route($l[0]) }}" class="{{ $active ? 'active' : '' }} {{ $fab ? 'g-fab' : '' }}">
+        @if($desktop)
+            <i class="bi bi-{{ $l[1] }} me-1"></i>{{ $l[2] }}
+            @if($l[0] === 'parent.approvals' && $pendingCount)<span class="badge rounded-pill text-bg-danger ms-1">{{ $pendingCount }}</span>@endif
+        @else
+            <span class="ico"><i class="bi bi-{{ $active && !$fab ? $l[5] : $l[1] }}"></i></span>{{ $l[2] }}
+            @if($l[0] === 'parent.approvals' && $pendingCount)<span class="badge rounded-pill text-bg-danger">{{ $pendingCount }}</span>@endif
+        @endif
+    </a>
+@endforeach

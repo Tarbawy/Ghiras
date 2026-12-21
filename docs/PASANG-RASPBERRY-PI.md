@@ -1,0 +1,163 @@
+# Pemasangan Ghiras di Raspberry Pi 4B
+
+Panduan ini memasang Ghiras **bersebelahan** aplikasi lain yang sedia ada (cth. SPPSM KIDU) tanpa mengganggunya:
+
+| Perkara | Ghiras | Aplikasi sedia ada |
+|---|---|---|
+| Folder | `/var/www/ghiras` | tidak disentuh |
+| PHP | **8.6-FPM**, kolam khas `ghiras` (soket sendiri) | kekal PHP 8.2 |
+| Tetapan PHP | dalam `/etc/php/8.6/fpm/pool.d/ghiras.conf` | `php.ini` global tidak diubah |
+| Pangkalan data | `ghiras` + pengguna `ghiras` | tidak disentuh |
+| Nginx | laman `ghiras` di port **8081** | laman sedia ada kekal |
+
+> Laravel 13 memerlukan PHP 8.3 ke atas. Oleh itu Ghiras menggunakan PHP 8.6 manakala PHP 8.2 kekal untuk aplikasi lain.
+> Semua arahan `php` untuk Ghiras ditulis sebagai **`php8.6`** supaya tidak bergantung pada versi PHP lalai sistem.
+
+---
+
+## 0. Sebelum mula: pastikan Apache tidak berjalan
+
+Jika `apache2` terpasang secara tidak sengaja (ia akan cuba mengambil port 80 yang digunakan Nginx):
+
+```bash
+sudo systemctl disable --now apache2
+sudo systemctl status nginx --no-pager    # pastikan Nginx masih "active (running)"
+```
+
+Pastikan juga PHP CLI lalai kekal 8.2 untuk aplikasi sedia ada:
+
+```bash
+php -v                                    # sepatutnya 8.2.x
+# jika berubah: sudo update-alternatives --set php /usr/bin/php8.2
+```
+
+## 1. Pakej PHP 8.6 yang diperlukan
+
+PHP 8.6 (repositori Sury) sudah dipasang. Tambah sambungan yang diperlukan Laravel:
+
+```bash
+sudo apt update
+sudo apt install -y php8.6-fpm php8.6-cli php8.6-mysql php8.6-mbstring php8.6-xml \
+  php8.6-curl php8.6-intl php8.6-zip php8.6-bcmath php8.6-gd git unzip acl
+php8.6 -m | grep -E 'pdo_mysql|mbstring|intl|xml'
+```
+
+Composer (jika belum ada):
+
+```bash
+php8.6 -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
+sudo php8.6 /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
+```
+
+## 2. Pangkalan data (MariaDB)
+
+```bash
+sudo mariadb
+```
+
+```sql
+CREATE DATABASE ghiras CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ghiras'@'localhost' IDENTIFIED BY 'GANTI_KATA_LALUAN_KUAT';
+GRANT ALL PRIVILEGES ON ghiras.* TO 'ghiras'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+## 3. Muat turun kod
+
+```bash
+sudo mkdir -p /var/www/ghiras
+sudo chown "$USER":www-data /var/www/ghiras
+git clone https://github.com/Tarbawy/ghiras.git /var/www/ghiras
+cd /var/www/ghiras
+php8.6 /usr/local/bin/composer install --no-dev --optimize-autoloader
+```
+
+Kebenaran folder (pengguna anda dan `www-data` kedua-duanya boleh menulis):
+
+```bash
+sudo setfacl -R  -m u:www-data:rwX -m u:"$USER":rwX storage bootstrap/cache
+sudo setfacl -dR -m u:www-data:rwX -m u:"$USER":rwX storage bootstrap/cache
+```
+
+## 4. Fail `.env`
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Ubah sekurang-kurangnya:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=http://<ip-pi>:8081
+DB_PASSWORD=GANTI_KATA_LALUAN_KUAT
+```
+
+Kemudian:
+
+```bash
+php8.6 artisan key:generate
+php8.6 artisan migrate --seed --force
+php8.6 artisan ghiras:admin emel.anda@contoh.my --name="Dr. Ahmad"     # akan minta kata laluan
+```
+
+> Alternatif: langkau arahan `ghiras:admin` dan buka `http://<ip-pi>:8081/pasang` untuk mencipta akaun pentadbir (dan keluarga anda) melalui pelayar.
+
+## 5. Kolam PHP-FPM khas Ghiras
+
+```bash
+sudo cp deploy/php-fpm-ghiras.conf /etc/php/8.6/fpm/pool.d/ghiras.conf
+sudo php-fpm8.6 -t && sudo systemctl enable --now php8.6-fpm && sudo systemctl reload php8.6-fpm
+ls -l /run/php/php8.6-fpm-ghiras.sock
+```
+
+## 6. Laman Nginx
+
+```bash
+sudo cp deploy/nginx-ghiras.conf /etc/nginx/sites-available/ghiras
+sudo ln -s /etc/nginx/sites-available/ghiras /etc/nginx/sites-enabled/ghiras
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+`nginx -t` akan menyemak **semua** laman. Jika ia gagal, jangan muat semula; betulkan dahulu supaya laman sedia ada tidak terjejas.
+
+Buka `http://<ip-pi>:8081` dari telefon atau komputer dalam rangkaian yang sama. 🎉
+
+Untuk memasang sebagai aplikasi (PWA) pada telefon, pelayar memerlukan **HTTPS** (kecuali `localhost`). Pilihan: Cloudflare Tunnel, Tailscale (`tailscale serve`), atau sijil tempatan. Ini boleh dibuat kemudian; aplikasi tetap berfungsi melalui HTTP biasa.
+
+## 7. Kemaskini selepas ini
+
+Setiap kali kod baharu ditolak ke GitHub:
+
+```bash
+cd /var/www/ghiras && bash deploy/update.sh
+```
+
+Skrip ini: mod penyelenggaraan → `git pull` → `composer install` → migrasi & data asas → cache → aktif semula.
+
+## 8. Data demo (pilihan, untuk mencuba)
+
+```bash
+php8.6 artisan ghiras:demo
+```
+
+Mencipta "Keluarga Demo" dengan 4 anak dan sejarah 30 hari:
+ibu bapa `demo@ghiras.test` / `demo1234`; anak `abdullah`, `aisyah`, `umar`, `maryam` dengan PIN `1234`.
+
+## Sandaran
+
+```bash
+mariadb-dump -u ghiras -p ghiras | gzip > ~/ghiras-$(date +%F).sql.gz
+```
+
+## Menyelesaikan masalah
+
+| Gejala | Semak |
+|---|---|
+| 502 Bad Gateway | `sudo systemctl status php8.6-fpm`, soket `/run/php/php8.6-fpm-ghiras.sock` wujud |
+| 500 Server Error | `tail -50 storage/logs/laravel.log` dan `/var/log/php8.6-fpm-ghiras.log` |
+| Permission denied pada storage | ulang arahan `setfacl` di langkah 3 |
+| Laman lama/SPPSM terjejas | `sudo nginx -t`; buang pautan `/etc/nginx/sites-enabled/ghiras` dan muat semula Nginx untuk kembali kepada keadaan asal |

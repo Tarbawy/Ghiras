@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Controllers\Parent;
+
+use App\Http\Controllers\Controller;
+use App\Services\FamilyService;
+use App\Services\Progress;
+use App\Services\Tracker;
+use App\Support\Ctx;
+use App\Support\Sql;
+
+class DashboardController extends Controller
+{
+    public function index()
+    {
+        $fid = Ctx::familyId();
+        $children = array_filter(FamilyService::children($fid), fn ($c) => $c['is_active']);
+        $cards = array_map(fn ($c) => Progress::card($c, $fid), $children);
+        $pending = Sql::all(
+            "SELECT l.id, l.log_date, l.quantity, l.requested_status, l.note, a.name AS activity, a.icon, a.unit_label, a.per_unit,
+                    u.name AS child, u.avatar
+             FROM activity_logs l JOIN activities a ON a.id = l.activity_id JOIN users u ON u.id = l.child_id
+             WHERE l.family_id = ? AND l.status = 'pending' ORDER BY l.log_date DESC, l.id DESC LIMIT 5",
+            [$fid]
+        );
+        return view('parent.dashboard', [
+            'cards' => $cards,
+            'pendingCount' => Tracker::pendingCount($fid),
+            'pending' => $pending,
+            'family' => Ctx::family(),
+        ]);
+    }
+}

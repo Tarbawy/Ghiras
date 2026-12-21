@@ -1,0 +1,61 @@
+# 🌱 Ghiras | غِرَاس
+
+**Sistem Tarbiah dan Pembangunan Sahsiah Keluarga** · *Family Tarbiyah & Character Development System*
+
+> *Menanam Kebaikan, Menuai Kesolehan.*
+
+Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemantauan amalan, pembentukan sahsiah, motivasi, muhasabah dan penghargaan ibu bapa melalui gamifikasi. Setiap anak mempunyai pokok maya yang membesar daripada 🌰 Benih hingga 🌳🍎🌳 Kebun Kebaikan mengikut usaha dan istiqamahnya.
+
+## Status: Fasa 1 (MVP)
+
+| Modul | Status |
+|---|---|
+| Akaun keluarga berbilang (multi-tenant), ayah & ibu berasingan | ✅ |
+| Profil anak, log masuk anak (kod keluarga + PIN), skrin pilih profil pada peranti keluarga | ✅ |
+| 9 domain tarbiah dengan pemberat boleh ubah, 23 templat amalan | ✅ |
+| Amalan sasaran (dijadualkan ikut hari) dan amalan tambahan (berulang) | ✅ |
+| Kaedah pengesahan: laporan kendiri (amanah), pengesahan ibu bapa, rekod ibu bapa | ✅ |
+| Status ✅ ⏳ ❌ 🟡 ⚪ ➖; uzur & tidak berkenaan dikecualikan daripada peratus | ✅ |
+| Lejar XP ⭐ (perkembangan) dan GP 🪙 (boleh ditebus) yang berasingan | ✅ |
+| Bonus automatik: semua sasaran selesai, istiqamah 7 & 30 hari | ✅ |
+| Markah spontan untuk beberapa anak serentak; potongan pilihan (GP sahaja, tidak negatif, boleh dipulihkan) | ✅ |
+| Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
+| Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
+| Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |
+
+Fasa seterusnya: 2 — lencana, misi & kedai ganjaran · 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
+
+## Teknologi
+
+Laravel 13 · PHP 8.3+ · MariaDB · Blade + Bootstrap 5 + Bootstrap Icons (disimpan setempat, tiada langkah `npm build`) · JavaScript biasa.
+
+## Pemasangan
+
+- **Raspberry Pi 4B** (bersebelahan aplikasi lain): [docs/PASANG-RASPBERRY-PI.md](docs/PASANG-RASPBERRY-PI.md)
+- **Pembangunan tempatan:**
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate   # tetapkan DB_* dalam .env
+php artisan migrate --seed
+php artisan ghiras:admin anda@contoh.my              # atau buka /pasang
+php artisan ghiras:demo                              # data demo (pilihan)
+php artisan serve
+```
+
+## Ujian
+
+Ujian memerlukan pangkalan data MariaDB/MySQL `ghiras_test` (lihat `phpunit.xml`).
+
+```bash
+php artisan test
+```
+
+## Prinsip pendidikan
+
+Ikhlas · Amanah · Istiqamah · Tadarruj · Targhib · Muhasabah · ’Adalah.
+Mata aplikasi tidak disamakan dengan pahala; anak dibandingkan dengan dirinya sendiri; kasih sayang dan masa bersama ibu bapa diberikan tanpa syarat.
+
+## Lesen
+
+Hak cipta © 2026 Ahmad (Tarbawy). Semua hak terpelihara melainkan dinyatakan sebaliknya.

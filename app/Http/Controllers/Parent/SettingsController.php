@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\Parent;
+
+use App\Http\Controllers\Controller;
+use App\Services\FamilyService;
+use App\Services\Settings;
+use App\Support\Audit;
+use App\Support\Ctx;
+use App\Support\Sql;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
+class SettingsController extends Controller
+{
+    public function index()
+    {
+        $fid = Ctx::familyId();
+        $s = [];
+        foreach (array_keys(Settings::FAMILY_DEFAULTS) as $k) {
+            $s[$k] = Settings::get($fid, $k);
+        }
+        return view('parent.settings', [
+            'family' => Ctx::family(),
+            'parents' => FamilyService::parents($fid),
+            'domains' => FamilyService::domains($fid),
+            's' => $s,
+            'me' => auth()->user(),
+        ]);
+    }
+
+    public function family(Request $request)
+    {
+        $fid = Ctx::familyId();
+        $d = $request->validate([
+            'name' => 'required|string|min:2|max:120',
+            'streak_threshold' => 'required|integer|min:50|max:100',
+            'daily_bonus' => 'required|integer|min:0|max:500',
+            'streak7_bonus' => 'required|integer|min:0|max:1000',
+            'streak30_bonus' => 'required|integer|min:0|max:5000',
+            'backfill_days' => 'required|integer|min:0|max:7',
+        ]);
+        Sql::update('families', ['name' => $d['name']], 'id = :id', ['id' => $fid]);
+        unset($d['name']);
+        $d['deductions_enabled'] = $request->boolean('deductions_enabled') ? '1' : '0';
+        foreach ($d as $k => $v) {
+            Settings::set($fid, $k, (string) $v);
+        }
+        Audit::log('settings.family');
+        return back()->with('success', 'Tetapan keluarga disimpan.');
+    }
+
+    public function domains(Request $request)
+    {
+        $fid = Ctx::familyId();
+        $w = $request->validate(['weight' => 'required|array', 'weight.*' => 'numeric|min:0|max:100'])['weight'];
+        foreach ($w as $id => $val) {
+            Sql::update('domains', ['weight' => (float) $val], 'id = :id AND family_id = :fid', ['id' => (int) $id, 'fid' => $fid]);
+        }
+        $sum = array_sum(array_map('floatval', $w));
+        Audit::log('settings.domains');
+        return back()->with($sum == 100 ? 'success' : 'warning',
+            $sum == 100 ? 'Pemberat domain disimpan.' : "Pemberat disimpan. Jumlah semasa ialah $sum% — sistem akan menormalkan secara automatik, tetapi disyorkan jumlahnya 100%.");
+    }
+
+    public function addParent(Request $request)
+    {
+        $fid = Ctx::familyId();
+        $d = $request->validate([
+            'name' => 'required|string|min:2|max:120',
+            'email' => 'required|email|max:190|unique:users,email',
+            'relation' => ['required', Rule::in(['ayah', 'ibu', 'penjaga'])],
+            'password' => 'required|string|min:8',
+        ], [], ['name' => 'nama', 'email' => 'e-mel', 'password' => 'kata laluan']);
+        $uid = Sql::transaction(function () use ($d, $fid) {
+            $uid = Sql::insert('users', [
+                'name' => $d['name'], 'email' => mb_strtolower($d['email']), 'password' => Hash::make($d['password']),
+                'avatar' => $d['relation'] === 'ibu' ? '🧕' : '🧔',
+            ]);
+            Sql::insert('family_members', ['family_id' => $fid, 'user_id' => $uid, 'role' => 'parent', 'relation' => $d['relation']]);
+            return $uid;
+        });
+        Audit::log('parent.add', 'user', $uid);
+        return back()->with('success', "Akaun {$d['name']} ditambah. Kongsikan e-mel dan kata laluan sementara secara peribadi.");
+    }
+
+    public function account(Request $request)
+    {
+        $u = auth()->user();
+        $d = $request->validate([
+            'name' => 'required|string|min:2|max:120',
+            'avatar' => 'nullable|string|max:16',
+            'pin' => 'nullable|digits_between:4,6',
+            'current_password' => 'nullable|required_with:new_password|string',
+            'new_password' => 'nullable|string|min:8|confirmed',
+        ], [], ['pin' => 'PIN', 'new_password' => 'kata laluan baharu', 'current_password' => 'kata laluan semasa']);
+        $upd = ['name' => $d['name'], 'avatar' => $d['avatar'] ?: $u->avatar];
+        if (!empty($d['new_password'])) {
+            if (!Hash::check($d['current_password'], $u->password)) {
+                return back()->with('danger', 'Kata laluan semasa tidak tepat.');
+            }
+            $upd['password'] = Hash::make($d['new_password']);
+        }
+        if (!empty($d['pin'])) {
+            $upd['pin_hash'] = Hash::make($d['pin']);
+        }
+        if ($request->boolean('remove_pin')) {
+            $upd['pin_hash'] = null;
+        }
+        Sql::update('users', $upd, 'id = :id', ['id' => $u->id]);
+        Audit::log('account.update', 'user', $u->id);
+        return back()->with('success', 'Akaun anda dikemas kini.');
+    }
+}

@@ -1,0 +1,70 @@
+<?php
+
+use App\Services\FamilyService;
+use App\Services\Tracker;
+use App\Support\Sql;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+/*
+| Arahan konsol Ghiras
+*/
+
+Artisan::command('ghiras:admin {email} {--name=Pentadbir} {--password=}', function (string $email) {
+    $password = $this->option('password') ?: $this->secret('Kata laluan (min. 8 aksara)');
+    if (strlen((string) $password) < 8) {
+        $this->error('Kata laluan terlalu pendek.');
+        return 1;
+    }
+    $existing = DB::table('users')->where('email', mb_strtolower($email))->first();
+    if ($existing) {
+        DB::table('users')->where('id', $existing->id)->update(['system_role' => 'admin', 'password' => Hash::make($password)]);
+        $this->info("Akaun {$email} kini pentadbir sistem.");
+    } else {
+        Sql::insert('users', ['name' => $this->option('name'), 'email' => mb_strtolower($email), 'password' => Hash::make($password), 'system_role' => 'admin']);
+        $this->info("Pentadbir {$email} dicipta.");
+    }
+})->purpose('Cipta atau naik taraf akaun pentadbir sistem');
+
+Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}', function () {
+    $email = $this->option('email');
+    if (DB::table('users')->where('email', $email)->exists()) {
+        $this->warn("Keluarga demo ($email) telah wujud.");
+        return 0;
+    }
+    $r = FamilyService::create('Keluarga Demo', 'Ayah', $email, $this->option('password'), 'ayah');
+    $fid = $r['family_id'];
+    $pid = $r['user_id'];
+    $kids = [['Abdullah', 'abdullah', 'L', '2011-03-10', '👦'], ['Aisyah', 'aisyah', 'P', '2014-07-21', '👧'], ['Umar', 'umar', 'L', '2017-01-05', '🧒'], ['Maryam', 'maryam', 'P', '2020-09-14', '👶']];
+    $acts = DB::table('activities')->where('family_id', $fid)->pluck('id', 'name');
+    foreach ($kids as $i => [$name, $u, $g, $dob, $av]) {
+        $cid = Sql::insert('users', ['name' => $name, 'username' => $u, 'pin_hash' => Hash::make('1234'), 'avatar' => $av]);
+        Sql::insert('family_members', ['family_id' => $fid, 'user_id' => $cid, 'role' => 'child', 'relation' => 'anak']);
+        Sql::insert('child_profiles', ['user_id' => $cid, 'family_id' => $fid, 'birth_date' => $dob, 'gender' => $g, 'sort_order' => $i]);
+        foreach ($acts as $aid) {
+            Sql::insert('activity_assignments', ['family_id' => $fid, 'activity_id' => $aid, 'child_id' => $cid, 'created_at' => now()->subDays(40)]);
+        }
+        DB::table('activity_assignments')->where('child_id', $cid)->where('activity_id', $acts['Membaca al-Quran'])->update(['target_qty' => 2]);
+        $sched = DB::table('activities')->where('family_id', $fid)->where('kind', 'scheduled')->get();
+        $rate = [0.9, 0.95, 0.75, 0.6][$i];
+        for ($d = 30; $d >= 1; $d--) {
+            $date = date('Y-m-d', strtotime("-$d days"));
+            foreach ($sched as $a) {
+                $roll = mt_rand(0, 100) / 100;
+                $status = $roll < $rate ? 'done' : ($roll < $rate + 0.05 ? 'partial' : 'not_done');
+                $qty = $a->per_unit ? ($status === 'done' ? 2 : 1) : 1;
+                Tracker::parentSet($fid, $pid, $cid, $a->id, $date, $status, $qty);
+            }
+        }
+        // Hari ini: sebahagian
+        foreach ($sched->take(4 + $i) as $a) {
+            Tracker::childRecord($fid, $cid, $a->id, today_str(), 'done', $a->per_unit ? 2 : 1);
+        }
+        Tracker::spontaneous($fid, $pid, $cid, 15, 'Membantu tanpa disuruh', false);
+    }
+    $this->info('Keluarga demo dicipta.');
+    $code = DB::table('families')->where('id', $fid)->value('code');
+    $this->line("Ibu bapa : $email / {$this->option('password')}");
+    $this->line("Anak     : kod $code, nama pengguna abdullah|aisyah|umar|maryam, PIN 1234");
+})->purpose('Cipta keluarga demo dengan 4 anak dan sejarah 30 hari');

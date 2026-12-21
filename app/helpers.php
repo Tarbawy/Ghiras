@@ -1,0 +1,117 @@
+<?php
+
+/*
+| Fungsi bantuan Ghiras (dimuatkan melalui composer.json "autoload.files").
+*/
+
+if (!function_exists('today_str')) {
+    function today_str(): string
+    {
+        return date('Y-m-d');
+    }
+}
+
+function valid_date(?string $d): bool
+{
+    if (!$d || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+        return false;
+    }
+    [$y, $m, $day] = array_map('intval', explode('-', $d));
+    return checkdate($m, $day, $y);
+}
+
+function num(int|float|string|null $n): string
+{
+    return number_format((float) $n, 0, '.', ',');
+}
+
+/** Tarikh dalam Bahasa Melayu, cth. "Isnin, 21 Disember 2026". */
+function tarikh(string $date, bool $withDay = true, bool $short = false): string
+{
+    static $hari = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+    static $bulan = [1 => 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+    $t = strtotime($date);
+    $b = $bulan[(int) date('n', $t)];
+    if ($short) {
+        $b = mb_substr($b, 0, 3);
+    }
+    $s = (int) date('j', $t) . ' ' . $b . ($short ? '' : ' ' . date('Y', $t));
+    return $withDay ? $hari[(int) date('w', $t)] . ', ' . $s : $s;
+}
+
+function age(?string $birth): ?int
+{
+    return $birth ? (new DateTime($birth))->diff(new DateTime('today'))->y : null;
+}
+
+function greeting_time(): string
+{
+    $h = (int) date('G');
+    return match (true) {
+        $h < 12 => 'Selamat pagi',
+        $h < 15 => 'Selamat tengah hari',
+        $h < 19 => 'Selamat petang',
+        default => 'Selamat malam',
+    };
+}
+
+/** Status amalan → [label, ikon, warna Bootstrap]. */
+function status_meta(?string $status): array
+{
+    return match ($status) {
+        'done' => ['Selesai', '✅', 'success'],
+        'pending' => ['Menunggu pengesahan', '⏳', 'warning'],
+        'not_done' => ['Tidak dilaksanakan', '❌', 'danger'],
+        'partial' => ['Sebahagian', '🟡', 'warning'],
+        'excused' => ['Dikecualikan (uzur)', '⚪', 'secondary'],
+        'na' => ['Tidak berkenaan', '➖', 'secondary'],
+        'rejected' => ['Belum diterima', '↩️', 'danger'],
+        default => ['Belum direkod', '⬜', 'light'],
+    };
+}
+
+function verification_label(string $v): string
+{
+    return match ($v) {
+        'self' => 'Laporan kendiri (amanah)',
+        'approval' => 'Perlu pengesahan ibu bapa',
+        'parent' => 'Dimasukkan oleh ibu bapa',
+        default => $v,
+    };
+}
+
+const DAY_NAMES = ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'];
+
+/** Bit hari bagi tarikh: bit0 = Isnin ... bit6 = Ahad. */
+function day_bit(string $date): int
+{
+    return 1 << ((int) date('N', strtotime($date)) - 1);
+}
+
+function days_mask_label(int $mask): string
+{
+    if ($mask === 127) {
+        return 'Setiap hari';
+    }
+    if ($mask === 31) {
+        return 'Isnin–Jumaat';
+    }
+    $out = [];
+    foreach (DAY_NAMES as $i => $n) {
+        if ($mask & (1 << $i)) {
+            $out[] = $n;
+        }
+    }
+    return implode(', ', $out);
+}
+
+function avatar_options(): array
+{
+    return ['👦', '👧', '🧒', '👶', '🧑', '👨', '👩', '🧔', '🧕', '👳', '🦁', '🐯', '🐼', '🐨', '🦊', '🐰', '🐱', '🐻', '🦉', '🐢', '🌟', '🌙', '🚀', '⚽'];
+}
+
+function asset_v(string $path): string
+{
+    $file = public_path($path);
+    return asset($path) . (is_file($file) ? '?v=' . substr((string) filemtime($file), -6) : '');
+}

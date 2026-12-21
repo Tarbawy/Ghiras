@@ -1,0 +1,97 @@
+<?php
+
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Child\ChildController;
+use App\Http\Controllers\InstallController;
+use App\Http\Controllers\Parent\ActivityController;
+use App\Http\Controllers\Parent\ApprovalController;
+use App\Http\Controllers\Parent\ChildrenController;
+use App\Http\Controllers\Parent\DashboardController;
+use App\Http\Controllers\Parent\PointsController;
+use App\Http\Controllers\Parent\SettingsController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Ghiras | غِرَاس — laluan web (URL dalam Bahasa Melayu)
+*/
+
+Route::get('/', [AuthController::class, 'home'])->name('home');
+Route::view('/luar-talian', 'offline')->name('offline');
+
+// Pemasangan kali pertama melalui pelayar (tiada SSH diperlukan)
+Route::get('/pasang', [InstallController::class, 'show'])->name('install');
+Route::post('/pasang', [InstallController::class, 'store'])->middleware('throttle:10,1');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:20,1');
+    Route::get('/masuk/anak', [AuthController::class, 'showChildLogin'])->name('login.child');
+    Route::post('/masuk/anak', [AuthController::class, 'childLogin'])->middleware('throttle:20,1');
+    Route::get('/profil', [AuthController::class, 'profiles'])->name('profiles');
+    Route::post('/profil', [AuthController::class, 'profileLogin'])->middleware('throttle:20,1');
+    Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:5,1');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/tukar-profil', [AuthController::class, 'switchProfile'])->name('switch');
+});
+
+// ===== Ibu bapa =====
+Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('home');
+
+    Route::get('/anak', [ChildrenController::class, 'index'])->name('children');
+    Route::get('/anak/baru', [ChildrenController::class, 'create'])->name('children.create');
+    Route::post('/anak/baru', [ChildrenController::class, 'store']);
+    Route::get('/anak/{child}', [ChildrenController::class, 'show'])->whereNumber('child')->name('children.show');
+    Route::get('/anak/{child}/edit', [ChildrenController::class, 'edit'])->whereNumber('child')->name('children.edit');
+    Route::post('/anak/{child}/edit', [ChildrenController::class, 'update'])->whereNumber('child');
+    Route::post('/anak/{child}/rekod', [ChildrenController::class, 'record'])->whereNumber('child')->name('children.record');
+    Route::post('/anak/{child}/uzur', [ChildrenController::class, 'excuse'])->whereNumber('child')->name('children.excuse');
+    Route::get('/anak/{child}/amalan', [ChildrenController::class, 'assignments'])->whereNumber('child')->name('children.assignments');
+    Route::post('/anak/{child}/amalan', [ChildrenController::class, 'saveAssignments'])->whereNumber('child');
+
+    Route::get('/amalan', [ActivityController::class, 'index'])->name('activities');
+    Route::get('/amalan/baru', [ActivityController::class, 'create'])->name('activities.create');
+    Route::post('/amalan/baru', [ActivityController::class, 'store']);
+    Route::get('/amalan/{activity}/edit', [ActivityController::class, 'edit'])->whereNumber('activity')->name('activities.edit');
+    Route::post('/amalan/{activity}/edit', [ActivityController::class, 'update'])->whereNumber('activity');
+    Route::post('/amalan/{activity}/status', [ActivityController::class, 'toggle'])->whereNumber('activity')->name('activities.toggle');
+
+    Route::get('/pengesahan', [ApprovalController::class, 'index'])->name('approvals');
+    Route::post('/pengesahan', [ApprovalController::class, 'decide'])->name('approvals.decide');
+
+    Route::get('/markah', [PointsController::class, 'index'])->name('points');
+    Route::post('/markah', [PointsController::class, 'store']);
+    Route::post('/markah/{tx}/pulih', [PointsController::class, 'restore'])->whereNumber('tx')->name('points.restore');
+
+    Route::get('/tetapan', [SettingsController::class, 'index'])->name('settings');
+    Route::post('/tetapan/keluarga', [SettingsController::class, 'family'])->name('settings.family');
+    Route::post('/tetapan/domain', [SettingsController::class, 'domains'])->name('settings.domains');
+    Route::post('/tetapan/ibubapa', [SettingsController::class, 'addParent'])->name('settings.parent');
+    Route::post('/tetapan/akaun', [SettingsController::class, 'account'])->name('settings.account');
+});
+
+// ===== Anak =====
+Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group(function () {
+    Route::get('/', [ChildController::class, 'home'])->name('home');
+    Route::get('/amalan', [ChildController::class, 'activities'])->name('activities');
+    Route::post('/rekod', [ChildController::class, 'record'])->name('record');
+    Route::get('/kebun', [ChildController::class, 'garden'])->name('garden');
+    Route::get('/saya', [ChildController::class, 'me'])->name('me');
+    Route::post('/saya', [ChildController::class, 'updateMe']);
+});
+
+// ===== Pentadbir sistem =====
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'index'])->name('home');
+    Route::post('/keluarga/{family}/status', [AdminController::class, 'toggleFamily'])->whereNumber('family')->name('family.toggle');
+    Route::get('/templat', [AdminController::class, 'templates'])->name('templates');
+    Route::post('/templat', [AdminController::class, 'saveTemplate'])->name('templates.save');
+    Route::post('/tetapan', [AdminController::class, 'settings'])->name('settings');
+    Route::get('/kemaskini', [AdminController::class, 'maintenance'])->name('maintenance');
+    Route::post('/kemaskini', [AdminController::class, 'runMaintenance']);
+});

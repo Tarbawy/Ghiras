@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers\Parent;
+
+use App\Http\Controllers\Controller;
+use App\Services\FamilyService;
+use App\Support\Audit;
+use App\Support\Ctx;
+use App\Support\Sql;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ActivityController extends Controller
+{
+    public function index()
+    {
+        $fid = Ctx::familyId();
+        $acts = Sql::all(
+            "SELECT a.*, (SELECT COUNT(*) FROM activity_assignments s WHERE s.activity_id = a.id AND s.is_active = 1) AS assigned
+             FROM activities a WHERE a.family_id = ? ORDER BY a.is_active DESC, a.sort_order, a.id",
+            [$fid]
+        );
+        $byDomain = [];
+        foreach ($acts as $a) {
+            $byDomain[$a['domain_id']][] = $a;
+        }
+        return view('parent.activities.index', ['domains' => FamilyService::domains($fid), 'byDomain' => $byDomain]);
+    }
+
+    public function create()
+    {
+        $fid = Ctx::familyId();
+        return view('parent.activities.form', [
+            'activity' => null,
+            'domains' => FamilyService::domains($fid),
+            'children' => array_filter(FamilyService::children($fid), fn ($c) => $c['is_active']),
+        ]);
+    }
+
+    private function validated(Request $request): array
+    {
+        $fid = Ctx::familyId();
+        $d = $request->validate([
+            'name' => 'required|string|min:2|max:120',
+            'icon' => 'nullable|string|max:16',
+            'description' => 'nullable|string|max:255',
+            'domain_id' => ['required', 'integer', Rule::exists('domains', 'id')->where('family_id', $fid)],
+            'kind' => ['required', Rule::in(['scheduled', 'repeatable'])],
+            'points' => 'required|integer|min:1|max:500',
+            'unit_label' => 'nullable|string|max:30',
+            'verification' => ['required', Rule::in(['self', 'approval', 'parent'])],
+        ], [], ['name' => 'nama amalan', 'domain_id' => 'domain', 'points' => 'mata']);
+        $d['per_unit'] = $request->boolean('per_unit') && !empty($d['unit_label']) ? 1 : 0;
+        return $d;
+    }
+
+    public function store(Request $request)
+    {
+        $fid = Ctx::familyId();
+        $d = $this->validated($request);
+        $id = Sql::insert('activities', $d + ['family_id' => $fid, 'sort_order' => 1000]);
+        foreach ((array) $request->input('assign', []) as $cid) {
+            if (FamilyService::child($fid, (int) $cid)) {
+                Sql::insert('activity_assignments', ['family_id' => $fid, 'activity_id' => $id, 'child_id' => (int) $cid]);
+            }
+        }
+        Audit::log('activity.create', 'activity', $id);
+        return redirect()->route('parent.activities')->with('success', "Amalan \"{$d['name']}\" ditambah.");
+    }
+
+    public function edit(int $activity)
+    {
+        $fid = Ctx::familyId();
+        $a = FamilyService::activity($fid, $activity);
+        abort_unless($a, 404);
+        return view('parent.activities.form', ['activity' => $a, 'domains' => FamilyService::domains($fid), 'children' => []]);
+    }
+
+    public function update(Request $request, int $activity)
+    {
+        $fid = Ctx::familyId();
+        abort_unless(FamilyService::activity($fid, $activity), 404);
+        $d = $this->validated($request);
+        Sql::update('activities', $d, 'id = :id AND family_id = :fid', ['id' => $activity, 'fid' => $fid]);
+        Audit::log('activity.update', 'activity', $activity);
+        return redirect()->route('parent.activities')->with('success', 'Amalan dikemas kini. Perubahan mata hanya berkuat kuasa untuk rekod baharu.');
+    }
+
+    public function toggle(int $activity)
+    {
+        $fid = Ctx::familyId();
+        $a = FamilyService::activity($fid, $activity);
+        abort_unless($a, 404);
+        Sql::update('activities', ['is_active' => $a['is_active'] ? 0 : 1], 'id = :id', ['id' => $activity]);
+        Audit::log('activity.toggle', 'activity', $activity);
+        return back()->with('success', $a['is_active'] ? 'Amalan diarkibkan. Rekod lama kekal tersimpan.' : 'Amalan diaktifkan semula.');
+    }
+}

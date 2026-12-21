@@ -1,0 +1,87 @@
+@php
+    use App\Support\Ctx;
+    $nav = $nav ?? (auth()->check() ? (Ctx::isChild() ? 'child' : (Ctx::isParent() ? 'parent' : (Ctx::isAdmin() ? 'admin' : 'none'))) : 'none');
+    $pendingCount = $nav === 'parent' ? \App\Services\Tracker::pendingCount(Ctx::familyId()) : 0;
+    $user = auth()->user();
+@endphp
+<!DOCTYPE html>
+<html lang="ms" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#059669">
+    <meta name="description" content="Ghiras — Sistem Tarbiah dan Pembangunan Sahsiah Keluarga">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Ghiras">
+    <title>{{ isset($title) ? $title . ' · ' : '' }}Ghiras | غِرَاس</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ asset('icons/logo.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <script>
+        (function () { var t = localStorage.getItem('ghiras-theme'); if (!t || t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-bs-theme', t); })();
+        window.GHIRAS_BASE = @json(rtrim(url('/'), '/') . '/') .replace(location.origin, '');
+    </script>
+    <link rel="stylesheet" href="{{ asset_v('assets/vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/app.css') }}">
+    @stack('head')
+</head>
+<body class="{{ $nav === 'none' ? 'no-nav' : 'has-nav' }} {{ $bodyClass ?? '' }}">
+
+@if($nav !== 'none')
+<header class="g-topbar">
+    <div class="container-lg d-flex align-items-center gap-2 py-2">
+        <a href="{{ Ctx::home() }}" class="g-brand me-auto">
+            <img src="{{ asset('icons/logo.svg') }}" alt=""> GHIRAS <span class="ar d-none d-sm-inline">غِرَاس</span>
+        </a>
+        <nav class="g-desktop-nav d-none d-lg-flex gap-1 me-2">
+            @include('partials.nav-links', ['nav' => $nav, 'pendingCount' => $pendingCount, 'desktop' => true])
+        </nav>
+        @if($nav === 'parent' && $pendingCount)
+            <a href="{{ route('parent.approvals') }}" class="g-icon-btn" title="Pengesahan"><i class="bi bi-bell"></i><span class="badge rounded-pill text-bg-danger">{{ $pendingCount }}</span></a>
+        @endif
+        <button type="button" class="g-icon-btn" data-toggle-theme title="Mod cerah/gelap"><i data-theme-icon class="bi bi-moon-stars"></i></button>
+        <div class="dropdown">
+            <button class="g-icon-btn" data-bs-toggle="dropdown" aria-label="Menu akaun"><span style="font-size:1.5rem">{{ $user->avatar ?: '👤' }}</span></button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4">
+                <li class="px-3 py-2"><div class="fw-bold">{{ $user->name }}</div>
+                    <div class="small text-muted">{{ match($nav) { 'parent' => 'Ibu bapa', 'child' => 'Anak', 'admin' => 'Pentadbir sistem', default => '' } }}{{ Ctx::family() ? ' · ' . Ctx::family()->name : '' }}</div></li>
+                <li><hr class="dropdown-divider"></li>
+                @if($nav === 'parent')
+                    <li><a class="dropdown-item" href="{{ route('parent.settings') }}"><i class="bi bi-gear me-2"></i>Tetapan</a></li>
+                @elseif($nav === 'child')
+                    <li><a class="dropdown-item" href="{{ route('child.me') }}"><i class="bi bi-person me-2"></i>Profil saya</a></li>
+                @endif
+                @if(Ctx::isAdmin())
+                    <li><a class="dropdown-item" href="{{ route('admin.home') }}"><i class="bi bi-shield-lock me-2"></i>Pentadbir sistem</a></li>
+                @endif
+                @if(Ctx::familyId())
+                    <li><form method="post" action="{{ route('switch') }}">@csrf<button class="dropdown-item"><i class="bi bi-people me-2"></i>Tukar profil</button></form></li>
+                @endif
+                <li><form method="post" action="{{ route('logout') }}">@csrf<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log keluar</button></form></li>
+            </ul>
+        </div>
+    </div>
+</header>
+@endif
+
+<main class="{{ $nav === 'none' ? '' : 'container-lg py-3' }}" style="{{ $nav === 'none' ? '' : 'max-width: 1080px' }}">
+    @include('partials.flash')
+    @yield('content')
+</main>
+
+@if($nav !== 'none')
+<nav class="g-bottom-nav" aria-label="Navigasi utama">
+    @include('partials.nav-links', ['nav' => $nav, 'pendingCount' => $pendingCount, 'desktop' => false])
+</nav>
+@endif
+
+<script src="{{ asset_v('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset_v('assets/js/app.js') }}"></script>
+@stack('scripts')
+</body>
+</html>

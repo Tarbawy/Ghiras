@@ -1,0 +1,57 @@
+@extends('layouts.app', ['title' => 'Utama'])
+@section('content')
+@php $lvl = $card['lvl']; $t = $card['today']; @endphp
+<div class="g-hero mb-3">
+    <div class="d-flex align-items-start gap-3">
+        <div class="flex-grow-1">
+            <div class="muted small">{{ tarikh(today_str()) }}</div>
+            <h1 class="h4 mb-0">Assalamualaikum, {{ $c['name'] }}!</h1>
+            <div class="muted">Jom lakukan kebaikan hari ini 🌱</div>
+        </div>
+        <div style="font-size:3.2rem;line-height:1">{{ $lvl['icon'] }}</div>
+    </div>
+    <div class="mt-3 fw-bold">Tahap {{ $lvl['level'] }} — {{ $lvl['name'] }}</div>
+    <div class="d-flex gap-3 fw-bold my-1"><span>⭐ <span data-xp>{{ num($card['xp']) }}</span> XP</span><span>🪙 <span data-gp>{{ num($card['gp']) }}</span> GP</span><span>🔥 {{ $card['streak'] }} hari</span></div>
+    <div class="progress mt-2" style="height:.8rem"><div class="progress-bar" style="width: {{ $lvl['pct'] }}%"></div></div>
+    <div class="muted small mt-1">{{ $lvl['next'] ? num($lvl['to_next']) . ' XP lagi untuk menjadi ' . $lvl['next']['icon'] . ' ' . $lvl['next']['name'] : 'MasyaAllah! Kebun kebaikanmu telah lengkap 🌳🍎🌳' }}</div>
+</div>
+
+<a href="{{ route('child.activities') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <div class="g-ring" data-day-pct style="--p: {{ $t['pct'] ?? 0 }}; --s: 72px"><span>{{ $t['pct'] === null ? '–' : $t['pct'] . '%' }}</span></div>
+    <div class="flex-grow-1">
+        <div class="fw-bold fs-5">Amalan hari ini — <span data-day-count>{{ $t['done'] }}/{{ $t['applicable'] }}</span></div>
+        @if($t['pending'])<div class="small text-muted">⏳ {{ $t['pending'] }} menunggu pengesahan</div>@endif
+        <div class="small text-emerald fw-bold">Rekod amalan <i class="bi bi-arrow-right"></i></div>
+    </div>
+</a>
+
+@php $next = array_values(array_filter($t['items']['scheduled'], fn($i) => $i['status'] === null || $i['status'] === 'rejected')); @endphp
+@if($next)
+<div class="g-card">
+    <div class="g-card-title">⬜ Belum dilakukan</div>
+    <ul class="g-list">
+        @foreach(array_slice($next, 0, 5) as $it)
+            @include('child._item', ['it' => $it, 'date' => today_str()])
+        @endforeach
+    </ul>
+    @if(count($next) > 5)<a href="{{ route('child.activities') }}" class="small fw-bold">Lihat semua ({{ count($next) }})</a>@endif
+</div>
+@elseif($t['applicable'])
+<div class="g-card text-center">
+    <div style="font-size:2.5rem">🎉</div>
+    <div class="fw-bold">Alhamdulillah! Semua amalan sasaran hari ini telah direkod.</div>
+    <div class="small text-muted">Teruskan istiqamah, sedikit tetapi berterusan.</div>
+</div>
+@endif
+
+<div class="g-card">
+    <div class="g-card-title">📅 Minggu ini</div>
+    @include('partials.week', ['week' => $week])
+</div>
+
+@if($c['daily_note'])
+<div class="g-card"><div class="g-card-title">💌 Pesanan ayah & ibu</div><div>{{ $c['daily_note'] }}</div></div>
+@endif
+
+<p class="g-principle mt-3">Lakukan kebaikan kerana Allah. Mata di sini hanyalah tanda usaha kamu, ganjaran sebenar ada di sisi-Nya. 🤲</p>
+@endsection

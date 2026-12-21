@@ -1,0 +1,57 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Support\Sql as DB;
+
+final class Settings
+{
+    /** Nilai lalai tetapan keluarga. */
+    public const FAMILY_DEFAULTS = [
+        'deductions_enabled' => '0',   // potongan mata (pilihan ibu bapa)
+        'streak_threshold'   => '80',  // % pencapaian harian minimum untuk dikira konsisten
+        'daily_bonus'        => '20',  // bonus semua amalan sasaran selesai
+        'streak7_bonus'      => '50',  // konsisten 7 hari
+        'streak30_bonus'     => '200', // konsisten 30 hari
+        'backfill_days'      => '1',   // berapa hari ke belakang anak boleh merekod
+        'muhasabah_reminder' => '1',
+    ];
+
+    private static array $cache = [];
+
+    public static function get(?int $familyId, string $key, ?string $default = null): ?string
+    {
+        $ck = ($familyId ?? 0) . ':' . $key;
+        if (!array_key_exists($ck, self::$cache)) {
+            $v = $familyId === null
+                ? DB::value('SELECT svalue FROM settings WHERE family_id IS NULL AND skey = ?', [$key])
+                : DB::value('SELECT svalue FROM settings WHERE family_id = ? AND skey = ?', [$familyId, $key]);
+            self::$cache[$ck] = $v;
+        }
+        return self::$cache[$ck] ?? $default ?? (self::FAMILY_DEFAULTS[$key] ?? null);
+    }
+
+    public static function int(?int $familyId, string $key): int
+    {
+        return (int) self::get($familyId, $key);
+    }
+
+    public static function set(?int $familyId, string $key, string $value): void
+    {
+        if ($familyId === null) {
+            $exists = DB::value('SELECT id FROM settings WHERE family_id IS NULL AND skey = ?', [$key]);
+            if ($exists) {
+                DB::run('UPDATE settings SET svalue = ? WHERE id = ?', [$value, $exists]);
+            } else {
+                DB::insert('settings', ['family_id' => null, 'skey' => $key, 'svalue' => $value]);
+            }
+        } else {
+            DB::run(
+                'INSERT INTO settings (family_id, skey, svalue) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)',
+                [$familyId, $key, $value]
+            );
+        }
+        self::$cache[($familyId ?? 0) . ':' . $key] = $value;
+    }
+}

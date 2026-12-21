@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Progress;
+use App\Services\Settings;
+use App\Services\Tracker;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/**
+ * Ujian aliran utama Fasa 1. Memerlukan MariaDB/MySQL (pangkalan data ghiras_test).
+ */
+class GhirasFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    private function registerFamily(string $email = 'ayah@contoh.my', string $family = 'Keluarga Ujian'): array
+    {
+        $this->post('/daftar', [
+            'family' => $family, 'name' => 'Ayah', 'email' => $email, 'relation' => 'ayah',
+            'password' => 'rahsia123', 'password_confirmation' => 'rahsia123',
+        ])->assertRedirect(route('parent.children.create'));
+        $fid = DB::table('families')->where('name', $family)->value('id');
+        return ['fid' => $fid, 'code' => DB::table('families')->where('id', $fid)->value('code')];
+    }
+
+    private function addChild(string $name = 'Abdullah', string $username = 'abdullah'): int
+    {
+        $this->post('/ibubapa/anak/baru', [
+            'name' => $name, 'username' => $username, 'pin' => '1234', 'gender' => 'L',
+            'birth_date' => '2015-05-01', 'avatar' => '👦', 'assign_defaults' => '1',
+        ])->assertSessionHasNoErrors();
+        return (int) DB::table('users')->where('username', $username)->orderByDesc('id')->value('id');
+    }
+
+    private function activityId(int $fid, string $name): int
+    {
+        return (int) DB::table('activities')->where('family_id', $fid)->where('name', $name)->value('id');
+    }
+
+    public function test_install_page_creates_admin_when_none_exists(): void
+    {
+        $this->get('/')->assertRedirect(route('install'));
+        $this->get('/pasang')->assertOk()->assertSee('Cipta akaun pentadbir');
+        $this->post('/pasang', [
+            'name' => 'Dr. Ahmad', 'email' => 'admin@contoh.my', 'password' => 'rahsia123',
+            'password_confirmation' => 'rahsia123', 'family' => 'Keluarga Ahmad', 'relation' => 'ayah',
+        ])->assertRedirect(route('parent.children.create'));
+        $this->assertDatabaseHas('users', ['email' => 'admin@contoh.my', 'system_role' => 'admin']);
+        $this->get('/admin')->assertOk()->assertSee('Keluarga Ahmad');
+        // Pemasang tertutup selepas pentadbir wujud
+        $this->post('/logout');
+        $this->get('/pasang')->assertRedirect(route('login'));
+    }
+
+    public function test_register_family_copies_templates_and_dashboard_loads(): void
+    {
+        $f = $this->registerFamily();
+        $this->assertSame(9, DB::table('domains')->where('family_id', $f['fid'])->count());
+        $this->assertGreaterThan(20, DB::table('activities')->where('family_id', $f['fid'])->count());
+        $this->get('/ibubapa')->assertOk()->assertSee('Assalamualaikum, Ayah');
+        foreach (['/ibubapa/anak', '/ibubapa/amalan', '/ibubapa/pengesahan', '/ibubapa/markah', '/ibubapa/tetapan', '/ibubapa/amalan/baru'] as $u) {
+            $this->get($u)->assertOk();
+        }
+    }
+
+    public function test_child_records_self_report_and_earns_points_and_daily_bonus(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $this->get("/ibubapa/anak/$cid")->assertOk()->assertSee('Abdullah');
+        $this->get("/ibubapa/anak/$cid/amalan")->assertOk();
+
+        // Hanya dua amalan aktif supaya bonus harian mudah diuji
+        $subuh = $this->activityId($f['fid'], 'Solat Subuh');
+        $quran = $this->activityId($f['fid'], 'Membaca al-Quran');
+        DB::table('activity_assignments')->where('child_id', $cid)->whereNotIn('activity_id', [$subuh, $quran])->update(['is_active' => 0]);
+        DB::table('activity_assignments')->where('child_id', $cid)->where('activity_id', $quran)->update(['target_qty' => 2]);
+
+        // Anak log masuk dengan kod keluarga + PIN
+        $this->post('/keluar');
+        $this->post('/masuk/anak', ['code' => $f['code'], 'username' => 'abdullah', 'pin' => '0000'])->assertSessionHas('danger');
+        $this->post('/masuk/anak', ['code' => strtolower($f['code']), 'username' => 'Abdullah', 'pin' => '1234'])->assertRedirect(route('child.home'));
+        $this->get('/anak')->assertOk()->assertSee('Assalamualaikum, Abdullah');
+        foreach (['/anak/amalan', '/anak/kebun', '/anak/saya'] as $u) {
+            $this->get($u)->assertOk();
+        }
+        // Anak tidak boleh akses halaman ibu bapa
+        $this->get('/ibubapa')->assertRedirect(route('child.home'));
+
+        $today = date('Y-m-d');
+        $this->postJson('/anak/rekod', ['activity_id' => $subuh, 'date' => $today, 'mode' => 'done'])
+            ->assertOk()->assertJson(['ok' => true, 'status' => 'done']);
+        $this->assertSame(['xp' => 10, 'gp' => 10], Progress::totals($cid));
+
+        // Membaca 1 halaman daripada sasaran 2 → sebahagian (5 mata)
+        $this->postJson('/anak/rekod', ['activity_id' => $quran, 'date' => $today, 'mode' => 'done', 'qty' => 1])
+            ->assertJson(['status' => 'partial']);
+        $this->assertSame(15, Progress::totals($cid)['xp']);
+
+        // Kemas kini kepada 3 halaman → selesai, 15 mata + bonus harian 20
+        $this->postJson('/anak/rekod', ['activity_id' => $quran, 'date' => $today, 'mode' => 'done', 'qty' => 3])
+            ->assertJson(['status' => 'done', 'pct' => 100]);
+        $this->assertSame(10 + 15 + 20, Progress::totals($cid)['xp']);
+
+        // Batal → bonus dan mata ditarik balik melalui transaksi delta
+        $this->postJson('/anak/rekod', ['activity_id' => $subuh, 'date' => $today, 'mode' => 'undo'])->assertJson(['status' => null]);
+        $this->assertSame(15, Progress::totals($cid)['xp']);
+
+        // Tarikh terlalu awal ditolak
+        $this->postJson('/anak/rekod', ['activity_id' => $subuh, 'date' => date('Y-m-d', strtotime('-5 days')), 'mode' => 'done'])->assertStatus(422);
+    }
+
+    public function test_approval_flow_and_parent_entry_only(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $hafazan = $this->activityId($f['fid'], 'Menghafaz al-Quran');   // approval, per unit
+        $tidur = $this->activityId($f['fid'], 'Tidur awal');             // parent only
+        $today = date('Y-m-d');
+        $this->actingAsChild($cid, $f['fid']);
+
+        $this->postJson('/anak/rekod', ['activity_id' => $hafazan, 'date' => $today, 'mode' => 'done', 'qty' => 3])
+            ->assertJson(['status' => 'pending']);
+        $this->assertSame(0, Progress::totals($cid)['xp']);
+        $this->postJson('/anak/rekod', ['activity_id' => $tidur, 'date' => $today, 'mode' => 'done'])->assertStatus(422);
+
+        $this->actingAsParent($f['fid']);
+        $this->get('/ibubapa/pengesahan')->assertOk()->assertSee('Menghafaz al-Quran');
+        $logId = DB::table('activity_logs')->where('child_id', $cid)->where('status', 'pending')->value('id');
+        $this->post('/ibubapa/pengesahan', ['ids' => [$logId], 'action' => 'approve'])->assertSessionHas('success');
+        $this->assertSame(15, Progress::totals($cid)['xp']); // 3 ayat × 5
+        $this->assertSame(0, Tracker::pendingCount($f['fid']));
+
+        // Ibu bapa tanda uzur → dikecualikan daripada peratus
+        $this->post("/ibubapa/anak/$cid/uzur", ['date' => $today])->assertSessionHas('success');
+        $day = Progress::day($cid, $today);
+        $this->assertSame($day['done'], $day['applicable']);
+    }
+
+    public function test_deductions_disabled_by_default_and_never_negative_with_restore(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $this->post('/ibubapa/markah', ['children' => [$cid], 'points' => 15, 'reason' => 'Membantu tanpa disuruh', 'type' => 'bonus'])->assertSessionHas('success');
+        $this->assertSame(['xp' => 15, 'gp' => 15], Progress::totals($cid));
+
+        $this->post('/ibubapa/markah', ['children' => [$cid], 'points' => 5, 'reason' => 'Bercakap kasar', 'type' => 'deduction'])->assertSessionHas('danger');
+        Settings::set($f['fid'], 'deductions_enabled', '1');
+        $this->post('/ibubapa/markah', ['children' => [$cid], 'points' => 50, 'reason' => 'Bercakap kasar', 'type' => 'deduction'])->assertSessionHas('success');
+        $this->assertSame(['xp' => 15, 'gp' => 0], Progress::totals($cid)); // XP kekal, GP tidak negatif
+
+        $tx = DB::table('point_transactions')->where('source', 'deduction')->value('id');
+        $this->post("/ibubapa/markah/$tx/pulih")->assertSessionHas('success');
+        $this->assertSame(15, Progress::totals($cid)['gp']);
+        $this->post("/ibubapa/markah/$tx/pulih")->assertSessionHas('danger'); // sekali sahaja
+    }
+
+    public function test_families_are_isolated(): void
+    {
+        $a = $this->registerFamily('a@contoh.my', 'Keluarga A');
+        $childA = $this->addChild('Aisyah', 'aisyah');
+        $this->post('/keluar');
+        $this->registerFamily('b@contoh.my', 'Keluarga B');
+        $this->get("/ibubapa/anak/$childA")->assertNotFound();
+        $this->post("/ibubapa/anak/$childA/rekod", ['activity_id' => $this->activityId($a['fid'], 'Solat Subuh'), 'date' => date('Y-m-d'), 'status' => 'done'])->assertNotFound();
+        $actA = $this->activityId($a['fid'], 'Solat Subuh');
+        $this->get("/ibubapa/amalan/$actA/edit")->assertNotFound();
+    }
+
+    public function test_family_device_profile_switch_with_pin(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $this->post('/tukar-profil')->assertRedirect();
+        $this->withUnencryptedCookie('ghiras_family', $f['code'])->get('/profil')->assertOk()->assertSee('Abdullah');
+        $this->withUnencryptedCookie('ghiras_family', $f['code'])->post('/profil', ['user_id' => $cid, 'secret' => '9999'])->assertSessionHas('danger');
+        $this->withUnencryptedCookie('ghiras_family', $f['code'])->post('/profil', ['user_id' => $cid, 'secret' => '1234'])->assertRedirect(route('child.home'));
+    }
+
+    public function test_streak_counts_consecutive_days_and_skips_excused_days(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $subuh = $this->activityId($f['fid'], 'Solat Subuh');
+        DB::table('activity_assignments')->where('child_id', $cid)->where('activity_id', '<>', $subuh)->update(['is_active' => 0]);
+        DB::table('activity_assignments')->where('child_id', $cid)->update(['created_at' => now()->subDays(30)]);
+        $pid = DB::table('users')->where('email', 'ayah@contoh.my')->value('id');
+        for ($i = 1; $i <= 7; $i++) {
+            $d = date('Y-m-d', strtotime("-$i days"));
+            Tracker::parentSet($f['fid'], $pid, $cid, $subuh, $d, $i === 3 ? 'excused' : 'done');
+        }
+        // 6 hari selesai + 1 hari uzur (tidak memutuskan rantaian); hari ini belum direkod tidak memutuskan
+        $this->assertSame(6, Progress::streak($cid, $f['fid']));
+    }
+
+    private function actingAsChild(int $cid, int $fid): void
+    {
+        $this->actingAs(\App\Models\User::find($cid))->withSession(['fid' => $fid, 'role' => 'child']);
+    }
+
+    private function actingAsParent(int $fid): void
+    {
+        $pid = DB::table('family_members')->where('family_id', $fid)->where('role', 'parent')->value('user_id');
+        $this->actingAs(\App\Models\User::find($pid))->withSession(['fid' => $fid, 'role' => 'parent']);
+    }
+}

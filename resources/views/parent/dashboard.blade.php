@@ -1,0 +1,68 @@
+@extends('layouts.app', ['title' => 'Papan Pemuka'])
+@section('content')
+<div class="g-hero mb-3">
+    <div class="muted small">{{ tarikh(today_str()) }}</div>
+    <h1 class="h4 mb-1">Assalamualaikum, {{ auth()->user()->name }}!</h1>
+    <div class="muted">{{ greeting_time() }}. Semoga Allah memudahkan urusan mentarbiah anak-anak hari ini.</div>
+    <div class="d-flex flex-wrap gap-3 mt-3 fw-bold">
+        <span>👨‍👩‍👧‍👦 {{ count($cards) }} anak</span>
+        <a href="{{ route('parent.approvals') }}" class="text-white text-decoration-none">⏳ {{ $pendingCount }} pengesahan</a>
+        <span class="muted">Kod keluarga: <span class="text-white" style="letter-spacing:2px">{{ $family->code }}</span></span>
+    </div>
+</div>
+
+@if($pendingCount)
+<div class="g-card mb-3">
+    <div class="g-card-title justify-content-between"><span>⏳ Menunggu pengesahan</span><a href="{{ route('parent.approvals') }}" class="small">Lihat semua ({{ $pendingCount }})</a></div>
+    <ul class="g-list">
+        @foreach($pending as $p)
+            <li class="g-item">
+                <div class="emoji">{{ $p['icon'] ?: '📌' }}</div>
+                <div class="body">
+                    <div class="name">{{ $p['activity'] }} @if($p['per_unit'])<span class="text-muted small">· {{ $p['quantity'] }} {{ $p['unit_label'] }}</span>@endif</div>
+                    <div class="meta">{{ $p['avatar'] }} {{ $p['child'] }} · {{ tarikh($p['log_date'], false, true) }}@if($p['note']) · “{{ $p['note'] }}”@endif</div>
+                </div>
+                <form method="post" action="{{ route('parent.approvals.decide') }}" class="d-flex gap-1">
+                    @csrf <input type="hidden" name="ids[]" value="{{ $p['id'] }}">
+                    <button name="action" value="approve" class="btn btn-sm btn-primary" title="Sahkan"><i class="bi bi-check-lg"></i></button>
+                    <button name="action" value="reject" class="btn btn-sm btn-outline-secondary" title="Kembalikan"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+            </li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
+<div class="g-section-title"><span>Anak-anak hari ini</span><a href="{{ route('parent.children.create') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Tambah anak</a></div>
+@forelse($cards as $c)
+    @include('partials.child-card', ['c' => $c])
+@empty
+    <div class="g-card g-empty">
+        <div class="e">🌰</div>
+        <div class="fw-bold mb-1">Belum ada profil anak</div>
+        <p class="small">Mulakan dengan menambah profil anak pertama. Setiap anak akan mempunyai kebun mayanya sendiri.</p>
+        <a href="{{ route('parent.children.create') }}" class="btn btn-primary">Tambah anak</a>
+    </div>
+@endforelse
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <a href="{{ route('parent.points') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🌟</span><span><span class="fw-bold d-block text-body">Beri markah spontan</span><span class="small text-muted">Hargai kebaikan yang dilihat hari ini</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{{ route('parent.activities') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">📋</span><span><span class="fw-bold d-block text-body">Urus amalan</span><span class="small text-muted">Tambah, ubah dan tetapkan amalan anak</span></span>
+        </a>
+    </div>
+</div>
+
+<div class="g-card mt-3 g-install-banner align-items-center gap-3">
+    <span style="font-size:1.8rem">📲</span>
+    <div class="flex-grow-1"><div class="fw-bold">Pasang Ghiras di skrin utama</div><div class="small text-muted">Buka seperti aplikasi, tanpa bar alamat.</div></div>
+    <button class="btn btn-primary btn-sm" data-install>Pasang</button>
+</div>
+
+<p class="g-principle mt-4">“Mata aplikasi bukan pahala di sisi Allah.” Ghiras membantu membina tabiat; keikhlasan dan kasih sayang tetap menjadi asas tarbiah.</p>
+@endsection
