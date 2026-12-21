@@ -17,13 +17,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Ghiras">
     <title>{{ isset($title) ? $title . ' · ' : '' }}Ghiras | غِرَاس</title>
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
-    <link rel="icon" href="{{ asset('icons/logo.svg') }}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ rel_asset('manifest.webmanifest') }}">
+    <link rel="icon" href="{{ rel_asset('favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ rel_asset('icons/logo.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ rel_asset('icons/apple-touch-icon.png') }}">
     <script>
         (function () { var t = localStorage.getItem('ghiras-theme'); if (!t || t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-bs-theme', t); })();
-        window.GHIRAS_BASE = @json(rtrim(url('/'), '/') . '/') .replace(location.origin, '');
+        window.GHIRAS_BASE = @json(rel_asset(''));
     </script>
     <link rel="stylesheet" href="{{ asset_v('assets/vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
@@ -36,7 +36,7 @@
 <header class="g-topbar">
     <div class="container-lg d-flex align-items-center gap-2 py-2">
         <a href="{{ Ctx::home() }}" class="g-brand me-auto">
-            <img src="{{ asset('icons/logo.svg') }}" alt=""> GHIRAS <span class="ar d-none d-sm-inline">غِرَاس</span>
+            <img src="{{ rel_asset('icons/logo.svg') }}" alt=""> GHIRAS <span class="ar d-none d-sm-inline">غِرَاس</span>
         </a>
         <nav class="g-desktop-nav d-none d-lg-flex gap-1 me-2">
             @include('partials.nav-links', ['nav' => $nav, 'pendingCount' => $pendingCount, 'desktop' => true])

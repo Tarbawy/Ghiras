@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => \App\Support\Ctx::home());
         // Peranti keluarga: kuki kod keluarga tidak perlu disulitkan
         $middleware->encryptCookies(except: ['ghiras_family']);
+        // Raspberry Pi / proksi tempatan: percayai pengepala X-Forwarded-* dan kekalkan hos:port pelayar
+        $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\RelativeRedirects::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

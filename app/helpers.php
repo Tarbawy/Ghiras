@@ -110,8 +110,19 @@ function avatar_options(): array
     return ['👦', '👧', '🧒', '👶', '🧑', '👨', '👩', '🧔', '🧕', '👳', '🦁', '🐯', '🐼', '🐨', '🦊', '🐰', '🐱', '🐻', '🦉', '🐢', '🌟', '🌙', '🚀', '⚽'];
 }
 
+/**
+ * URL aset relatif kepada akar laman (tanpa skema/hos), supaya CSS/JS/ikon sentiasa dimuatkan
+ * daripada hos:port yang sama dengan halaman, walaupun di belakang proksi atau port bukan lalai.
+ */
+function rel_asset(string $path): string
+{
+    $base = app()->runningInConsole() ? '' : rtrim(request()->getBaseUrl(), '/');
+    $base = preg_replace('#/index\.php$#', '', $base);
+    return $base . '/' . ltrim($path, '/');
+}
+
 function asset_v(string $path): string
 {
     $file = public_path($path);
-    return asset($path) . (is_file($file) ? '?v=' . substr((string) filemtime($file), -6) : '');
+    return rel_asset($path) . (is_file($file) ? '?v=' . substr((string) filemtime($file), -6) : '');
 }
