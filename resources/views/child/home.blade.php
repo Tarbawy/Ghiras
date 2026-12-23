@@ -16,6 +16,26 @@
     <div class="muted small mt-1">{{ $lvl['next'] ? num($lvl['to_next']) . ' XP lagi untuk menjadi ' . $lvl['next']['icon'] . ' ' . $lvl['next']['name'] : 'MasyaAllah! Kebun kebaikanmu telah lengkap 🌳🍎🌳' }}</div>
 </div>
 
+@if($recoveries)
+{{-- Sebab potongan tidak dipaparkan di sini supaya adik-beradik yang melihat skrin tidak mengetahuinya. --}}
+@php $n = array_count_values(array_column($recoveries, 'state')); $todo = ($n['assigned'] ?? 0) + ($n['returned'] ?? 0); @endphp
+<a href="{{ route('child.recovery') }}" class="g-card {{ $todo || isset($n['none']) ? 'g-talk' : '' }} d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">{{ $todo || isset($n['none']) ? '🔧' : (isset($n['submitted']) ? '⏳' : '🌱') }}</span>
+    <span class="flex-grow-1">
+        @if($todo)
+            <span class="fw-bold d-block">Ada {{ $todo }} tugasan untuk memulihkan GP</span><span class="small text-muted">Lihat sebabnya dan jom betulkan bersama</span>
+        @elseif(isset($n['none']))
+            <span class="fw-bold d-block">Ada GP yang ditolak</span><span class="small text-muted">Lihat sebabnya, kemudian berbincang dengan ayah atau ibu</span>
+        @elseif(isset($n['submitted']))
+            <span class="fw-bold d-block">Tugasan pemulihan sudah dihantar</span><span class="small text-muted">Menunggu semakan ayah atau ibu</span>
+        @else
+            <span class="fw-bold d-block">Alhamdulillah, pemulihan kamu disahkan!</span><span class="small text-muted">Lihat kata-kata ayah atau ibu</span>
+        @endif
+    </span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 <a href="{{ route('child.activities') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <div class="g-ring" data-day-pct style="--p: {{ $t['pct'] ?? 0 }}; --s: 72px"><span>{{ $t['pct'] === null ? '–' : $t['pct'] . '%' }}</span></div>
     <div class="flex-grow-1">

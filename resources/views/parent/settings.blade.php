@@ -37,7 +37,7 @@
         </div>
         <div class="form-check form-switch mb-2">
             <input class="form-check-input" type="checkbox" role="switch" name="deductions_enabled" value="1" id="ded" @checked($s['deductions_enabled'] === '1')>
-            <label class="form-check-label" for="ded">Benarkan potongan mata (GP sahaja, dengan pemulihan)</label>
+            <label class="form-check-label" for="ded">Benarkan potongan mata (GP sahaja, dengan pemulihan melalui tugasan)</label>
         </div>
         <p class="g-principle">Disyorkan mengutamakan penghargaan dan pemulihan tingkah laku. Mata tidak akan menjadi negatif.</p>
         <button class="btn btn-primary">Simpan tetapan</button>

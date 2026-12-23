@@ -3,12 +3,12 @@
         'parent' => [
             ['parent.home', 'house-heart', 'Utama', 'parent.home', false, 'house-heart-fill'],
             ['parent.children', 'people', 'Anak', 'parent.children*', false, 'people-fill'],
-            ['parent.points', 'plus-lg', 'Markah', 'parent.points*', true, 'plus-lg'],
+            ['parent.points', 'plus-lg', 'Markah', ['parent.points*', 'parent.recovery*'], true, 'plus-lg'],
             ['parent.approvals', 'patch-check', 'Sahkan', 'parent.approvals*', false, 'patch-check-fill'],
             ['parent.activities', 'list-check', 'Amalan', 'parent.activities*', false, 'list-check'],
         ],
         'child' => [
-            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings'], false, 'house-heart-fill'],
+            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings', 'child.recovery*'], false, 'house-heart-fill'],
             ['child.activities', 'check2-square', 'Amalan', ['child.activities', 'child.entry'], false, 'check-square-fill'],
             ['child.journal', 'journal-bookmark', 'Jurnal', 'child.journal', false, 'journal-bookmark-fill'],
             ['child.garden', 'tree', 'Kebun', 'child.garden', false, 'tree-fill'],

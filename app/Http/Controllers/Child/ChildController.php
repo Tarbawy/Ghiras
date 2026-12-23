@@ -9,6 +9,7 @@ use App\Services\Feelings;
 use App\Services\Journal;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
+use App\Services\Recovery;
 use App\Services\Settings;
 use App\Services\Tracker;
 use App\Support\Audit;
@@ -44,7 +45,8 @@ class ChildController extends Controller
         $c = $this->profile();
         $card = Progress::card($c, Ctx::familyId());
         $week = Progress::range((int) $c['id'], date('Y-m-d', strtotime('-6 days')), today_str());
-        return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week]);
+        return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week,
+            'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id'])]);
     }
 
     public function activities(Request $request)
@@ -229,6 +231,37 @@ class ChildController extends Controller
         Sql::update('users', ['pin_hash' => Hash::make($d['pin'])], 'id = :id', ['id' => $c['id']]);
         Audit::log('child.pin_change', 'user', (int) $c['id']);
         return redirect()->route('child.me')->with('success', 'PIN ditukar. Ingat PIN baharu kamu, dan jangan beritahu orang lain selain ayah dan ibu.');
+    }
+
+    /** GP yang ditolak, sebabnya dan tugasan pemulihan. Anak hanya melihat rekodnya sendiri. */
+    public function recoveries()
+    {
+        $c = $this->profile();
+        return view('child.recovery.index', ['items' => Recovery::forChild(Ctx::familyId(), (int) $c['id'])]);
+    }
+
+    public function recovery(int $tx)
+    {
+        $c = $this->profile();
+        $r = Recovery::find(Ctx::familyId(), $tx, (int) $c['id']);
+        abort_unless($r && $r['id'] && $r['state'] !== 'cancelled', 404);
+        return view('child.recovery.show', ['r' => $r]);
+    }
+
+    public function submitRecovery(Request $request, int $tx)
+    {
+        $c = $this->profile();
+        $d = $request->validate(['q' => 'nullable|array', 'q.*' => 'nullable|string|max:500'], [], ['q.*' => 'Jawapan']);
+        abort_unless(Recovery::find(Ctx::familyId(), $tx, (int) $c['id']), 404);
+        try {
+            Recovery::submit(Ctx::familyId(), (int) $c['id'], $tx, $d['q'] ?? []);
+        } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
+            return back()->withInput()->with('danger', $e->getMessage());
+        }
+        return redirect()->route('child.recovery')->with('success', 'Terima kasih kerana berusaha membetulkannya. Ayah atau ibu akan menyemaknya.');
     }
 
     public function garden()
