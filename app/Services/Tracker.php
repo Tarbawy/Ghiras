@@ -327,20 +327,23 @@ final class Tracker
         return $id;
     }
 
-    /** Pemulihan: anak telah membetulkan kesilapan — potongan dipulangkan. */
-    public static function restore(int $familyId, int $parentId, int $txId): void
+    /**
+     * Pulangkan GP bagi satu potongan, sekali sahaja. Dipanggil oleh Recovery (tugasan disahkan atau potongan tersilap)
+     * dalam transaksi yang telah mengunci baris potongan.
+     */
+    public static function restore(int $familyId, int $parentId, int $txId, string $label): void
     {
         $tx = DB::one('SELECT * FROM point_transactions WHERE id = ? AND family_id = ? AND source = "deduction"', [$txId, $familyId]);
         if (!$tx) {
             throw new RuntimeException('Transaksi tidak dijumpai.');
         }
-        if (DB::value('SELECT id FROM point_transactions WHERE ref_key = ?', ['restore:' . $txId])) {
+        if (DB::value('SELECT id FROM point_transactions WHERE child_id = ? AND ref_key = ?', [$tx['child_id'], 'restore:' . $txId])) {
             throw new RuntimeException('Potongan ini telah dipulihkan.');
         }
         DB::insert('point_transactions', [
             'family_id' => $familyId, 'child_id' => $tx['child_id'], 'xp' => 0, 'gp' => -(int) $tx['gp'],
             'source' => 'restore', 'ref_key' => 'restore:' . $txId,
-            'reason' => 'Pemulihan: ' . $tx['reason'], 'created_by' => $parentId,
+            'reason' => mb_substr($label . ': ' . $tx['reason'], 0, 190), 'created_by' => $parentId,
         ]);
         Audit::log('points.restore', 'point_transaction', $txId);
     }

@@ -10,6 +10,7 @@ use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
 use App\Http\Controllers\Parent\PointsController;
+use App\Http\Controllers\Parent\RecoveryController;
 use App\Http\Controllers\Parent\RewardController;
 use App\Http\Controllers\Parent\SettingsController;
 use Illuminate\Support\Facades\Route;
@@ -83,7 +84,13 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
 
     Route::get('/markah', [PointsController::class, 'index'])->name('points');
     Route::post('/markah', [PointsController::class, 'store']);
-    Route::post('/markah/{tx}/pulih', [PointsController::class, 'restore'])->whereNumber('tx')->name('points.restore');
+    Route::post('/markah/{tx}/pulih', [RecoveryController::class, 'cancel'])->whereNumber('tx')->name('points.restore');
+    Route::middleware('nostore')->group(function () {
+        Route::get('/pemulihan', [RecoveryController::class, 'index'])->name('recovery');
+        Route::get('/pemulihan/{tx}', [RecoveryController::class, 'show'])->whereNumber('tx')->name('recovery.show');
+        Route::post('/pemulihan/{tx}', [RecoveryController::class, 'assign'])->whereNumber('tx')->name('recovery.assign');
+        Route::post('/pemulihan/{tx}/semak', [RecoveryController::class, 'review'])->whereNumber('tx')->name('recovery.review');
+    });
 
     Route::get('/ganjaran', [RewardController::class, 'index'])->name('rewards');
     Route::get('/ganjaran/baru', [RewardController::class, 'create'])->name('rewards.create');
@@ -127,6 +134,9 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::post('/perasaan', [ChildController::class, 'saveFeeling']);
         Route::get('/profil', [ChildController::class, 'about'])->name('about');
         Route::post('/profil', [ChildController::class, 'saveAbout']);
+        Route::get('/pemulihan', [ChildController::class, 'recoveries'])->name('recovery');
+        Route::get('/pemulihan/{tx}', [ChildController::class, 'recovery'])->whereNumber('tx')->name('recovery.show');
+        Route::post('/pemulihan/{tx}', [ChildController::class, 'submitRecovery'])->whereNumber('tx');
         Route::get('/jurnal', [ChildController::class, 'journal'])->name('journal');
         Route::get('/tumbesaran', [GrowthController::class, 'index'])->name('growth');
         Route::post('/tumbesaran', [GrowthController::class, 'store']);

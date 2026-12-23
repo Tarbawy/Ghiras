@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Progress;
+use App\Services\Recovery;
 use App\Services\Settings;
 use App\Services\Tracker;
 use App\Support\Ctx;
@@ -23,11 +24,12 @@ class PointsController extends Controller
         ['📣', 'Menunjukkan adab yang baik', 10],
     ];
 
+    /** [ikon, sebab, mata, tugasan pemulihan yang dicadangkan] */
     public const DEDUCTION_PRESETS = [
-        ['📱', 'Melebihi waktu penggunaan telefon', 5],
-        ['📋', 'Mengabaikan tugasan yang dipersetujui', 5],
-        ['🗣️', 'Bercakap kasar', 10],
-        ['⚔️', 'Bergaduh dengan adik-beradik', 10],
+        ['📱', 'Melebihi waktu penggunaan telefon', 5, 'Buat jadual penggunaan telefon bersama ayah atau ibu'],
+        ['📋', 'Mengabaikan tugasan yang dipersetujui', 5, 'Siapkan tugasan yang tertinggal'],
+        ['🗣️', 'Bercakap kasar', 10, 'Senaraikan tiga ayat yang baik untuk menggantikan kata-kata kasar, dan amalkan hari ini'],
+        ['⚔️', 'Bergaduh dengan adik-beradik', 10, 'Lakukan satu kebaikan untuk adik-beradik yang terkesan'],
     ];
 
     public function index()
@@ -39,9 +41,10 @@ class PointsController extends Controller
         }
         unset($c);
         $recent = Sql::all(
-            "SELECT t.*, u.name AS child, u.avatar,
-                    (SELECT 1 FROM point_transactions r WHERE r.ref_key = CONCAT('restore:', t.id) LIMIT 1) AS restored
+            "SELECT t.*, u.name AS child, u.avatar, r.status AS recovery,
+                    (SELECT 1 FROM point_transactions b WHERE b.ref_key = CONCAT('restore:', t.id) LIMIT 1) AS restored
              FROM point_transactions t JOIN users u ON u.id = t.child_id
+             LEFT JOIN recoveries r ON r.transaction_id = t.id
              WHERE t.family_id = ? AND t.source IN ('spontaneous','deduction','restore')
              ORDER BY t.id DESC LIMIT 20",
             [$fid]
@@ -62,32 +65,30 @@ class PointsController extends Controller
             'points' => 'required|integer|min:1|max:1000',
             'reason' => 'required|string|min:2|max:190',
             'type' => 'required|in:bonus,deduction',
-        ], ['children.required' => 'Sila pilih sekurang-kurangnya seorang anak.'], ['points' => 'mata', 'reason' => 'sebab']);
+        ] + ($request->input('type') === 'deduction' ? RecoveryController::taskRules(false) : []), ['children.required' => 'Sila pilih sekurang-kurangnya seorang anak.'], ['points' => 'mata', 'reason' => 'sebab'] + RecoveryController::LABELS);
         $fid = Ctx::familyId();
-        $n = 0;
+        $deduct = $d['type'] === 'deduction';
+        $task = $deduct && trim((string) ($d['task'] ?? '')) !== '';
         try {
-            foreach ($d['children'] as $cid) {
-                if (FamilyService::child($fid, (int) $cid)) {
-                    Tracker::spontaneous($fid, auth()->id(), (int) $cid, (int) $d['points'], $d['reason'], $d['type'] === 'deduction');
-                    $n++;
+            $n = Sql::transaction(function () use ($d, $fid, $deduct, $task) {
+                $n = 0;
+                foreach (array_unique($d['children']) as $cid) {
+                    if (FamilyService::child($fid, (int) $cid)) {
+                        $tx = Tracker::spontaneous($fid, auth()->id(), (int) $cid, (int) $d['points'], $d['reason'], $deduct);
+                        if ($task) {
+                            Recovery::assign($fid, auth()->id(), $tx, $d);
+                        }
+                        $n++;
+                    }
                 }
-            }
+                return $n;
+            });
         } catch (RuntimeException $e) {
             return back()->withInput()->with('danger', $e->getMessage());
         }
         $msg = $d['type'] === 'bonus'
             ? "+{$d['points']} XP & GP diberikan kepada $n anak. Barakallahu fikum!"
-            : "Potongan {$d['points']} GP direkodkan untuk $n anak. Beri peluang untuk pemulihan.";
-        return redirect()->route('parent.points')->with('success', $msg);
-    }
-
-    public function restore(int $tx)
-    {
-        try {
-            Tracker::restore(Ctx::familyId(), auth()->id(), $tx);
-        } catch (RuntimeException $e) {
-            return back()->with('danger', $e->getMessage());
-        }
-        return back()->with('success', 'Mata telah dipulihkan. Alhamdulillah, anak telah membetulkan kesilapan.');
+            : "Potongan {$d['points']} GP direkodkan untuk $n anak. " . ($task ? 'Tugasan pemulihan telah diberikan.' : 'Beri tugasan supaya anak boleh memulihkannya.');
+        return redirect()->route($deduct && !$task ? 'parent.recovery' : 'parent.points')->with('success', $msg);
     }
 }

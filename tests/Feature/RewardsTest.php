@@ -137,7 +137,7 @@ class RewardsTest extends TestCase
         $gp = fn () => collect(array_merge(...array_values(Rewards::board($this->fid))))->mapWithKeys(fn ($u) => [(int) $u['goal']['count_deductions'] => $u['gp']])->sortKeys()->all();
         $this->assertSame([110, 80], $gp());
         // Pemulihan tidak dikira sebagai GP baharu, tetapi menutup semula potongan
-        Tracker::restore($this->fid, $this->pid, $tx);
+        Tracker::restore($this->fid, $this->pid, $tx, "Pemulihan: ujian");
         $this->assertSame([110, 110], $gp());
         // Pemulihan sebahagian dengan akhiran, dan pemulihan bagi potongan minggu lepas tidak menambah minggu ini
         $old = $this->gp($this->ali, -50, -9, 'deduction');

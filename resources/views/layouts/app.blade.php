@@ -1,7 +1,7 @@
 @php
     use App\Support\Ctx;
     $nav = $nav ?? (auth()->check() ? ((request()->routeIs('admin.*') && Ctx::isAdmin()) ? 'admin' : (Ctx::isChild() ? 'child' : (Ctx::isParent() ? 'parent' : (Ctx::isAdmin() ? 'admin' : 'none')))) : 'none');
-    $pendingCount = $nav === 'parent' ? \App\Services\Tracker::pendingCount(Ctx::familyId()) : 0;
+    $pendingCount = $nav === 'parent' ? \App\Services\Tracker::pendingCount(Ctx::familyId()) + \App\Services\Recovery::waitingCount(Ctx::familyId()) : 0;
     $user = auth()->user();
     // App Ghiras Anak (PWA berasingan, skop /anak/)
     $kidsApp = request()->is('anak', 'anak/*');

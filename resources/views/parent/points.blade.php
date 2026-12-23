@@ -1,15 +1,16 @@
 @extends('layouts.app', ['title' => 'Markah Spontan'])
 @section('content')
+@php $ded = $deductions && old('type') === 'deduction'; @endphp
 <h1 class="h4 mb-1">Markah spontan</h1>
 <p class="small text-muted">Hargai kebaikan sebaik sahaja ia berlaku (<strong>targhib</strong>). Anda boleh memilih beberapa anak serentak.</p>
 
 <form method="post" action="{{ route('parent.points') }}" class="g-card">
     @csrf
-    <input type="hidden" name="type" value="bonus" id="ptype">
+    <input type="hidden" name="type" value="{{ $ded ? 'deduction' : 'bonus' }}" id="ptype">
     @if($deductions)
     <ul class="nav nav-pills mb-3" role="tablist">
-        <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-bonus" onclick="document.getElementById('ptype').value='bonus'">🌟 Penghargaan</button></li>
-        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-deduct" onclick="document.getElementById('ptype').value='deduction'">🔧 Perlu diperbaiki</button></li>
+        <li class="nav-item"><button type="button" class="nav-link {{ $ded ? '' : 'active' }}" data-bs-toggle="pill" data-bs-target="#tab-bonus" onclick="document.getElementById('ptype').value='bonus';document.getElementById('rec-wrap').hidden=true">🌟 Penghargaan</button></li>
+        <li class="nav-item"><button type="button" class="nav-link {{ $ded ? 'active' : '' }}" data-bs-toggle="pill" data-bs-target="#tab-deduct" onclick="document.getElementById('ptype').value='deduction';document.getElementById('rec-wrap').hidden=false">🔧 Perlu diperbaiki</button></li>
     </ul>
     @endif
 
@@ -24,7 +25,7 @@
     </div>
 
     <div class="tab-content">
-        <div class="tab-pane fade show active" id="tab-bonus">
+        <div class="tab-pane fade {{ $ded ? '' : 'show active' }}" id="tab-bonus">
             <div class="d-flex flex-wrap gap-2 mb-3">
                 @foreach($bonusPresets as [$i, $r, $p])
                     <button type="button" class="btn btn-sm btn-light border" data-preset data-reason="{{ $r }}" data-points="{{ $p }}">{{ $i }} {{ $r }} <strong>+{{ $p }}</strong></button>
@@ -32,11 +33,11 @@
             </div>
         </div>
         @if($deductions)
-        <div class="tab-pane fade" id="tab-deduct">
-            <div class="alert alert-warning small">Potongan hanya mengurangkan <strong>GP</strong> (bukan XP/tahap) dan tidak akan menjadikan baki negatif. Utamakan pemulihan: apabila anak meminta maaf dan membetulkan tindakan, tekan <em>Pulihkan</em>.</div>
+        <div class="tab-pane fade {{ $ded ? 'show active' : '' }}" id="tab-deduct">
+            <div class="alert alert-warning small">Potongan hanya mengurangkan <strong>GP</strong> (bukan XP/tahap) dan tidak akan menjadikan baki negatif. Beri tugasan yang berkait dengan kesilapan; GP dikembalikan selepas anak melaksanakannya dan anda mengesahkannya.</div>
             <div class="d-flex flex-wrap gap-2 mb-3">
-                @foreach($deductionPresets as [$i, $r, $p])
-                    <button type="button" class="btn btn-sm btn-light border" data-preset data-reason="{{ $r }}" data-points="{{ $p }}">{{ $i }} {{ $r }} <strong>−{{ $p }}</strong></button>
+                @foreach($deductionPresets as [$i, $r, $p, $task])
+                    <button type="button" class="btn btn-sm btn-light border" data-preset data-reason="{{ $r }}" data-points="{{ $p }}" data-task="{{ $task }}">{{ $i }} {{ $r }} <strong>−{{ $p }}</strong></button>
                 @endforeach
             </div>
         </div>
@@ -47,6 +48,9 @@
         <div class="col-8 mb-3"><label class="form-label fw-semibold">Sebab</label><input class="form-control" name="reason" value="{{ old('reason') }}" required placeholder="cth. Menolong adik tanpa disuruh"></div>
         <div class="col-4 mb-3"><label class="form-label fw-semibold">Mata</label><input type="number" class="form-control" name="points" min="1" max="1000" value="{{ old('points', 10) }}" required></div>
     </div>
+    @if($deductions)
+    <div id="rec-wrap" @unless($ded) hidden @endunless>@include('parent.recovery._task-fields')</div>
+    @endif
     <button class="btn btn-primary btn-lg w-100">Hantar</button>
 </form>
 
@@ -54,7 +58,7 @@
     <p class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Fungsi potongan mata dimatikan. Ia boleh diaktifkan di <a href="{{ route('parent.settings') }}">Tetapan</a> jika perlu.</p>
 @endunless
 
-<div class="g-section-title">Rekod terkini</div>
+<div class="g-section-title"><span>Rekod terkini</span><a href="{{ route('parent.recovery') }}" class="btn btn-sm btn-outline-primary">🔧 Pemulihan</a></div>
 <div class="g-card">
     @forelse($recent as $t)
         <div class="d-flex align-items-center gap-2 border-bottom py-2">
@@ -64,10 +68,9 @@
                 <div class="text-muted">{{ $t['child'] }} · {{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }}</div>
             </div>
             <div class="fw-bold text-nowrap {{ $t['gp'] < 0 ? 'text-danger' : 'text-emerald' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }}</div>
-            @if($t['source'] === 'deduction' && !$t['restored'])
-                <form method="post" action="{{ route('parent.points.restore', $t['id']) }}">@csrf<button class="btn btn-sm btn-outline-primary">Pulihkan</button></form>
-            @elseif($t['source'] === 'deduction')
-                <span class="g-chip g-chip-emerald">Dipulihkan</span>
+            @if($t['source'] === 'deduction')
+                @php $st = $t['recovery'] ?? ($t['restored'] ? 'done' : 'none'); [$lbl, , $cls] = \App\Services\Recovery::STATES[$st]; @endphp
+                <a href="{{ route('parent.recovery.show', $t['id']) }}" class="{{ $st === 'none' ? 'btn btn-sm btn-outline-primary' : 'g-chip text-decoration-none ' . $cls }}">{{ $st === 'none' ? 'Beri tugasan' : $lbl }}</a>
             @endif
         </div>
     @empty

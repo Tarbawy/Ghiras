@@ -19,6 +19,8 @@
 </a>
 @endforeach
 
+@include('partials.recovery-waiting')
+
 @if($rewardsWaiting)
 <a href="{{ route('parent.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">🎁</span>
