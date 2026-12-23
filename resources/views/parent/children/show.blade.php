@@ -13,7 +13,7 @@
         <div class="g-avatar g-avatar-lg">{{ $child['avatar'] ?: '👦' }}</div>
         <div class="flex-grow-1">
             <h1 class="h4 mb-0">{{ $child['name'] }}</h1>
-            <div class="small text-muted">@ {{ $child['username'] }}@if(age($child['birth_date']) !== null) · {{ age($child['birth_date']) }} tahun @endif</div>
+            <div class="small text-muted">@ {{ $child['username'] }}@if($ages = \App\Services\Growth::ages($child)) · {{ $ages['masihi'][0] }} tahun ({{ $ages['hijri'][0] }} tahun Hijrah)@endif</div>
             <div class="small">{{ $card['lvl']['icon'] }} Tahap {{ $card['lvl']['level'] }} — {{ $card['lvl']['name'] }}</div>
         </div>
         <div class="d-flex flex-column gap-1">
@@ -38,6 +38,7 @@
     <a href="{{ route('parent.children.feelings', $child['id']) }}"><span>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][0] : '💗' }}</span>Perasaan<small>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][1] : 'Belum dicatat' }}</small></a>
     <a href="{{ route('parent.children.about', $child['id']) }}"><span>🪪</span>Profil diri<small>Cita-cita, hobi</small></a>
     <a href="{{ route('parent.children.journal', $child['id']) }}"><span>📔</span>Jurnal<small>Kosa kata, bacaan</small></a>
+    <a href="{{ route('parent.children.growth', $child['id']) }}"><span>📏</span>Tumbesaran<small>Umur, tinggi, berat</small></a>
 </div>
 
 <div class="g-card">

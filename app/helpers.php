@@ -44,6 +44,12 @@ function age(?string $birth): ?int
     return $birth ? (new DateTime($birth))->diff(new DateTime('today'))->y : null;
 }
 
+/** [tahun, bulan] kepada "9 tahun 4 bulan". */
+function umur(array $ym): string
+{
+    return $ym[0] . ' tahun' . ($ym[1] ? ' ' . $ym[1] . ' bulan' : '');
+}
+
 function greeting_time(): string
 {
     $h = (int) date('G');

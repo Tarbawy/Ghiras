@@ -9,5 +9,6 @@
 - Ujian: `php artisan test` (pangkalan data `ghiras_test` pada MariaDB). Tambah ujian dalam `tests/Feature`.
 - Jangan sekali-kali komit `.env` atau rahsia — repositori ini awam.
 - Borang khas amalan ditakrif dalam `App\Services\ActivityForms::TYPES`; butiran disimpan sebagai JSON dalam `activity_logs.details`.
-- Halaman peribadi anak (perasaan, profil, jurnal, gambar) mesti guna middleware `nostore`; gambar hanya melalui `ProofPhotos` (cakera `local`), jangan dalam `public/`.
+- Halaman peribadi anak (perasaan, profil, jurnal, gambar, tumbesaran, baligh) mesti guna middleware `nostore`; gambar hanya melalui `ProofPhotos` (cakera `local`), jangan dalam `public/`.
+- Ukuran badan dan tarikh baligh ialah data sensitif: jangan papar dalam papan pemuka, kad anak atau log audit; label BMI/persentil hanya untuk ibu bapa. Tarikh Hijrah melalui `App\Support\Hijri`.
 - Naikkan `VERSION` dalam `public/sw.js` setiap kali CSS/JS berubah.

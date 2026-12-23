@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Child\ChildController;
+use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\Parent\ActivityController;
 use App\Http\Controllers\Parent\ApprovalController;
@@ -59,6 +60,12 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
         Route::get('/anak/{child}/perasaan', [ChildrenController::class, 'feelings'])->whereNumber('child')->name('children.feelings');
         Route::post('/anak/{child}/perasaan/{feeling}', [ChildrenController::class, 'replyFeeling'])->whereNumber(['child', 'feeling'])->name('children.feelings.reply');
         Route::get('/anak/{child}/jurnal', [ChildrenController::class, 'journal'])->whereNumber('child')->name('children.journal');
+        Route::get('/anak/{child}/tumbesaran', [GrowthController::class, 'index'])->whereNumber('child')->name('children.growth');
+        Route::post('/anak/{child}/tumbesaran', [GrowthController::class, 'store'])->whereNumber('child');
+        Route::post('/anak/{child}/tumbesaran/{record}/padam', [GrowthController::class, 'destroy'])->whereNumber(['child', 'record'])->name('children.growth.delete');
+        Route::get('/anak/{child}/baligh', [GrowthController::class, 'baligh'])->whereNumber('child')->name('children.baligh');
+        Route::post('/anak/{child}/baligh', [GrowthController::class, 'saveBaligh'])->whereNumber('child');
+        Route::post('/anak/{child}/baligh/padam', [GrowthController::class, 'clearBaligh'])->whereNumber('child')->name('children.baligh.clear');
         Route::get('/gambar/{log}', [ChildrenController::class, 'photo'])->whereNumber('log')->name('photo');
         Route::post('/gambar/{log}/padam', [ChildrenController::class, 'deletePhoto'])->whereNumber('log')->name('photo.delete');
     });
@@ -109,6 +116,12 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/profil', [ChildController::class, 'about'])->name('about');
         Route::post('/profil', [ChildController::class, 'saveAbout']);
         Route::get('/jurnal', [ChildController::class, 'journal'])->name('journal');
+        Route::get('/tumbesaran', [GrowthController::class, 'index'])->name('growth');
+        Route::post('/tumbesaran', [GrowthController::class, 'store']);
+        Route::post('/tumbesaran/{record}/padam', [GrowthController::class, 'destroy'])->whereNumber('record')->name('growth.delete');
+        Route::get('/catatan-peribadi', [GrowthController::class, 'baligh'])->name('baligh');
+        Route::post('/catatan-peribadi', [GrowthController::class, 'saveBaligh']);
+        Route::post('/catatan-peribadi/padam', [GrowthController::class, 'clearBaligh'])->name('baligh.clear');
     });
 });
 

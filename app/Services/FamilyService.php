@@ -89,7 +89,7 @@ final class FamilyService
     public static function children(int $fid): array
     {
         return DB::all(
-            'SELECT u.id, u.name, u.username, u.avatar, u.is_active, cp.birth_date, cp.gender, cp.daily_note
+            'SELECT u.id, u.name, u.username, u.avatar, u.is_active, cp.birth_date, cp.birth_hijri_adj, cp.gender, cp.daily_note
              FROM family_members fm
              JOIN users u ON u.id = fm.user_id
              JOIN child_profiles cp ON cp.user_id = u.id
@@ -113,7 +113,7 @@ final class FamilyService
     public static function child(int $fid, int $childId): ?array
     {
         return DB::one(
-            'SELECT u.*, cp.birth_date, cp.gender, cp.daily_note, cp.sort_order
+            'SELECT u.*, cp.birth_date, cp.birth_hijri_adj, cp.gender, cp.daily_note, cp.sort_order
              FROM family_members fm
              JOIN users u ON u.id = fm.user_id
              JOIN child_profiles cp ON cp.user_id = u.id

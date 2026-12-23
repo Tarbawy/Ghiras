@@ -40,6 +40,14 @@
         </div>
     </div>
     <div class="mb-3">
+        <label class="form-label fw-semibold" for="birth_hijri_adj">Tarikh lahir Hijrah</label>
+        @include('growth._adj', ['name' => 'birth_hijri_adj', 'value' => old('birth_hijri_adj', $child['birth_hijri_adj'] ?? 0)])
+        <div class="form-text">
+            @if($editing && $child['birth_date'])Kini dikira sebagai <strong>{{ \App\Support\Hijri::format($child['birth_date'], (int) $child['birth_hijri_adj']) }}</strong>. @endif
+            Hari Hijrah bermula pada waktu Maghrib. Pilih lewat sehari jika anak lahir selepas Maghrib.
+        </div>
+    </div>
+    <div class="mb-3">
         <label class="form-label fw-semibold" for="daily_note">Sasaran / catatan ibu bapa (pilihan)</label>
         <input class="form-control" id="daily_note" name="daily_note" value="{{ old('daily_note', $child['daily_note'] ?? '') }}" placeholder="cth. Fokus solat awal waktu bulan ini">
     </div>
