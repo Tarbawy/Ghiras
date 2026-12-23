@@ -7,6 +7,7 @@ use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Progress;
 use App\Services\Recovery;
+use App\Services\Rewards;
 use App\Services\Tracker;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -31,6 +32,7 @@ class DashboardController extends Controller
             'pending' => $pending,
             'recoveryWaiting' => Recovery::waitingCount($fid),
             'waitingTalk' => Feelings::waitingForTalk($fid),
+            'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
             'family' => Ctx::family(),
         ]);
     }

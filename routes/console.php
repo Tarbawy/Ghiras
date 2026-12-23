@@ -2,6 +2,7 @@
 
 use App\Services\FamilyService;
 use App\Services\Growth;
+use App\Services\Rewards;
 use App\Services\Tracker;
 use App\Support\Sql;
 use Illuminate\Support\Facades\Artisan;
@@ -105,6 +106,16 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
         }
         Tracker::spontaneous($fid, $pid, $cid, 15, 'Membantu tanpa disuruh', false);
     }
+    // Thawab: satu sasaran perseorangan yang berulang dan satu sasaran kumpulan
+    $ids = DB::table('child_profiles')->where('family_id', $fid)->orderBy('sort_order')->pluck('user_id')->all();
+    $avg = Rewards::weeklyAverage($fid);
+    $week = date('Y-m-d', strtotime('-9 days'));
+    Rewards::save($fid, $pid, ['scope' => 'individual', 'title' => 'Minggu Istiqamah', 'reward' => 'Pilih menu makan malam keluarga', 'icon' => '🍽️',
+        'note' => 'Sedikit tetapi berterusan.', 'target_gp' => 500, 'period' => 'week', 'starts_on' => $week, 'is_recurring' => 1],
+        array_combine($ids, array_map(fn ($c) => max(50, (int) round(($avg[$c] ?? 100) * 0.95, -1)), $ids)));
+    Rewards::save($fid, $pid, ['scope' => 'group', 'title' => 'Misi Berkelah', 'reward' => 'Berkelah sekeluarga', 'icon' => '🧺',
+        'target_gp' => max(1000, (int) round(array_sum($avg) * 2.2, -2)), 'min_each' => 200, 'period' => 'date', 'starts_on' => $week, 'ends_on' => date('Y-m-d', strtotime('+6 days'))],
+        array_fill_keys($ids, null));
     $this->info('Keluarga demo dicipta.');
     $code = DB::table('families')->where('id', $fid)->value('code');
     $this->line("Ibu bapa : $email / {$this->option('password')}");

@@ -21,6 +21,14 @@
 
 @include('partials.recovery-waiting')
 
+@if($rewardsWaiting)
+<a href="{{ route('parent.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🎁</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $rewardsWaiting }} ganjaran telah dicapai</span><span class="small text-muted">Serahkan segera supaya anak merasai hasil usahanya</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($pendingCount)
 <div class="g-card mb-3">
     <div class="g-card-title justify-content-between"><span>⏳ Menunggu pengesahan</span><a href="{{ route('parent.approvals') }}" class="small">Lihat semua ({{ $pendingCount }})</a></div>
@@ -57,6 +65,11 @@
 @endforelse
 
 <div class="row g-3 mt-1">
+    <div class="col-12">
+        <a href="{{ route('parent.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🎁</span><span><span class="fw-bold d-block text-body">Ganjaran (thawab)</span><span class="small text-muted">Tetapkan sasaran GP dan ganjaran untuk seorang anak atau sekumpulan</span></span>
+        </a>
+    </div>
     <div class="col-md-6">
         <a href="{{ route('parent.points') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">🌟</span><span><span class="fw-bold d-block text-body">Beri markah spontan</span><span class="small text-muted">Hargai kebaikan yang dilihat hari ini</span></span>

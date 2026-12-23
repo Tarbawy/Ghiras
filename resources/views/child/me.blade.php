@@ -10,6 +10,9 @@
 <a href="{{ route('child.about') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🪪</span><span class="flex-grow-1"><span class="fw-bold d-block">Profil saya</span><span class="small text-muted">Cita-cita, hobi, makanan kegemaran dan lain-lain</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
+<a href="{{ route('child.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🎁</span><span class="flex-grow-1"><span class="fw-bold d-block">Ganjaran saya</span><span class="small text-muted">Sasaran sekarang dan ganjaran yang telah diterima</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
 <a href="{{ route('child.growth') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">📏</span><span class="flex-grow-1"><span class="fw-bold d-block">Jejak Tumbesaran</span><span class="small text-muted">Umur, tinggi, berat dan saiz kamu dari semasa ke semasa</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
