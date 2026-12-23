@@ -338,6 +338,23 @@
     e.target.closest('.g-word')?.classList.toggle('open');
   }));
 
+  // ===== Carta tumbesaran: sentuh, hala atau fokus titik untuk membaca nilainya =====
+  document.querySelectorAll('[data-chart]').forEach((c) => {
+    const read = c.querySelector('[data-chart-read]');
+    const show = (e) => {
+      const p = e.target.closest('.pt');
+      if (!p) return;
+      c.querySelectorAll('.pt.on').forEach((x) => x.classList.remove('on'));
+      p.classList.add('on');
+      read.textContent = p.dataset.tip;
+    };
+    ['pointerover', 'click', 'focusin'].forEach((ev) => c.addEventListener(ev, show));
+  });
+  document.querySelector('[data-calendar]')?.addEventListener('change', (e) => {
+    if (e.target.name !== 'calendar') return;
+    document.querySelectorAll('[data-calendar-fields]').forEach((f) => (f.hidden = f.dataset.calendarFields !== e.target.value));
+  });
+
   // ===== PWA: daftar service worker & butang pasang =====
   if ('serviceWorker' in navigator && window.GHIRAS_BASE !== undefined) {
     window.addEventListener('load', () => {

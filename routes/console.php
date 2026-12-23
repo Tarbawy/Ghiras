@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\FamilyService;
+use App\Services\Growth;
 use App\Services\Tracker;
 use App\Support\Sql;
 use Illuminate\Support\Facades\Artisan;
@@ -95,6 +96,12 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
             if ($details !== false) {
                 Tracker::childRecord($fid, $cid, $a->id, today_str(), 'done', $a->per_unit ? 2 : 1, null, null, ['details' => $details]);
             }
+        }
+        // Jejak Tumbesaran: ukuran setiap 4 bulan selama 2 tahun
+        [$h, $w, $dh, $dw] = [[164.0, 52.0, 2.1, 1.7], [146.5, 38.5, 2.0, 1.4], [131.0, 28.0, 1.9, 0.9], [115.5, 20.2, 2.1, 0.8]][$i];
+        for ($k = 6; $k >= 0; $k--) {
+            Growth::save($fid, $cid, $k % 2 ? $pid : $cid, true, ['measured_on' => date('Y-m-d', strtotime('-' . ($k * 4) . ' months -3 days')),
+                'height_cm' => $h - $dh * $k, 'weight_kg' => round($w - $dw * $k, 1), 'shoe_size' => $k === 0 ? (string) [41, 37, 33, 29][$i] : null]);
         }
         Tracker::spontaneous($fid, $pid, $cid, 15, 'Membantu tanpa disuruh', false);
     }

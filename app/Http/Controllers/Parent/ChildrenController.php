@@ -57,6 +57,7 @@ class ChildrenController extends Controller
                 }],
             'pin' => [$childId ? 'nullable' : 'required', 'digits_between:4,6'],
             'birth_date' => 'nullable|date|before:today',
+            'birth_hijri_adj' => ['nullable', Rule::in(['-1', '0', '1'])],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'avatar' => ['nullable', new \App\Rules\Emoji],
             'daily_note' => 'nullable|string|max:255',
@@ -78,7 +79,7 @@ class ChildrenController extends Controller
             Sql::insert('family_members', ['family_id' => $fid, 'user_id' => $uid, 'role' => 'child', 'relation' => 'anak']);
             Sql::insert('child_profiles', [
                 'user_id' => $uid, 'family_id' => $fid, 'birth_date' => $d['birth_date'] ?? null,
-                'gender' => $d['gender'] ?? null, 'daily_note' => $d['daily_note'] ?? null,
+                'birth_hijri_adj' => (int) ($d['birth_hijri_adj'] ?? 0), 'gender' => $d['gender'] ?? null, 'daily_note' => $d['daily_note'] ?? null,
                 'sort_order' => (int) Sql::value('SELECT COUNT(*) FROM child_profiles WHERE family_id = ?', [$fid]),
             ]);
             if ($request->boolean('assign_defaults')) {
@@ -126,7 +127,7 @@ class ChildrenController extends Controller
         }
         Sql::update('users', $u, 'id = :id', ['id' => $child]);
         Sql::update('child_profiles', [
-            'birth_date' => $d['birth_date'] ?? null, 'gender' => $d['gender'] ?? null, 'daily_note' => $d['daily_note'] ?? null,
+            'birth_date' => $d['birth_date'] ?? null, 'birth_hijri_adj' => (int) ($d['birth_hijri_adj'] ?? 0), 'gender' => $d['gender'] ?? null, 'daily_note' => $d['daily_note'] ?? null,
         ], 'user_id = :id', ['id' => $child]);
         Audit::log('child.update', 'user', $child);
         return redirect()->route('parent.children.show', $child)->with('success', 'Profil dikemas kini.');

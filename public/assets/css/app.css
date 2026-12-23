@@ -269,7 +269,8 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-moods input:checked + span, .g-form-types input:checked + span { border-color: var(--g-emerald); background: var(--g-mint); }
 .g-moods input:checked + span i { transform: scale(1.15); }
 .g-moods input:focus-visible + span, .g-form-types input:focus-visible + span { outline: 3px solid var(--g-gold); }
-.g-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.g-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
+@media (min-width: 576px) { .g-tiles { grid-template-columns: repeat(4, 1fr); } }
 .g-tiles a { background: var(--g-card); border: 1px solid var(--g-border); border-radius: 1.1rem; box-shadow: var(--g-shadow); padding: .7rem .4rem; text-align: center; text-decoration: none; color: inherit; font-weight: 800; font-size: .88rem; }
 .g-tiles span { display: block; font-size: 1.7rem; line-height: 1.2; }
 .g-tiles small { display: block; font-weight: 600; font-size: .72rem; color: var(--g-muted); }
@@ -292,3 +293,23 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-form-types span { display: block; height: 100%; padding: .6rem .7rem; border-radius: .9rem; border: 2px solid var(--g-border); }
 .g-form-types small { display: block; color: var(--g-muted); }
 .g-auto { field-sizing: content; resize: none; }
+
+/* ===== Jejak Tumbesaran ===== */
+.g-ages { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.g-ages > div { background: var(--bs-tertiary-bg); border-radius: 1rem; padding: .7rem .8rem; }
+.g-ages .v { font-weight: 800; font-size: 1.15rem; line-height: 1.25; }
+.g-ages small { display: block; color: var(--g-muted); }
+.g-chart { display: block; width: 100%; max-width: 640px; height: auto; }
+.g-chart text { fill: var(--g-muted); font-size: 11px; font-weight: 600; }
+.g-chart .grid { stroke: var(--g-border); stroke-width: 1; }
+.g-chart .band { fill: var(--g-muted); opacity: .13; }
+.g-chart .median { fill: none; stroke: var(--g-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.g-chart .line { fill: none; stroke: var(--g-emerald); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.g-chart .dot { fill: var(--g-emerald); stroke: var(--g-card); stroke-width: 2; }
+.g-chart .hit { fill: transparent; cursor: pointer; }
+.g-chart g.pt { outline: none; }
+.g-chart g.pt.on .dot, .g-chart g.pt:focus-visible .dot { stroke: var(--g-gold); stroke-width: 3; }
+.g-chart-read { font-size: .85rem; font-weight: 700; min-height: 1.4em; }
+.g-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--g-emerald); vertical-align: middle; margin-right: .3rem; }
+.g-key-median { border-top: 2px dashed var(--g-muted); }
+.g-key-band { height: 10px; border: 0; background: var(--g-muted); opacity: .25; }

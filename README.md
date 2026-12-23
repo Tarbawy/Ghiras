@@ -72,4 +72,6 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 - **Profil saya**: cita-cita, hobi, makanan dan lain-lain (`App\Services\ChildAbout`).
 - **Borang khas amalan**: kosa kata, bacaan, ulang kaji dan al-Quran. Ibu bapa memilih borang bagi setiap amalan; takrifan medan berada di satu tempat, `App\Services\ActivityForms`.
 - **Nota dan gambar bukti**: gambar dikecilkan, metadata lokasi dibuang, dan disimpan di `storage/app/private/bukti` (bukan `public/`). Sertakan folder ini dalam sandaran.
+- **Jejak Tumbesaran** (`App\Services\Growth`): tinggi, berat, tapak kaki, pinggang, saiz kasut dan baju dari semasa ke semasa, dengan umur Masihi dan Hijrah. Ibu bapa mendapat analisis berbanding rujukan WHO 0-19 tahun (`resources/data/who-growth.php`); anak hanya melihat pertambahannya sendiri, tanpa label berat badan.
+- **Tarikh baligh** (`App\Services\Baligh`): boleh diisi dalam tarikh Masihi atau Hijrah, hanya untuk anak itu dan ibu bapanya. Halaman ini muncul untuk anak mulai umur 9 tahun Hijrah. Penukaran tarikh (`App\Support\Hijri`) menggunakan kalendar Umm al-Qura daripada sambungan PHP `intl`, dengan pelarasan sehari.
 - **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.
