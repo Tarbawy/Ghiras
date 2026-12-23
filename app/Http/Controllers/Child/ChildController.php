@@ -79,12 +79,18 @@ class ChildController extends Controller
         }
         if ($request->expectsJson()) {
             $day = Progress::day((int) $c['id'], $d['date']);
-            return response()->json(['ok' => true, 'status' => $r['status'], 'statusLabel' => $r['status'] ? status_meta($r['status'])[0] : '', 'pct' => $day['pct'], 'done' => $day['done'],
+            return response()->json(['ok' => true, 'status' => $r['status'], 'message' => $this->recordMessage($r['status']), 'statusLabel' => $r['status'] ? status_meta($r['status'])[0] : '', 'pct' => $day['pct'], 'done' => $day['done'],
                 'applicable' => $day['applicable'], 'totals' => Progress::totals((int) $c['id'])]);
         }
         // Rekod yang dipadam dari halaman butiran tiada lagi untuk dipaparkan
-        $to = $request->input('from') === 'entry' ? redirect()->route('child.activities', $d['date'] === today_str() ? [] : ['tarikh' => $d['date']]) : back();
+        $to = $request->input('from') === 'entry' ? $this->toActivity($d['date'], (int) $d['activity_id']) : back()->withFragment('amalan-' . (int) $d['activity_id']);
         return $to->with('success', $this->recordMessage($r['status']));
+    }
+
+    /** Kembali ke senarai amalan, terus pada amalan yang baru direkod (bukan ke atas halaman). */
+    private function toActivity(string $date, int $activity): \Illuminate\Http\RedirectResponse
+    {
+        return redirect()->route('child.activities', $date === today_str() ? [] : ['tarikh' => $date])->withFragment("amalan-$activity");
     }
 
     private function recordMessage(?string $status): string
@@ -149,7 +155,7 @@ class ChildController extends Controller
             }
             return back()->withInput()->with('danger', $e->getMessage());
         }
-        return redirect()->route('child.activities', $d['date'] === today_str() ? [] : ['tarikh' => $d['date']])->with('success', $this->recordMessage($r['status']));
+        return $this->toActivity($d['date'], $activity)->with('success', $this->recordMessage($r['status']));
     }
 
     /** Anak hanya boleh melihat gambarnya sendiri. */

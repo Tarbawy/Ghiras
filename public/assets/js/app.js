@@ -37,6 +37,17 @@
   }
   window.ghirasToast = toast;
 
+  // Kembali daripada borang ke amalan tertentu (#amalan-12): papar mesej sebagai notis terapung,
+  // kerana mesej di atas halaman tidak kelihatan dan akan menganjakkan skrin apabila hilang
+  const target = /^#amalan-\d+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+  if (target) {
+    document.querySelectorAll('.alert[data-autohide]').forEach((el) => {
+      toast(el.textContent.trim(), ['danger', 'warning'].find((t) => el.classList.contains('alert-' + t)));
+      el.remove();
+    });
+    target.scrollIntoView({ block: 'center' });
+  }
+
   // Auto tutup mesej flash
   document.querySelectorAll('.alert[data-autohide]').forEach((el) => setTimeout(() => el.remove(), 5000));
 
@@ -57,10 +68,11 @@
     if (navigator.vibrate) navigator.vibrate(25);
   }
 
-  // ===== Borang AJAX: data-ajax (kemas kini tanpa muat semula) =====
+  // ===== Borang AJAX: kemas kini tanpa muat semula supaya skrin tidak melompat =====
+  // data-ajax: ubah item itu sahaja. data-refresh="#id": ganti bahagian itu dengan paparan terkini daripada pelayan.
   document.addEventListener('submit', async (e) => {
-    const form = e.target.closest('form[data-ajax]');
-    if (!form) return;
+    const form = e.target.closest('form[data-ajax], form[data-refresh]');
+    if (!form || e.defaultPrevented) return;
     e.preventDefault();
     const submitter = e.submitter;
     const fd = new FormData(form);
@@ -78,7 +90,8 @@
         toast(data.error || data.message || 'Maaf, berlaku ralat. Cuba lagi.', 'danger');
         return;
       }
-      updateAfterRecord(form, data, submitter);
+      if (form.dataset.refresh) await refreshAfterRecord(form, data, submitter);
+      else updateAfterRecord(form, data, submitter);
     } catch (err) {
       toast('Tiada sambungan internet. Sila cuba lagi apabila talian pulih.', 'warning');
     } finally {
@@ -90,6 +103,32 @@
     done: ['✅', 'done'], partial: ['🟡', 'partial'], pending: ['⏳', 'pending'], rejected: ['↩️', 'rejected'],
     not_done: ['❌', ''], excused: ['⚪', ''], na: ['➖', ''], null: ['', ''],
   };
+
+  let refreshNo = 0;
+  async function refreshAfterRecord(form, data, submitter) {
+    const no = ++refreshNo;
+    const itemId = form.closest('.g-item')?.id;
+    if (data.status === 'done' && submitter) {
+      const r = submitter.getBoundingClientRect();
+      celebrate(r.left + r.width / 2, r.top);
+    }
+    if (data.message) toast(data.message, data.status === 'pending' ? 'warning' : 'success');
+    updateTotals(data);
+    try {
+      const res = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
+      const fresh = res.ok && new DOMParser().parseFromString(await res.text(), 'text/html').querySelector(form.dataset.refresh);
+      if (!fresh) throw new Error('refresh');
+      if (no !== refreshNo) return; // rekod yang lebih baharu akan memaparkan keadaan terkini
+      // Matikan penambatan skrol pelayar seketika supaya item yang ditekan kekal di tempatnya
+      root.style.overflowAnchor = 'none';
+      document.querySelector(form.dataset.refresh).replaceWith(fresh);
+      requestAnimationFrame(() => requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')));
+      if (itemId) document.getElementById(itemId)?.querySelector('[data-add]')?.focus({ preventScroll: true });
+    } catch (err) {
+      // Rekod sudah disimpan; muat semula mengekalkan kedudukan skrin
+      location.reload();
+    }
+  }
 
   function updateAfterRecord(form, data, submitter) {
     if (form.dataset.reload !== undefined) {
@@ -118,6 +157,16 @@
       }
       if (st === 'pending') toast('Direkodkan! Menunggu pengesahan ayah/ibu ⏳', 'warning');
     }
+    updateTotals(data);
+    if (form.dataset.resetQty !== undefined) {
+      const q = form.querySelector('input[name="qty"]');
+      if (q) q.value = 1;
+      const cnt = item?.querySelector('[data-count]');
+      if (cnt && data.status) cnt.textContent = Number(cnt.textContent || 0) + Number(form.querySelector('input[name="qty"]')?.value || 1);
+    }
+  }
+
+  function updateTotals(data) {
     if (data.pct !== undefined) {
       document.querySelectorAll('[data-day-pct]').forEach((el) => {
         el.style.setProperty('--p', data.pct ?? 0);
@@ -130,12 +179,6 @@
     if (data.totals) {
       document.querySelectorAll('[data-xp]').forEach((el) => (el.textContent = Number(data.totals.xp).toLocaleString('en')));
       document.querySelectorAll('[data-gp]').forEach((el) => (el.textContent = Number(data.totals.gp).toLocaleString('en')));
-    }
-    if (form.dataset.resetQty !== undefined) {
-      const q = form.querySelector('input[name="qty"]');
-      if (q) q.value = 1;
-      const cnt = item?.querySelector('[data-count]');
-      if (cnt && data.status) cnt.textContent = Number(cnt.textContent || 0) + Number(form.querySelector('input[name="qty"]')?.value || 1);
     }
   }
 

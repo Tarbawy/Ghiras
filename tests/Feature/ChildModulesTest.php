@@ -211,7 +211,7 @@ class ChildModulesTest extends TestCase
         $this->asChild()->post("/anak/amalan/$a", ['date' => today_str(), 'log_id' => $log->id, 'photo' => UploadedFile::fake()->image('b.png', 50, 50)])->assertSessionHas('success');
         Storage::disk('local')->assertMissing($log->photo_path);
         $new = $this->log($a)->photo_path;
-        $this->post('/anak/rekod', ['activity_id' => $a, 'date' => today_str(), 'mode' => 'undo', 'log_id' => $log->id, 'from' => 'entry'])->assertRedirect(route('child.activities'));
+        $this->post('/anak/rekod', ['activity_id' => $a, 'date' => today_str(), 'mode' => 'undo', 'log_id' => $log->id, 'from' => 'entry'])->assertRedirect(route('child.activities') . "#amalan-$a");
         Storage::disk('local')->assertMissing($new);
 
         // Ibu bapa padam gambar sahaja
@@ -267,6 +267,22 @@ class ChildModulesTest extends TestCase
         $this->get('/anak/amalan')->assertOk()->assertDontSee('Batalkan Membantu ibu bapa');
         $rec('undo', $log)->assertSessionHas('danger');
         $this->assertDatabaseHas('activity_logs', ['id' => $log, 'status' => 'done']);
+    }
+
+    public function test_extra_activity_updates_in_place_without_losing_scroll_position(): void
+    {
+        $a = $this->act('Membantu ibu bapa');
+        DB::table('activities')->where('id', $a)->update(['verification' => 'self', 'per_unit' => 0, 'form_type' => 'general']);
+        $this->asChild();
+        $this->get('/anak/amalan')->assertOk()->assertSee('id="kebaikan-tambahan"', false)
+            ->assertSee('data-refresh="#kebaikan-tambahan"', false)->assertSee("id=\"amalan-$a\"", false);
+        $body = ['activity_id' => $a, 'date' => today_str(), 'mode' => 'done'];
+        $this->postJson('/anak/rekod', $body)->assertOk()->assertJson(['ok' => true, 'status' => 'done', 'message' => 'MasyaAllah, teruskan! 🌱']);
+        $this->postJson('/anak/rekod', ['mode' => 'undo', 'log_id' => $this->log($a)->id] + $body)->assertOk()->assertJson(['message' => 'Rekod dibatalkan.']);
+
+        // Tanpa JavaScript, dan selepas borang nota: kembali terus pada amalan itu
+        $this->from('/anak/amalan')->post('/anak/rekod', $body)->assertRedirect(url('/anak/amalan') . "#amalan-$a");
+        $this->post("/anak/amalan/$a", ['date' => today_str(), 'note' => 'Basuh kereta'])->assertRedirect(route('child.activities') . "#amalan-$a");
     }
 
     public function test_parent_configures_form_type_and_photo_rule(): void
