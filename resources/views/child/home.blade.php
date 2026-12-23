@@ -25,6 +25,25 @@
     </div>
 </a>
 
+@php $feel = $card['feeling']; $moods = \App\Services\Feelings::MOODS; @endphp
+<div class="g-card">
+    <div class="g-card-title justify-content-between"><span>💗 Perasaan saya hari ini</span>@if($feel)<a href="{{ route('child.feelings') }}" class="small">Lihat atau ubah</a>@endif</div>
+    @if($feel)
+        <div class="d-flex align-items-center gap-3">
+            <span class="g-mood-face">{{ $moods[$feel['mood']][0] }}</span>
+            <div><div class="fw-bold">{{ $moods[$feel['mood']][1] }}</div>
+            @if($feel['parent_reply'])<div class="small">💌 {{ $feel['parent_reply'] }}</div>@endif</div>
+        </div>
+    @else
+        <div class="g-mood-strip">
+            @foreach(['gembira', 'tenang', 'penat', 'sedih', 'marah'] as $k)
+                <a href="{{ route('child.feelings', ['pilih' => $k]) }}"><span>{{ $moods[$k][0] }}</span>{{ $moods[$k][1] }}</a>
+            @endforeach
+            <a href="{{ route('child.feelings') }}"><span><i class="bi bi-three-dots"></i></span>Lain-lain</a>
+        </div>
+    @endif
+</div>
+
 @php $next = array_values(array_filter($t['items']['scheduled'], fn($i) => $i['status'] === null || $i['status'] === 'rejected')); @endphp
 @if($next)
 <div class="g-card">

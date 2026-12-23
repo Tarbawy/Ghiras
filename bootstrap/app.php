@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
+        $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class, 'nostore' => \App\Http\Middleware\NoStore::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('anak', 'anak/*') ? route('kids.entry') : route('login'));
         $middleware->redirectUsersTo(fn () => \App\Support\Ctx::home());
         // Peranti keluarga: kuki kod keluarga tidak perlu disulitkan
@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\RelativeRedirects::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['pin', 'pin_confirmation', 'current_pin', 'secret']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

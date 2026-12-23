@@ -46,6 +46,21 @@ class TemplateSeeder extends Seeder
         ['kebajikan', 'Bersedekah', '💝', 'repeatable', 10, null, false, 'self'],
         ['kebajikan', 'Membantu orang lain', '🫶', 'repeatable', 10, null, false, 'approval'],
         ['digital', 'Mematuhi had masa peranti', '📵', 'scheduled', 10, null, false, 'parent'],
+        ['ilmu', 'Menghafal perkataan baharu', '🔤', 'scheduled', 2, 'perkataan', true, 'self'],
+    ];
+
+    /** Borang khas & gambar bukti: nama amalan => [form_type, photo_mode]. Selain ini: umum, tanpa gambar. */
+    public const FORMS = [
+        'Membaca al-Quran' => ['quran', 'off'],
+        'Menghafaz al-Quran' => ['quran', 'off'],
+        'Murajaah hafazan' => ['quran', 'off'],
+        'Membaca buku' => ['reading', 'off'],
+        'Mengulang kaji / kerja sekolah' => ['study', 'off'],
+        'Menghafal perkataan baharu' => ['vocab', 'off'],
+        'Mengemas tempat tidur' => ['general', 'optional'],
+        'Membantu ibu bapa' => ['general', 'optional'],
+        'Membantu orang lain' => ['general', 'optional'],
+        'Bersukan' => ['general', 'optional'],
     ];
 
     public function run(): void
@@ -70,6 +85,7 @@ class TemplateSeeder extends Seeder
             DB::table('activities')->insert([
                 'family_id' => null, 'domain_id' => $ids[$domain], 'name' => $name, 'icon' => $icon, 'kind' => $kind,
                 'points' => $points, 'unit_label' => $unit, 'per_unit' => $perUnit, 'verification' => $verification,
+                'form_type' => self::FORMS[$name][0] ?? 'general', 'photo_mode' => self::FORMS[$name][1] ?? 'off',
                 'sort_order' => ($i + 1) * 10, 'created_at' => $now, 'updated_at' => $now,
             ]);
         }

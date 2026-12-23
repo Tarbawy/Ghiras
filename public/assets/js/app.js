@@ -226,6 +226,118 @@
     if (pre) document.querySelector(`[data-profile="${pre}"]`)?.click();
   }
 
+  // ===== Borang butiran amalan: baris berulang =====
+  document.querySelectorAll('[data-rows]').forEach((box) => {
+    const tpl = box.querySelector('template');
+    const add = box.parentElement.querySelector('[data-row-add]');
+    let next = box.querySelectorAll('[data-row]').length;
+    const renumber = () => {
+      const rows = box.querySelectorAll('[data-row]');
+      rows.forEach((r, i) => (r.querySelector('[data-row-no]').textContent = i + 1));
+      add.hidden = rows.length >= Number(box.dataset.max);
+      box.querySelectorAll('[data-row-remove]').forEach((b) => (b.hidden = rows.length < 2));
+    };
+    const limit = (row) => {
+      const max = row.querySelector('[data-surah]')?.selectedOptions[0]?.dataset.ayat;
+      if (!max) return;
+      row.querySelectorAll('[data-ayat-input]').forEach((i) => { i.max = max; i.placeholder = '1–' + max; });
+    };
+    add.addEventListener('click', () => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = tpl.innerHTML.replaceAll('__i__', next++);
+      const row = wrap.firstElementChild;
+      box.insertBefore(row, tpl);
+      renumber();
+      row.querySelector('input,select')?.focus();
+    });
+    box.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-row-remove]')) return;
+      e.target.closest('[data-row]').remove();
+      renumber();
+    });
+    box.addEventListener('change', (e) => { if (e.target.matches('[data-surah]')) limit(e.target.closest('[data-row]')); });
+    box.querySelectorAll('[data-row]').forEach(limit);
+    renumber();
+  });
+
+  // ===== Gambar bukti: kecilkan di telefon sebelum dihantar (jimat data dan had muat naik pelayan) =====
+  document.querySelectorAll('[data-photo-field]').forEach((f) => {
+    const input = f.querySelector('input[type=file]');
+    const prev = f.querySelector('[data-photo-preview]');
+    const btn = input.form.querySelector('.g-sticky-actions button');
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      btn.disabled = true;
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], 'gambar.jpg', { type: 'image/jpeg' }));
+        input.files = dt.files;
+        prev.src = URL.createObjectURL(blob);
+        prev.hidden = false;
+        f.querySelector('[data-photo-label]').textContent = 'Tukar gambar';
+      } catch (err) {
+        input.value = '';
+        toast('Gambar tidak dapat dibaca. Cuba gambar lain.', 'danger');
+      } finally {
+        URL.revokeObjectURL(url);
+        btn.disabled = false;
+      }
+    });
+  });
+  document.querySelectorAll('form[data-entry-form]').forEach((f) => f.addEventListener('submit', () => {
+    f.querySelectorAll('.g-sticky-actions button').forEach((b) => (b.disabled = true));
+  }));
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) document.querySelectorAll('.g-sticky-actions button').forEach((b) => (b.disabled = false));
+  });
+
+  // ===== Lihat gambar bukti =====
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-photo]');
+    if (!a) return;
+    e.preventDefault();
+    const m = document.createElement('div');
+    m.className = 'modal fade';
+    m.tabIndex = -1;
+    m.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0 p-2"><button type="button" class="btn-close ms-auto mb-2" data-bs-dismiss="modal" aria-label="Tutup"></button><img class="w-100 rounded-3" alt="Gambar bukti"></div></div>';
+    m.querySelector('img').src = a.href;
+    document.body.appendChild(m);
+    m.addEventListener('hidden.bs.modal', () => m.remove());
+    bootstrap.Modal.getOrCreateInstance(m).show();
+  });
+
+  // ===== Perasaan, borang amalan ibu bapa, uji kosa kata =====
+  document.querySelector('[data-moods]')?.addEventListener('change', (e) => {
+    document.querySelector('[data-mood-tip]').textContent = e.target.dataset.tip;
+  });
+  document.querySelector('[data-form-types]')?.addEventListener('change', (e) => {
+    document.querySelector('[data-details-required]').hidden = e.target.value === 'general';
+  });
+  document.querySelectorAll('[data-vocab]').forEach((v) => v.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-vocab-toggle]');
+    if (t) {
+      const on = v.classList.toggle('g-quiz');
+      v.querySelectorAll('.g-word').forEach((w) => w.classList.remove('open'));
+      t.textContent = on ? '👀 Tunjukkan makna' : '🙈 Sembunyikan makna';
+      return;
+    }
+    e.target.closest('.g-word')?.classList.toggle('open');
+  }));
+
   // ===== PWA: daftar service worker & butang pasang =====
   if ('serviceWorker' in navigator && window.GHIRAS_BASE !== undefined) {
     window.addEventListener('load', () => {

@@ -99,6 +99,9 @@ class GhirasFlowTest extends TestCase
         // Anak tidak boleh akses halaman ibu bapa
         $this->get('/ibubapa')->assertRedirect(route('child.home'));
 
+        // Borang al-Quran diuji berasingan (ChildModulesTest); di sini amalan ditanda dengan sekali tekan
+        DB::table('activities')->where('id', $quran)->update(['details_required' => 0]);
+
         $today = date('Y-m-d');
         $this->postJson('/anak/rekod', ['activity_id' => $subuh, 'date' => $today, 'mode' => 'done'])
             ->assertOk()->assertJson(['ok' => true, 'status' => 'done']);
@@ -129,6 +132,7 @@ class GhirasFlowTest extends TestCase
         $hafazan = $this->activityId($f['fid'], 'Menghafaz al-Quran');   // approval, per unit
         $tidur = $this->activityId($f['fid'], 'Tidur awal');             // parent only
         $today = date('Y-m-d');
+        DB::table('activities')->where('id', $hafazan)->update(['details_required' => 0]);
         $this->actingAsChild($cid, $f['fid']);
 
         $this->postJson('/anak/rekod', ['activity_id' => $hafazan, 'date' => $today, 'mode' => 'done', 'qty' => 3])

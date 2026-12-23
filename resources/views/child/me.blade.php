@@ -7,11 +7,33 @@
     <div class="d-flex justify-content-center gap-3 fw-bold mt-2"><span class="text-purple">⭐ {{ num($tot['xp']) }}</span><span class="text-gold">🪙 {{ num($tot['gp']) }}</span></div>
 </div>
 
+<a href="{{ route('child.about') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🪪</span><span class="flex-grow-1"><span class="fw-bold d-block">Profil saya</span><span class="small text-muted">Cita-cita, hobi, makanan kegemaran dan lain-lain</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+<a href="{{ route('child.feelings') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">💗</span><span class="flex-grow-1"><span class="fw-bold d-block">Perasaan saya</span><span class="small text-muted">Catat dan lihat semula perasaan kamu</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+
 <form method="post" action="{{ route('child.me') }}" class="g-card">
     @csrf
     <div class="g-card-title">🎨 Tukar avatar</div>
     <div class="mb-3">@include('partials.avatar-field', ['value' => $c['avatar'], 'id' => 'saya'])</div>
     <button class="btn btn-primary">Simpan</button>
+</form>
+
+<form method="post" action="{{ route('child.pin') }}" class="g-card" id="pin">
+    @csrf
+    <div class="g-card-title">🔐 Tukar PIN</div>
+    <div class="row g-2">
+        @foreach(['current_pin' => ['PIN sekarang', 'current-password'], 'pin' => ['PIN baharu', 'new-password'], 'pin_confirmation' => ['Ulang PIN baharu', 'new-password']] as $n => [$label, $ac])
+        <div class="col-12 col-sm-4">
+            <label class="form-label small fw-semibold mb-1" for="{{ $n }}">{{ $label }}</label>
+            <input type="password" class="form-control text-center fw-bold" id="{{ $n }}" name="{{ $n }}" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required placeholder="4–6 digit" autocomplete="{{ $ac }}">
+        </div>
+        @endforeach
+    </div>
+    <div class="form-text mb-2">Lupa PIN? Ayah atau ibu boleh menetapkan PIN baharu untuk kamu.</div>
+    <button class="btn btn-primary">Tukar PIN</button>
 </form>
 
 <div class="g-card">

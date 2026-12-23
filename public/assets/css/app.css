@@ -244,3 +244,51 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 .g-icon-choice:hover { border-color: var(--g-border); }
 .g-icon-choice.active { border-color: var(--g-emerald); background: var(--g-mint); }
 .g-emoji-input { max-width: 64px; }
+
+/* ===== Butiran amalan, gambar bukti, perasaan, jurnal ===== */
+.g-pre { white-space: pre-line; overflow-wrap: anywhere; }
+bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
+.g-det { font-size: .85rem; margin-top: .3rem; overflow-wrap: anywhere; }
+.g-log { border-left: 3px solid var(--g-mint); padding-left: .6rem; margin-top: .4rem; }
+.g-note-link { display: inline-block; font-size: .8rem; font-weight: 700; text-decoration: none; padding: .3rem 0; }
+.g-check-open { border-color: var(--g-emerald); color: var(--g-emerald); font-size: 1.1rem; }
+.g-proof { width: 72px; height: 72px; object-fit: cover; border-radius: .8rem; border: 1px solid var(--g-border); }
+.g-proof-lg { display: block; max-width: 100%; max-height: 260px; border-radius: 1rem; }
+.g-proof-lg[hidden] { display: none; }
+.g-talk { background: #fff7ed; border-color: #fdba74; }
+[data-bs-theme="dark"] .g-talk { background: #2a1a10; border-color: #7c2d12; }
+.g-mood-face { font-size: 2.6rem; line-height: 1; }
+.g-mood-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: .2rem; }
+.g-mood-strip a { text-align: center; font-size: .68rem; font-weight: 700; color: var(--g-muted); text-decoration: none; padding: .3rem 0; border-radius: .8rem; }
+.g-mood-strip a span { display: block; font-size: 1.9rem; line-height: 1.25; }
+.g-moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .5rem; }
+.g-moods label { cursor: pointer; position: relative; }
+.g-moods input, .g-form-types input { position: absolute; opacity: 0; }
+.g-moods span { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .15rem; height: 100%; padding: .6rem .2rem; border-radius: 1rem; border: 2px solid transparent; background: var(--bs-tertiary-bg); font-size: .8rem; font-weight: 700; }
+.g-moods i { font-style: normal; font-size: 2.3rem; line-height: 1.15; transition: transform .15s; }
+.g-moods input:checked + span, .g-form-types input:checked + span { border-color: var(--g-emerald); background: var(--g-mint); }
+.g-moods input:checked + span i { transform: scale(1.15); }
+.g-moods input:focus-visible + span, .g-form-types input:focus-visible + span { outline: 3px solid var(--g-gold); }
+.g-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.g-tiles a { background: var(--g-card); border: 1px solid var(--g-border); border-radius: 1.1rem; box-shadow: var(--g-shadow); padding: .7rem .4rem; text-align: center; text-decoration: none; color: inherit; font-weight: 800; font-size: .88rem; }
+.g-tiles span { display: block; font-size: 1.7rem; line-height: 1.2; }
+.g-tiles small { display: block; font-weight: 600; font-size: .72rem; color: var(--g-muted); }
+.g-row { padding: .3rem 0 .7rem; border-top: 1px solid var(--g-border); }
+.g-row-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.g-f-ayat, .g-f-surah { grid-column: 1 / -1; }
+.g-row label { display: block; min-width: 0; }
+@media (min-width: 768px) { .g-row-quran .g-row-fields { grid-template-columns: 2fr 1fr 1fr; } .g-f-surah { grid-column: auto; } }
+.g-tabs { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
+.g-tabs a { flex: 0 0 auto; padding: .5rem .8rem; border-radius: 99px; background: var(--g-card); border: 1px solid var(--g-border); font-weight: 700; font-size: .85rem; text-decoration: none; color: inherit; }
+.g-tabs a.active { background: var(--g-emerald); color: #fff; }
+.g-tabs a span { opacity: .7; }
+.g-word { display: flex; gap: .8rem; width: 100%; text-align: start; border: 0; border-bottom: 1px solid var(--g-border); background: none; color: inherit; padding: .55rem 0; }
+.g-word .w { flex: 1; font-weight: 800; font-size: 1.08rem; }
+.g-word .m { flex: 1.2; }
+.g-word small { display: block; color: var(--g-muted); }
+.g-quiz .g-word:not(.open) .m { filter: blur(7px); user-select: none; }
+.g-form-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .5rem; }
+.g-form-types label { cursor: pointer; position: relative; }
+.g-form-types span { display: block; height: 100%; padding: .6rem .7rem; border-radius: .9rem; border: 2px solid var(--g-border); }
+.g-form-types small { display: block; color: var(--g-muted); }
+.g-auto { field-sizing: content; resize: none; }

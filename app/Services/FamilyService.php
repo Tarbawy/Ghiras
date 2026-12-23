@@ -80,6 +80,7 @@ final class FamilyService
                 'family_id' => $fid, 'domain_id' => $map[$a['domain_id']], 'name' => $a['name'], 'icon' => $a['icon'],
                 'description' => $a['description'], 'kind' => $a['kind'], 'points' => $a['points'],
                 'unit_label' => $a['unit_label'], 'per_unit' => $a['per_unit'], 'verification' => $a['verification'],
+                'form_type' => $a['form_type'], 'details_required' => $a['details_required'], 'photo_mode' => $a['photo_mode'],
                 'sort_order' => $a['sort_order'],
             ]);
         }

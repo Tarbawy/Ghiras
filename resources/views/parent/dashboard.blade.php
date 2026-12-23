@@ -11,6 +11,14 @@
     </div>
 </div>
 
+@foreach($waitingTalk as $w)
+<a href="{{ route('parent.children.feelings', $w['child_id']) }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">{{ \App\Services\Feelings::MOODS[$w['mood']][0] }}</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $w['name'] }} mahu berbual dengan ayah atau ibu</span><span class="small text-muted">{{ tarikh($w['feel_date']) }} · Baca dan balas</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endforeach
+
 @if($pendingCount)
 <div class="g-card mb-3">
     <div class="g-card-title justify-content-between"><span>⏳ Menunggu pengesahan</span><a href="{{ route('parent.approvals') }}" class="small">Lihat semua ({{ $pendingCount }})</a></div>
@@ -21,6 +29,7 @@
                 <div class="body">
                     <div class="name">{{ $p['activity'] }} @if($p['per_unit'])<span class="text-muted small">· {{ $p['quantity'] }} {{ $p['unit_label'] }}</span>@endif</div>
                     <div class="meta">{{ $p['avatar'] }} {{ $p['child'] }} · {{ tarikh($p['log_date'], false, true) }}@if($p['note']) · “{{ $p['note'] }}”@endif</div>
+                    @include('partials.log-details', ['l' => ['note' => null] + $p, 'photoRoute' => 'parent.photo'])
                 </div>
                 <form method="post" action="{{ route('parent.approvals.decide') }}" class="d-flex gap-1">
                     @csrf <input type="hidden" name="ids[]" value="{{ $p['id'] }}">

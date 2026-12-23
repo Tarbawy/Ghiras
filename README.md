@@ -64,3 +64,12 @@ Hak cipta © 2026 Ahmad (Tarbawy). Semua hak terpelihara melainkan dinyatakan se
 ## App Ghiras Anak (PWA khas anak)
 
 Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` pada peranti anak, kemudian *Tambah ke skrin utama*. Anak hanya pilih profil dan masukkan PIN. Manifest: `public/anak.webmanifest` (skop `anak/`).
+
+## Modul anak
+
+- **PIN sendiri**: Saya → Tukar PIN (PIN semasa diperlukan). Ibu bapa masih boleh menetapkan semula PIN.
+- **Perasaan saya hari ini**: satu catatan sehari, tanpa mata. Ibu bapa boleh membaca dan membalas.
+- **Profil saya**: cita-cita, hobi, makanan dan lain-lain (`App\Services\ChildAbout`).
+- **Borang khas amalan**: kosa kata, bacaan, ulang kaji dan al-Quran. Ibu bapa memilih borang bagi setiap amalan; takrifan medan berada di satu tempat, `App\Services\ActivityForms`.
+- **Nota dan gambar bukti**: gambar dikecilkan, metadata lokasi dibuang, dan disimpan di `storage/app/private/bukti` (bukan `public/`). Sertakan folder ini dalam sandaran.
+- **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.

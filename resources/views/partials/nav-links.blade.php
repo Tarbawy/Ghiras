@@ -8,10 +8,11 @@
             ['parent.activities', 'list-check', 'Amalan', 'parent.activities*', false, 'list-check'],
         ],
         'child' => [
-            ['child.home', 'house-heart', 'Utama', 'child.home', false, 'house-heart-fill'],
-            ['child.activities', 'check2-square', 'Amalan', 'child.activities', false, 'check-square-fill'],
+            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings'], false, 'house-heart-fill'],
+            ['child.activities', 'check2-square', 'Amalan', ['child.activities', 'child.entry'], false, 'check-square-fill'],
+            ['child.journal', 'journal-bookmark', 'Jurnal', 'child.journal', false, 'journal-bookmark-fill'],
             ['child.garden', 'tree', 'Kebun', 'child.garden', false, 'tree-fill'],
-            ['child.me', 'person', 'Saya', 'child.me', false, 'person-fill'],
+            ['child.me', 'person', 'Saya', ['child.me', 'child.about'], false, 'person-fill'],
         ],
         'admin' => [
             ['admin.home', 'grid', 'Keluarga', 'admin.home', false, 'grid-fill'],
@@ -22,7 +23,7 @@
     };
 @endphp
 @foreach($links as $l)
-    @php $active = request()->routeIs($l[3]); $fab = !$desktop && ($l[4] ?? false); @endphp
+    @php $active = request()->routeIs(...(array) $l[3]); $fab = !$desktop && ($l[4] ?? false); @endphp
     <a href="{{ route($l[0]) }}" class="{{ $active ? 'active' : '' }} {{ $fab ? 'g-fab' : '' }}">
         @if($desktop)
             <i class="bi bi-{{ $l[1] }} me-1"></i>{{ $l[2] }}

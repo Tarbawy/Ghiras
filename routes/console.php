@@ -90,7 +90,11 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
         }
         // Hari ini: sebahagian
         foreach ($sched->take(4 + $i) as $a) {
-            Tracker::childRecord($fid, $cid, $a->id, today_str(), 'done', $a->per_unit ? 2 : 1);
+            $details = $a->form_type === 'quran' ? ['type' => 'quran', 'fields' => ['cara' => 'Membaca'], 'rows' => [['surah' => 67, 'dari' => 1, 'hingga' => 10]]]
+                : ($a->form_type === 'general' ? null : false);
+            if ($details !== false) {
+                Tracker::childRecord($fid, $cid, $a->id, today_str(), 'done', $a->per_unit ? 2 : 1, null, null, ['details' => $details]);
+            }
         }
         Tracker::spontaneous($fid, $pid, $cid, 15, 'Membantu tanpa disuruh', false);
     }

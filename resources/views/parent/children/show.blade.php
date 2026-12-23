@@ -33,6 +33,13 @@
     @if($child['daily_note'])<div class="g-principle mt-3">🎯 {{ $child['daily_note'] }}</div>@endif
 </div>
 
+@php $feel = $card['feeling']; @endphp
+<div class="g-tiles my-3">
+    <a href="{{ route('parent.children.feelings', $child['id']) }}"><span>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][0] : '💗' }}</span>Perasaan<small>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][1] : 'Belum dicatat' }}</small></a>
+    <a href="{{ route('parent.children.about', $child['id']) }}"><span>🪪</span>Profil diri<small>Cita-cita, hobi</small></a>
+    <a href="{{ route('parent.children.journal', $child['id']) }}"><span>📔</span>Jurnal<small>Kosa kata, bacaan</small></a>
+</div>
+
 <div class="g-card">
     <div class="g-card-title">📅 7 hari terakhir</div>
     @include('partials.week', ['week' => $week])
@@ -75,6 +82,7 @@
                     · {{ $it['per_unit'] ? $it['points'] . ' mata/' . $it['unit_label'] . ', sasaran ' . $it['target_qty'] : '+' . $it['points'] }}
                     @if($it['log'] && $it['log']['note']) · “{{ $it['log']['note'] }}” @endif
                 </div>
+                @if($it['log'])@include('partials.log-details', ['l' => ['note' => null] + $it['log'], 'photoRoute' => 'parent.photo', 'full' => true, 'canDelete' => true])@endif
                 <form method="post" action="{{ route('parent.children.record', $child['id']) }}" data-ajax class="mt-1 d-flex flex-wrap align-items-center gap-1">
                     @csrf
                     <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}">
@@ -113,6 +121,9 @@
                         @csrf <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}"><input type="hidden" name="date" value="{{ $date }}"><input type="hidden" name="log_id" value="{{ $l['id'] }}">
                         <button name="status" value="clear" class="g-chip border-0 mt-1" title="{{ $lbl }} — klik untuk padam">{{ $ico }} {{ $l['quantity'] }} <i class="bi bi-x"></i></button>
                     </form>
+                @endforeach
+                @foreach($it['logs'] as $l)
+                    @if($l['details'] || $l['note'] || $l['photo_path'])<div class="g-log">@include('partials.log-details', ['l' => $l, 'photoRoute' => 'parent.photo', 'full' => true, 'canDelete' => true])</div>@endif
                 @endforeach
             </div>
             <form method="post" action="{{ route('parent.children.record', $child['id']) }}" class="d-flex gap-1">
