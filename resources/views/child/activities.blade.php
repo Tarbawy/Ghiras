@@ -39,7 +39,7 @@
 @if($day['items']['repeatable'])
 <div class="g-card">
     <div class="g-card-title">➕ Kebaikan tambahan</div>
-    <p class="small text-muted mb-1">Lakukan kebaikan ini bila-bila masa. Setiap kali dilakukan, rekodkan di sini.</p>
+    <p class="small text-muted mb-1">Lakukan kebaikan ini bila-bila masa. Setiap kali dilakukan, rekodkan di sini. Tersilap? Tekan <strong>Batalkan</strong> pada rekod itu.</p>
     <ul class="g-list">
     @foreach($day['items']['repeatable'] as $it)
         <li class="g-item">
@@ -48,12 +48,31 @@
                 <div class="name">{{ $it['name'] }}</div>
                 <div class="meta">Hari ini: {{ $it['count'] }}{{ $it['unit_label'] ? ' × ' . $it['unit_label'] : ' kali' }}@if($it['pending']) · ⏳ {{ $it['pending'] }} menunggu @endif · +{{ $it['points'] }} XP{{ $it['per_unit'] ? '/' . $it['unit_label'] : '' }}</div>
                 @foreach($it['logs'] as $l)
-                    @if($l['details'] || $l['note'] || $l['photo_path'])
+                    @php
+                        $has = $l['details'] || $l['note'] || $l['photo_path'];
+                        $canFix = $it['verification'] !== 'parent' && !\App\Services\Tracker::lockedForChild($l, auth()->id());
+                        $canUndo = $canFix && (int) $l['logged_by'] === auth()->id();
+                        $what = $it['name'] . ' pukul ' . date('g:i A', strtotime($l['created_at']));
+                        $url = route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date, 'log' => $l['id']]);
+                    @endphp
                     <div class="g-log">
-                        @include('partials.log-details', ['l' => $l, 'photoRoute' => 'child.photo'])
-                        <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date, 'log' => $l['id']]) }}" class="g-note-link">{{ status_meta($l['status'])[1] }} Lihat atau ubah</a>
+                        <div class="d-flex align-items-center flex-wrap gap-2 small">
+                            <span title="{{ status_meta($l['status'])[0] }}">{{ status_meta($l['status'])[1] }} {{ date('g:i A', strtotime($l['created_at'])) }}@if($it['per_unit']) · {{ $l['quantity'] }} {{ $it['unit_label'] }}@endif</span>
+                            @if($canFix)
+                                <a href="{{ $url }}" class="g-note-link" aria-label="Ubah {{ $what }}">Ubah</a>
+                            @elseif($has && $it['verification'] !== 'parent')
+                                <a href="{{ $url }}" class="g-note-link" aria-label="Lihat {{ $what }}">Lihat</a>
+                            @endif
+                            @if($canUndo)
+                            <form method="post" action="{{ route('child.record') }}" @if($has) data-confirm="Batalkan rekod ini? Tulisan dan gambar akan hilang." @endif>
+                                @csrf
+                                <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}"><input type="hidden" name="date" value="{{ $date }}"><input type="hidden" name="mode" value="undo"><input type="hidden" name="log_id" value="{{ $l['id'] }}">
+                                <button class="btn btn-sm btn-outline-danger" aria-label="Batalkan {{ $what }}">Batalkan</button>
+                            </form>
+                            @endif
+                        </div>
+                        @if($has)@include('partials.log-details', ['l' => $l, 'photoRoute' => 'child.photo'])@endif
                     </div>
-                    @endif
                 @endforeach
                 @if($it['verification'] !== 'parent' && !\App\Services\ActivityForms::needsEntry($it))
                     <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]) }}" class="g-note-link"><i class="bi bi-pencil"></i> {{ $it['photo_mode'] === 'off' ? 'Rekod dengan nota' : 'Rekod dengan nota atau gambar' }}</a>
