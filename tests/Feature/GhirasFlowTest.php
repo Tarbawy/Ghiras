@@ -332,6 +332,39 @@ class GhirasFlowTest extends TestCase
         $this->get('/anak/masuk?kod=' . $old)->assertSessionHas('danger');
     }
 
+    public function test_custom_emoji_avatars_and_activity_icons(): void
+    {
+        ['fid' => $fid, 'code' => $code] = $this->registerFamily();
+        $cid = $this->addChild();
+
+        // Ibu bapa: emoji lain untuk anak dan dirinya sendiri
+        $this->get('/ibubapa/anak/' . $cid . '/edit')->assertOk()->assertSee('Emoji lain');
+        $this->post('/ibubapa/anak/' . $cid . '/edit', ['name' => 'Abdullah', 'username' => 'abdullah', 'avatar' => '👦', 'avatar_lain' => '🦸', 'is_active' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame('🦸', DB::table('users')->where('id', $cid)->value('avatar'));
+        $this->post('/ibubapa/anak/' . $cid . '/edit', ['name' => 'Abdullah', 'username' => 'abdullah', 'avatar_lain' => 'abc', 'is_active' => '1'])->assertSessionHasErrors('avatar');
+        $this->assertSame('🦸', DB::table('users')->where('id', $cid)->value('avatar'));
+        $this->post('/ibubapa/tetapan/akaun', ['name' => 'Ayah', 'avatar' => '🧔', 'avatar_lain' => '👨‍🏫'])->assertSessionHasNoErrors();
+        $this->assertSame('👨‍🏫', auth()->user()->fresh()->avatar);
+
+        // Ikon amalan: sebarang satu emoji; senarai kategori dipaparkan
+        $this->get('/ibubapa/amalan/baru')->assertOk()->assertSee('Pilih ikon mengikut kategori')->assertSee('🧹');
+        $aid = $this->activityId($fid, 'Membaca al-Quran');
+        $act = DB::table('activities')->where('id', $aid)->first();
+        $payload = ['name' => $act->name, 'domain_id' => $act->domain_id, 'kind' => $act->kind, 'points' => $act->points, 'verification' => $act->verification, 'unit_label' => $act->unit_label, 'per_unit' => $act->per_unit];
+        $this->post('/ibubapa/amalan/' . $aid . '/edit', $payload + ['icon' => '🕋'])->assertSessionHasNoErrors();
+        $this->assertSame('🕋', DB::table('activities')->where('id', $aid)->value('icon'));
+        $this->post('/ibubapa/amalan/' . $aid . '/edit', $payload + ['icon' => '😀😀'])->assertSessionHasErrors('icon');
+
+        // Anak: boleh pilih dari grid atau emoji lain, tetapi bukan teks
+        $this->actingAsChild($cid, $fid);
+        $this->post('/anak/saya', ['avatar_lain' => '🦄'])->assertSessionHasNoErrors();
+        $this->assertSame('🦄', DB::table('users')->where('id', $cid)->value('avatar'));
+        $this->post('/anak/saya', ['avatar' => '🐼'])->assertSessionHasNoErrors();
+        $this->assertSame('🐼', DB::table('users')->where('id', $cid)->value('avatar'));
+        $this->post('/anak/saya', ['avatar_lain' => '<b>x</b>'])->assertSessionHasErrors('avatar');
+        $this->get('/anak/saya')->assertOk()->assertSee('Emoji lain');
+    }
+
     private function actingAsChild(int $cid, int $fid): void
     {
         $this->actingAs(\App\Models\User::find($cid))->withSession(['fid' => $fid, 'role' => 'child']);

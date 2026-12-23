@@ -114,9 +114,10 @@ class SettingsController extends Controller
     public function account(Request $request)
     {
         $u = auth()->user();
+        $request->merge(['avatar' => picked_emoji($request)]);
         $d = $request->validate([
             'name' => 'required|string|min:2|max:120',
-            'avatar' => 'nullable|string|max:16',
+            'avatar' => ['nullable', new \App\Rules\Emoji],
             'pin' => 'nullable|digits_between:4,6',
             'current_password' => 'nullable|required_with:new_password|string',
             'new_password' => 'nullable|string|min:8|confirmed',

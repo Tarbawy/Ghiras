@@ -7,11 +7,7 @@
     @csrf
     <div class="mb-3">
         <label class="form-label fw-semibold">Avatar</label>
-        <div class="emoji-picker">
-            @foreach(avatar_options() as $a)
-                <label><input type="radio" name="avatar" value="{{ $a }}" @checked(old('avatar', $child['avatar'] ?? '👦') === $a)><span>{{ $a }}</span></label>
-            @endforeach
-        </div>
+        @include('partials.avatar-field', ['value' => old('avatar', $child['avatar'] ?? '👦'), 'id' => 'anak'])
     </div>
     <div class="row g-2">
         <div class="col-sm-7 mb-3">

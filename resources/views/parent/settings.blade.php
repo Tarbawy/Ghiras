@@ -107,11 +107,7 @@
         <div class="mb-3"><label class="form-label fw-semibold">Nama</label><input class="form-control" name="name" value="{{ $me->name }}" required></div>
         <div class="mb-3">
             <label class="form-label fw-semibold">Avatar</label>
-            <div class="emoji-picker">
-                @foreach(avatar_options() as $a)
-                    <label><input type="radio" name="avatar" value="{{ $a }}" @checked($me->avatar === $a)><span>{{ $a }}</span></label>
-                @endforeach
-            </div>
+            @include('partials.avatar-field', ['value' => old('avatar', $me->avatar), 'id' => 'saya'])
         </div>
         <div class="mb-3">
             <label class="form-label fw-semibold">PIN peranti keluarga {{ $me->pin_hash ? '(telah ditetapkan)' : '' }}</label>

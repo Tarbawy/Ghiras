@@ -54,7 +54,7 @@ class ChildrenController extends Controller
             'pin' => [$childId ? 'nullable' : 'required', 'digits_between:4,6'],
             'birth_date' => 'nullable|date|before:today',
             'gender' => ['nullable', Rule::in(['L', 'P'])],
-            'avatar' => 'nullable|string|max:16',
+            'avatar' => ['nullable', new \App\Rules\Emoji],
             'daily_note' => 'nullable|string|max:255',
         ];
     }
@@ -63,7 +63,7 @@ class ChildrenController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge(['username' => mb_strtolower((string) $request->input('username'))]);
+        $request->merge(['username' => mb_strtolower((string) $request->input('username')), 'avatar' => picked_emoji($request)]);
         $d = $request->validate($this->rules(null), [], self::LABELS);
         $fid = Ctx::familyId();
         $uid = Sql::transaction(function () use ($d, $fid, $request) {
@@ -114,7 +114,7 @@ class ChildrenController extends Controller
     public function update(Request $request, int $child)
     {
         $this->child($child);
-        $request->merge(['username' => mb_strtolower((string) $request->input('username'))]);
+        $request->merge(['username' => mb_strtolower((string) $request->input('username')), 'avatar' => picked_emoji($request)]);
         $d = $request->validate($this->rules($child), [], self::LABELS);
         $u = ['name' => $d['name'], 'username' => $d['username'], 'avatar' => $d['avatar'] ?: '👦', 'is_active' => $request->boolean('is_active')];
         if (!empty($d['pin'])) {

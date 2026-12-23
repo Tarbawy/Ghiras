@@ -110,6 +110,42 @@ function avatar_options(): array
     return ['👦', '👧', '🧒', '👶', '🧑', '👨', '👩', '🧔', '🧕', '👳', '🦁', '🐯', '🐼', '🐨', '🦊', '🐰', '🐱', '🐻', '🦉', '🐢', '🌟', '🌙', '🚀', '⚽'];
 }
 
+/** Benar jika rentetan ialah tepat satu emoji (bukan huruf, nombor atau tanda baca). */
+function is_emoji(string $s): bool
+{
+    $s = trim($s);
+    if ($s === '' || mb_strlen($s) > 16) {
+        return false;
+    }
+    $re = '/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\x{200D}|\x{FE0F}|\x{20E3}|[#*0-9]|[\x{E0020}-\x{E007F}])+$/u';
+    if (!preg_match($re, $s) || !preg_match('/\p{Extended_Pictographic}|\p{Regional_Indicator}/u', $s)) {
+        return false;
+    }
+    return function_exists('grapheme_strlen') ? grapheme_strlen($s) === 1 : mb_strlen($s) <= 8;
+}
+
+/** Nilai emoji daripada borang: kotak "Emoji lain" ({name}_lain) mengatasi pilihan grid. */
+function picked_emoji(\Illuminate\Http\Request $request, string $name = 'avatar'): ?string
+{
+    $custom = trim((string) $request->input($name . '_lain'));
+    $v = $custom !== '' ? $custom : trim((string) $request->input($name));
+    return $v === '' ? null : $v;
+}
+
+/** Ikon amalan mengikut kategori, untuk dipilih dengan sekali tekan. */
+function icon_categories(): array
+{
+    return [
+        'Solat & ibadah' => ['🕌', '🤲', '🧎', '🕋', '📿', '🌙', '🌅', '🌄', '🌃', '💧', '🧴', '🕰️'],
+        'Al-Quran & ilmu' => ['📖', '📗', '📚', '🧠', '✍️', '📝', '🎧', '🔁', '🎓', '🔤', '🧮', '🔬'],
+        'Puasa & sedekah' => ['🍽️', '🌙', '🥛', '🍞', '💝', '🪙', '🎁', '🤝', '📦'],
+        'Akhlak & adab' => ['😊', '🙏', '💬', '🤫', '❤️', '🫶', '👂', '🙇', '🕊️', '⭐', '🌟', '🏅'],
+        'Keluarga & kerja rumah' => ['🏠', '🧹', '🧺', '🛏️', '🍳', '🍽️', '🧽', '🗑️', '🪴', '👕', '🧸', '👨‍👩‍👧'],
+        'Kesihatan & diri' => ['🪥', '🚿', '🛌', '🥗', '🍎', '💪', '🏃', '🚴', '⚽', '🏊', '⏰', '📵'],
+        'Kemahiran & kreativiti' => ['🎨', '🧩', '🔧', '💻', '🎤', '📷', '🌱', '🐾', '🗣️', '🧪'],
+    ];
+}
+
 /**
  * URL aset relatif kepada akar laman (tanpa skema/hos), supaya CSS/JS/ikon sentiasa dimuatkan
  * daripada hos:port yang sama dengan halaman, walaupun di belakang proksi atau port bukan lalai.

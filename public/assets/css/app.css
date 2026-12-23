@@ -207,7 +207,7 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 @keyframes g-fly { to { transform: translate(var(--x), var(--y)) rotate(320deg); opacity: 0; } }
 .g-install-banner { display: none; }
 .g-install-banner.show { display: flex; }
-.emoji-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: .3rem; }
+.emoji-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: .3rem; }
 .emoji-picker label { font-size: 1.5rem; text-align: center; padding: .25rem; border-radius: .6rem; cursor: pointer; border: 2px solid transparent; }
 .emoji-picker input { display: none; }
 .emoji-picker input:checked + span { display: block; outline: 2px solid var(--g-emerald); border-radius: .6rem; background: var(--g-mint); }
@@ -238,3 +238,9 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 @keyframes g-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .g-bounce { animation: none; } }
 .g-kids-card { border: 2px dashed #fdba74; }
+
+/* Pilihan ikon amalan mengikut kategori */
+.g-icon-choice { width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; border-radius: .8rem; border: 2px solid transparent; background: var(--bs-tertiary-bg); }
+.g-icon-choice:hover { border-color: var(--g-border); }
+.g-icon-choice.active { border-color: var(--g-emerald); background: var(--g-mint); }
+.g-emoji-input { max-width: 64px; }

@@ -99,7 +99,7 @@ class AdminController extends Controller
         $d = $request->validate([
             'id' => 'nullable|integer',
             'name' => 'required|string|min:2|max:120',
-            'icon' => 'nullable|string|max:16',
+            'icon' => ['nullable', new \App\Rules\Emoji],
             'domain_id' => ['required', 'integer', Rule::exists('domains', 'id')->whereNull('family_id')],
             'kind' => ['required', Rule::in(['scheduled', 'repeatable'])],
             'points' => 'required|integer|min:1|max:500',

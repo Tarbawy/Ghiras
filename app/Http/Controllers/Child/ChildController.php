@@ -102,7 +102,8 @@ class ChildController extends Controller
     public function updateMe(Request $request)
     {
         $c = $this->profile();
-        $d = $request->validate(['avatar' => ['required', Rule::in(avatar_options())]]);
+        $request->merge(['avatar' => picked_emoji($request)]);
+        $d = $request->validate(['avatar' => ['required', new \App\Rules\Emoji]], [], ['avatar' => 'avatar']);
         Sql::update('users', ['avatar' => $d['avatar']], 'id = :id', ['id' => $c['id']]);
         return back()->with('success', 'Avatar ditukar!');
     }

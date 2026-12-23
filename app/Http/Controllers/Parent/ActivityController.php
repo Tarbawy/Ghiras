@@ -42,7 +42,7 @@ class ActivityController extends Controller
         $fid = Ctx::familyId();
         $d = $request->validate([
             'name' => 'required|string|min:2|max:120',
-            'icon' => 'nullable|string|max:16',
+            'icon' => ['nullable', new \App\Rules\Emoji],
             'description' => 'nullable|string|max:255',
             'domain_id' => ['required', 'integer', Rule::exists('domains', 'id')->where('family_id', $fid)],
             'kind' => ['required', Rule::in(['scheduled', 'repeatable'])],

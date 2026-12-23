@@ -10,11 +10,7 @@
 <form method="post" action="{{ route('child.me') }}" class="g-card">
     @csrf
     <div class="g-card-title">🎨 Tukar avatar</div>
-    <div class="emoji-picker mb-3">
-        @foreach($avatars as $a)
-            <label><input type="radio" name="avatar" value="{{ $a }}" @checked($c['avatar'] === $a)><span>{{ $a }}</span></label>
-        @endforeach
-    </div>
+    <div class="mb-3">@include('partials.avatar-field', ['value' => $c['avatar'], 'id' => 'saya'])</div>
     <button class="btn btn-primary">Simpan</button>
 </form>
 

@@ -163,6 +163,26 @@
     p.classList.add('active');
   });
 
+  // ===== Pilihan emoji: avatar (grid + "Emoji lain") dan ikon amalan mengikut kategori =====
+  document.querySelectorAll('[data-emoji-field]').forEach((f) => {
+    const other = f.querySelector('.g-emoji-input');
+    const radios = f.querySelectorAll('input[type=radio]');
+    other?.addEventListener('input', () => { if (other.value.trim()) radios.forEach((r) => (r.checked = false)); });
+    radios.forEach((r) => r.addEventListener('change', () => { if (other) other.value = ''; }));
+  });
+  document.querySelectorAll('[data-icon-picker]').forEach((p) => {
+    const input = document.querySelector(p.dataset.iconPicker);
+    const mark = () => p.querySelectorAll('.g-icon-choice').forEach((b) => b.classList.toggle('active', input && b.dataset.icon === input.value.trim()));
+    p.addEventListener('click', (e) => {
+      const b = e.target.closest('.g-icon-choice');
+      if (!b || !input) return;
+      input.value = b.dataset.icon;
+      mark();
+    });
+    input?.addEventListener('input', mark);
+    mark();
+  });
+
   // ===== Salin teks (cth. pautan app anak) =====
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy]');

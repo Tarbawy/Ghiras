@@ -8,13 +8,14 @@
     <div class="row g-2">
         <div class="col-3 col-sm-2 mb-3">
             <label class="form-label fw-semibold">Ikon</label>
-            <input class="form-control text-center fs-4 p-1" name="icon" value="{{ old('icon', $a['icon'] ?? '🌟') }}" maxlength="16">
+            <input class="form-control text-center fs-4 p-1" id="act-icon" name="icon" value="{{ old('icon', $a['icon'] ?? '🌟') }}" maxlength="16" autocomplete="off">
         </div>
         <div class="col-9 col-sm-10 mb-3">
             <label class="form-label fw-semibold">Nama amalan</label>
             <input class="form-control" name="name" value="{{ old('name', $a['name'] ?? '') }}" required placeholder="cth. Solat Dhuha">
         </div>
     </div>
+    @include('partials.icon-picker', ['target' => '#act-icon'])
     <div class="mb-3">
         <label class="form-label fw-semibold">Domain</label>
         <select class="form-select" name="domain_id" required>
