@@ -37,12 +37,12 @@
 </div>
 
 @if($day['items']['repeatable'])
-<div class="g-card">
+<div class="g-card" id="kebaikan-tambahan">
     <div class="g-card-title">➕ Kebaikan tambahan</div>
     <p class="small text-muted mb-1">Lakukan kebaikan ini bila-bila masa. Setiap kali dilakukan, rekodkan di sini. Tersilap? Tekan <strong>Batalkan</strong> pada rekod itu.</p>
     <ul class="g-list">
     @foreach($day['items']['repeatable'] as $it)
-        <li class="g-item">
+        <li class="g-item" id="amalan-{{ $it['activity_id'] }}">
             <div class="emoji">{{ $it['icon'] ?: '📌' }}</div>
             <div class="body">
                 <div class="name">{{ $it['name'] }}</div>
@@ -64,7 +64,7 @@
                                 <a href="{{ $url }}" class="g-note-link" aria-label="Lihat {{ $what }}">Lihat</a>
                             @endif
                             @if($canUndo)
-                            <form method="post" action="{{ route('child.record') }}" @if($has) data-confirm="Batalkan rekod ini? Tulisan dan gambar akan hilang." @endif>
+                            <form method="post" action="{{ route('child.record') }}" data-refresh="#kebaikan-tambahan" @if($has) data-confirm="Batalkan rekod ini? Tulisan dan gambar akan hilang." @endif>
                                 @csrf
                                 <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}"><input type="hidden" name="date" value="{{ $date }}"><input type="hidden" name="mode" value="undo"><input type="hidden" name="log_id" value="{{ $l['id'] }}">
                                 <button class="btn btn-sm btn-outline-danger" aria-label="Batalkan {{ $what }}">Batalkan</button>
@@ -81,11 +81,11 @@
             @if($it['verification'] !== 'parent' && \App\Services\ActivityForms::needsEntry($it))
             <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]) }}" class="g-check g-check-open text-decoration-none" aria-label="Isi {{ $it['name'] }}"><i class="bi bi-pencil-fill"></i></a>
             @elseif($it['verification'] !== 'parent')
-            <form method="post" action="{{ route('child.record') }}" class="d-flex align-items-center gap-1">
+            <form method="post" action="{{ route('child.record') }}" data-refresh="#kebaikan-tambahan" class="d-flex align-items-center gap-1">
                 @csrf
                 <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}"><input type="hidden" name="date" value="{{ $date }}"><input type="hidden" name="mode" value="done">
                 @if($it['per_unit'])<input type="number" name="qty" min="1" max="99" value="1" class="form-control form-control-sm text-center" style="width:56px">@endif
-                <button class="btn btn-primary rounded-4" style="height:44px" aria-label="Rekod {{ $it['name'] }}"><i class="bi bi-plus-lg"></i></button>
+                <button class="btn btn-primary rounded-4" data-add style="height:44px" aria-label="Rekod {{ $it['name'] }}"><i class="bi bi-plus-lg"></i></button>
             </form>
             @endif
         </li>
