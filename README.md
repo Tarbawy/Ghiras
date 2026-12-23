@@ -19,6 +19,7 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Lejar XP ⭐ (perkembangan) dan GP 🪙 (boleh ditebus) yang berasingan | ✅ |
 | Bonus automatik: semua sasaran selesai, istiqamah 7 & 30 hari | ✅ |
 | Markah spontan untuk beberapa anak serentak; potongan pilihan (GP sahaja, tidak negatif, boleh dipulihkan) | ✅ |
+| Ganjaran (thawab): sasaran GP perseorangan atau kumpulan, seminggu/sebulan/bilangan hari/hingga tarikh, boleh berulang; GP dan XP tidak ditolak | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
 | Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |

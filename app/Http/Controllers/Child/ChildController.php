@@ -9,6 +9,7 @@ use App\Services\Feelings;
 use App\Services\Journal;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
+use App\Services\Rewards;
 use App\Services\Settings;
 use App\Services\Tracker;
 use App\Support\Audit;
@@ -44,7 +45,16 @@ class ChildController extends Controller
         $c = $this->profile();
         $card = Progress::card($c, Ctx::familyId());
         $week = Progress::range((int) $c['id'], date('Y-m-d', strtotime('-6 days')), today_str());
-        return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week]);
+        return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week, 'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id'])]);
+    }
+
+    public function rewards()
+    {
+        $c = $this->profile();
+        return view('child.rewards', [
+            'c' => $c, 'board' => Rewards::board(Ctx::familyId(), (int) $c['id']),
+            'given' => Rewards::given(Ctx::familyId(), (int) $c['id']),
+        ]);
     }
 
     public function activities(Request $request)

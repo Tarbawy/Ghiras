@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Progress;
+use App\Services\Rewards;
 use App\Services\Tracker;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -29,6 +30,7 @@ class DashboardController extends Controller
             'pendingCount' => Tracker::pendingCount($fid),
             'pending' => $pending,
             'waitingTalk' => Feelings::waitingForTalk($fid),
+            'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
             'family' => Ctx::family(),
         ]);
     }

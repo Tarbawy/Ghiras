@@ -25,6 +25,16 @@
     </div>
 </a>
 
+@php $goals = array_merge($rewards['waiting'], $rewards['running']); @endphp
+@if($goals)
+<div class="g-card">
+    <div class="g-card-title justify-content-between"><span>🎁 Sasaran ganjaran</span><a href="{{ route('child.rewards') }}" class="small">Lihat semua</a></div>
+    @foreach(array_slice($goals, 0, 2) as $u)
+        @include('partials.reward-progress', ['u' => $u, 'forChild' => (int) $c['id'], 'first' => $loop->first])
+    @endforeach
+</div>
+@endif
+
 @php $feel = $card['feeling']; $moods = \App\Services\Feelings::MOODS; @endphp
 <div class="g-card">
     <div class="g-card-title justify-content-between"><span>💗 Perasaan saya hari ini</span>@if($feel)<a href="{{ route('child.feelings') }}" class="small">Lihat atau ubah</a>@endif</div>

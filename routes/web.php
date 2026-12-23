@@ -10,6 +10,7 @@ use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
 use App\Http\Controllers\Parent\PointsController;
+use App\Http\Controllers\Parent\RewardController;
 use App\Http\Controllers\Parent\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +85,16 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::post('/markah', [PointsController::class, 'store']);
     Route::post('/markah/{tx}/pulih', [PointsController::class, 'restore'])->whereNumber('tx')->name('points.restore');
 
+    Route::get('/ganjaran', [RewardController::class, 'index'])->name('rewards');
+    Route::get('/ganjaran/baru', [RewardController::class, 'create'])->name('rewards.create');
+    Route::post('/ganjaran/baru', [RewardController::class, 'store']);
+    Route::get('/ganjaran/{goal}/edit', [RewardController::class, 'edit'])->whereNumber('goal')->name('rewards.edit');
+    Route::post('/ganjaran/{goal}/edit', [RewardController::class, 'update'])->whereNumber('goal');
+    Route::post('/ganjaran/{goal}/henti', [RewardController::class, 'stop'])->whereNumber('goal')->name('rewards.stop');
+    Route::post('/ganjaran/{goal}/padam', [RewardController::class, 'destroy'])->whereNumber('goal')->name('rewards.delete');
+    Route::post('/ganjaran/{goal}/serah', [RewardController::class, 'give'])->whereNumber('goal')->name('rewards.give');
+    Route::post('/ganjaran/serahan/{award}/batal', [RewardController::class, 'ungive'])->whereNumber('award')->name('rewards.ungive');
+
     Route::get('/tetapan', [SettingsController::class, 'index'])->name('settings');
     Route::post('/tetapan/keluarga', [SettingsController::class, 'family'])->name('settings.family');
     Route::post('/tetapan/kod', [SettingsController::class, 'code'])->middleware('throttle:10,1')->name('settings.code');
@@ -102,6 +113,7 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
     Route::get('/', [ChildController::class, 'home'])->name('home');
     Route::get('/amalan', [ChildController::class, 'activities'])->name('activities');
     Route::post('/rekod', [ChildController::class, 'record'])->name('record');
+    Route::get('/ganjaran', [ChildController::class, 'rewards'])->name('rewards');
     Route::get('/kebun', [ChildController::class, 'garden'])->name('garden');
     Route::get('/saya', [ChildController::class, 'me'])->name('me');
     Route::post('/saya', [ChildController::class, 'updateMe']);
