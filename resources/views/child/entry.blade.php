@@ -16,7 +16,7 @@
         $want = $type === 'vocab' ? min($form['max_rows'], max(3, $auto ? (int) $it['target_qty'] : 3)) : 1;
         $rows = array_pad($rows, $log || old('r') ? max(1, count($rows)) : $want, []);
     }
-    $back = route('child.activities', $date === today_str() ? [] : ['tarikh' => $date]);
+    $back = route('child.activities', $date === today_str() ? [] : ['tarikh' => $date]) . '#amalan-' . $it['activity_id'];
     $canUndo = $log && !$locked && (int) $log['logged_by'] === auth()->id();
 @endphp
 <a href="{{ $back }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Amalan</a>

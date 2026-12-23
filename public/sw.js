@@ -1,6 +1,6 @@
 /* Ghiras service worker — Fasa 1: cache aset statik + halaman luar talian.
    Penyegerakan rekod luar talian (IndexedDB) akan ditambah dalam Fasa 4. */
-const VERSION = 'ghiras-v0.3.0';
+const VERSION = 'ghiras-v0.3.1';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;

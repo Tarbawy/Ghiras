@@ -9,7 +9,7 @@
     $useEntry = \App\Services\ActivityForms::needsEntry($it) || ($it['log'] && ($it['log']['details'] || $it['log']['note'] || $it['log']['photo_path']));
     $mode = $st && $st !== 'rejected' ? 'undo' : 'done';
 @endphp
-<li class="g-item {{ $st === 'done' ? 'is-done' : '' }} {{ in_array($st, ['excused', 'na'], true) ? 'is-muted' : '' }}">
+<li id="amalan-{{ $it['activity_id'] }}" class="g-item {{ $st === 'done' ? 'is-done' : '' }} {{ in_array($st, ['excused', 'na'], true) ? 'is-muted' : '' }}">
     <div class="emoji">{{ $it['icon'] ?: '📌' }}</div>
     <div class="body">
         <div class="name">{{ $it['name'] }}</div>
