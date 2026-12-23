@@ -19,6 +19,8 @@
 </a>
 @endforeach
 
+@include('partials.recovery-waiting')
+
 @if($pendingCount)
 <div class="g-card mb-3">
     <div class="g-card-title justify-content-between"><span>⏳ Menunggu pengesahan</span><a href="{{ route('parent.approvals') }}" class="small">Lihat semua ({{ $pendingCount }})</a></div>

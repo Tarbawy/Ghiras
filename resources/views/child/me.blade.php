@@ -17,6 +17,10 @@
     <span style="font-size:2rem">💗</span><span class="flex-grow-1"><span class="fw-bold d-block">Perasaan saya</span><span class="small text-muted">Catat dan lihat semula perasaan kamu</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
 
+<a href="{{ route('child.recovery') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🔧</span><span class="flex-grow-1"><span class="fw-bold d-block">Baiki dan pulih</span><span class="small text-muted">GP yang ditolak, sebabnya dan cara memulihkannya</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+
 <form method="post" action="{{ route('child.me') }}" class="g-card">
     @csrf
     <div class="g-card-title">🎨 Tukar avatar</div>
@@ -43,7 +47,7 @@
     <div class="g-card-title">🧾 Sejarah mata</div>
     @forelse($transactions as $t)
         <div class="d-flex justify-content-between border-bottom py-2 small">
-            <div><div class="fw-semibold">{{ $t['reason'] }}</div><div class="text-muted">{{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }}</div></div>
+            <div><div class="fw-semibold">{{ $t['reason'] }}</div>@if($t['source'] === 'deduction')<a href="{{ route('child.recovery') }}">Lihat pemulihan</a>@endif<div class="text-muted">{{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }}</div></div>
             <div class="text-end fw-bold text-nowrap">
                 @if($t['xp'])<div class="{{ $t['xp'] > 0 ? 'text-purple' : 'text-danger' }}">{{ $t['xp'] > 0 ? '+' : '' }}{{ $t['xp'] }} XP</div>@endif
                 @if($t['gp'])<div class="{{ $t['gp'] > 0 ? 'text-gold' : 'text-danger' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }} GP</div>@endif

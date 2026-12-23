@@ -2,6 +2,7 @@
 @section('content')
 <h1 class="h4 mb-1">Pengesahan amalan</h1>
 <p class="small text-muted">Sahkan amalan yang dilaporkan anak. Jika dikembalikan, beri komen yang membina supaya anak boleh memperbaikinya.</p>
+@include('partials.recovery-waiting')
 @if($items)
 <form method="post" action="{{ route('parent.approvals.decide') }}">
     @csrf
