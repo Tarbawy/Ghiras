@@ -94,6 +94,13 @@ final class Tracker
         return $row;
     }
 
+    /** Rekod yang telah disemak atau dibuat oleh ibu bapa tidak boleh diubah atau dibatalkan anak. $log daripada Progress::dayItems. */
+    public static function lockedForChild(array $log, int $childId): bool
+    {
+        return $log['status'] !== 'rejected'
+            && ($log['approved'] || (int) $log['logged_by'] !== $childId || in_array($log['status'], ['excused', 'na', 'not_done'], true));
+    }
+
     /**
      * Anak merekod amalan.
      * @param string $mode 'done' | 'partial' | 'undo'
@@ -119,7 +126,7 @@ final class Tracker
             if ($act['kind'] === 'scheduled') {
                 $existing = DB::one('SELECT * FROM activity_logs WHERE child_id = ? AND activity_id = ? AND log_date = ? ORDER BY id DESC LIMIT 1', [$childId, $activityId, $date]);
             } else {
-                $existing = $logId ? DB::one('SELECT * FROM activity_logs WHERE id = ? AND child_id = ? AND activity_id = ?', [$logId, $childId, $activityId]) : null;
+                $existing = $logId ? DB::one('SELECT * FROM activity_logs WHERE id = ? AND child_id = ? AND activity_id = ? AND log_date = ?', [$logId, $childId, $activityId, $date]) : null;
             }
 
             if ($mode === 'undo') {

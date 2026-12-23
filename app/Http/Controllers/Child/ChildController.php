@@ -120,8 +120,7 @@ class ChildController extends Controller
         $date = valid_date($request->query('tarikh')) ? $request->query('tarikh') : today_str();
         [$it, $log] = $this->entryItem($c, $activity, $date, $request->integer('log') ?: null);
         $approval = $log ? Sql::one('SELECT decision, comment FROM activity_approvals WHERE log_id = ? ORDER BY id DESC LIMIT 1', [$log['id']]) : null;
-        $locked = $log && $log['status'] !== 'rejected' && (($approval['decision'] ?? null) === 'approved'
-            || (int) $log['logged_by'] !== (int) $c['id'] || in_array($log['status'], ['excused', 'na', 'not_done'], true));
+        $locked = $log && Tracker::lockedForChild($log, (int) $c['id']);
         return view('child.entry', ['c' => $c, 'it' => $it, 'log' => $log, 'date' => $date, 'locked' => $locked, 'approval' => $approval,
             'form' => ActivityForms::type($it['form_type']), 'details' => ActivityForms::decode($log['details'] ?? null)]);
     }
