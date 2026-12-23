@@ -222,6 +222,53 @@ class ChildModulesTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['id' => $log->id, 'photo_path' => null, 'note' => 'lagi']);
     }
 
+    public function test_child_undoes_mistaken_extra_activity(): void
+    {
+        $a = $this->act('Membantu ibu bapa');
+        DB::table('activities')->where('id', $a)->update(['verification' => 'self', 'points' => 5, 'per_unit' => 0]);
+        $this->asChild();
+        $rec = fn (string $mode, ?int $log = null, ?string $date = null) => $this->post('/anak/rekod',
+            ['activity_id' => $a, 'date' => $date ?? today_str(), 'mode' => $mode, 'log_id' => $log]);
+        $xp = fn () => Progress::totals($this->cid)['xp'];
+
+        // Dua kali tertekan: batalkan satu sahaja, rekod yang satu lagi kekal
+        $rec('done');
+        $first = $this->log($a)->id;
+        $rec('done');
+        $second = $this->log($a)->id;
+        $this->assertSame(10, $xp());
+        $this->get('/anak/amalan')->assertOk()->assertSee('Batalkan Membantu ibu bapa');
+        $rec('undo', $second)->assertSessionHas('success');
+        $this->assertDatabaseMissing('activity_logs', ['id' => $second]);
+        $this->assertDatabaseHas('activity_logs', ['id' => $first]);
+        $this->assertSame(5, $xp());
+        $this->assertSame(0, (int) DB::table('point_transactions')->where('ref_key', "log:$second")->sum('gp'));
+        $this->assertSame(2, DB::table('point_transactions')->where('ref_key', "log:$second")->count());
+
+        // Adik-beradik tidak boleh membatalkan rekod orang lain
+        $this->asChild($this->child($this->fid, 'Aisyah'));
+        $rec('undo', $first);
+        $this->assertDatabaseHas('activity_logs', ['id' => $first]);
+
+        // Rekod lama tidak boleh dibatalkan dengan menghantar tarikh hari ini
+        $this->asChild();
+        DB::table('activity_logs')->where('id', $first)->update(['log_date' => date('Y-m-d', strtotime('-30 days'))]);
+        $rec('undo', $first);
+        $this->assertDatabaseHas('activity_logs', ['id' => $first]);
+
+        // Menunggu pengesahan boleh dibatalkan; selepas disahkan tidak lagi
+        DB::table('activities')->where('id', $a)->update(['verification' => 'approval']);
+        $rec('done');
+        $rec('undo', $this->log($a)->id)->assertSessionHas('success');
+        $this->assertSame(1, DB::table('activity_logs')->count());
+        $rec('done');
+        $log = $this->log($a)->id;
+        \App\Services\Tracker::decide($this->fid, $this->pid, $log, true);
+        $this->get('/anak/amalan')->assertOk()->assertDontSee('Batalkan Membantu ibu bapa');
+        $rec('undo', $log)->assertSessionHas('danger');
+        $this->assertDatabaseHas('activity_logs', ['id' => $log, 'status' => 'done']);
+    }
+
     public function test_parent_configures_form_type_and_photo_rule(): void
     {
         $this->asParent()->get('/ibubapa/amalan')->assertOk()->assertSee('?jenis=vocab', false);

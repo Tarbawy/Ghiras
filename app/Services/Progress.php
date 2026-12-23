@@ -34,7 +34,11 @@ final class Progress
         );
         $bit = day_bit($date);
         $logs = [];
-        foreach (DB::all('SELECT * FROM activity_logs WHERE child_id = ? AND log_date = ? ORDER BY id', [$childId, $date]) as $l) {
+        foreach (DB::all(
+            'SELECT l.*, EXISTS (SELECT 1 FROM activity_approvals p WHERE p.log_id = l.id AND p.decision = "approved") AS approved
+             FROM activity_logs l WHERE l.child_id = ? AND l.log_date = ? ORDER BY l.id',
+            [$childId, $date]
+        ) as $l) {
             $logs[$l['activity_id']][] = $l;
         }
         $scheduled = [];
