@@ -15,6 +15,7 @@
                 <div class="body">
                     <div class="name">{{ $it['activity'] }} @if($it['per_unit'])<span class="small text-muted">· {{ $it['quantity'] }} {{ $it['unit_label'] }}</span>@endif @if($it['requested_status'] === 'partial')<span class="badge text-bg-warning">sebahagian</span>@endif</div>
                     <div class="meta">{{ $it['avatar'] }} {{ $it['child'] }} · {{ tarikh($it['log_date']) }}@if($it['note']) · “{{ $it['note'] }}”@endif</div>
+                    @include('partials.log-details', ['l' => ['note' => null] + $it, 'photoRoute' => 'parent.photo', 'full' => true])
                 </div>
             </li>
         @endforeach

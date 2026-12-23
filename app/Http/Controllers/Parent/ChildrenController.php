@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\ChildAbout;
 use App\Services\FamilyService;
+use App\Services\Feelings;
+use App\Services\Journal;
 use App\Services\Progress;
+use App\Services\ProofPhotos;
 use App\Services\Tracker;
 use App\Support\Audit;
 use App\Support\Ctx;
@@ -126,6 +130,57 @@ class ChildrenController extends Controller
         ], 'user_id = :id', ['id' => $child]);
         Audit::log('child.update', 'user', $child);
         return redirect()->route('parent.children.show', $child)->with('success', 'Profil dikemas kini.');
+    }
+
+    /** Profil diri yang ditulis oleh anak (baca sahaja: suara anak sendiri). */
+    public function about(int $child)
+    {
+        return view('parent.children.about', ['child' => $this->child($child), 'about' => ChildAbout::get($child)]);
+    }
+
+    public function feelings(int $child)
+    {
+        $c = $this->child($child);
+        $recent = Feelings::recent($child);
+        return view('parent.children.feelings', ['child' => $c, 'recent' => $recent, 'hard' => Feelings::hardDays($recent)]);
+    }
+
+    public function replyFeeling(Request $request, int $child, int $feeling)
+    {
+        $this->child($child);
+        $d = $request->validate(['reply' => 'required|string|max:255']);
+        $n = Sql::update('child_feelings', ['parent_reply' => $d['reply'], 'replied_by' => auth()->id(), 'replied_at' => now()],
+            'id = :id AND child_id = :cid AND family_id = :fid', ['id' => $feeling, 'cid' => $child, 'fid' => Ctx::familyId()]);
+        abort_unless($n, 404);
+        return back()->with('success', 'Balasan dihantar. Anak akan melihatnya dalam app.');
+    }
+
+    public function journal(Request $request, int $child)
+    {
+        $c = $this->child($child);
+        $types = Journal::types();
+        $type = isset($types[$request->query('jenis')]) ? $request->query('jenis') : array_key_first($types);
+        $page = max(1, (int) $request->query('m', 1));
+        return view('parent.children.journal', ['child' => $c, 'types' => $types, 'type' => $type, 'page' => $page,
+            'counts' => Journal::counts($child)] + Journal::entries($child, $type, $page));
+    }
+
+    public function photo(int $log)
+    {
+        $path = Sql::value('SELECT photo_path FROM activity_logs WHERE id = ? AND family_id = ?', [$log, Ctx::familyId()]);
+        abort_unless($path, 404);
+        return ProofPhotos::response($path);
+    }
+
+    /** Padam gambar sahaja; rekod dan mata kekal. */
+    public function deletePhoto(int $log)
+    {
+        $path = Sql::value('SELECT photo_path FROM activity_logs WHERE id = ? AND family_id = ?', [$log, Ctx::familyId()]);
+        abort_unless($path, 404);
+        Sql::update('activity_logs', ['photo_path' => null], 'id = :id', ['id' => $log]);
+        ProofPhotos::delete($path);
+        Audit::log('log.photo_delete', 'activity_log', $log);
+        return back()->with('success', 'Gambar dipadam. Rekod amalan kekal.');
     }
 
     /** Ibu bapa menetapkan status amalan (JSON untuk AJAX, atau redirect). */

@@ -1,6 +1,6 @@
 /* Ghiras service worker — Fasa 1: cache aset statik + halaman luar talian.
    Penyegerakan rekod luar talian (IndexedDB) akan ditambah dalam Fasa 4. */
-const VERSION = 'ghiras-v0.1.1';
+const VERSION = 'ghiras-v0.2.0';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
@@ -57,7 +57,9 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then((res) => {
-        if (res.ok && res.type === 'basic') {
+        // Halaman peribadi (perasaan, profil, jurnal, gambar) dihantar dengan no-store: jangan simpan pada peranti kongsi
+        const priv = /no-store/.test(res.headers.get('Cache-Control') || '');
+        if (res.ok && res.type === 'basic' && !priv) {
           const copy = res.clone();
           caches.open(PAGES).then((c) => c.put(req, copy));
         }

@@ -4,6 +4,9 @@
     [$lbl, $ico] = status_meta($st);
     $locked = $it['verification'] === 'parent' || in_array($st, ['excused', 'na', 'not_done'], true) || ($it['log'] && (int) $it['log']['logged_by'] !== auth()->id() && $st !== 'rejected');
     $checkIcon = ['done' => '✅', 'partial' => '🟡', 'pending' => '⏳', 'rejected' => '↩️', 'excused' => '⚪', 'na' => '➖', 'not_done' => '❌'][$st] ?? '';
+    // Borang khas, nota atau gambar: buka halaman butiran supaya tulisan anak tidak terpadam dengan sekali tekan
+    $entryUrl = route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]);
+    $useEntry = \App\Services\ActivityForms::needsEntry($it) || ($it['log'] && ($it['log']['details'] || $it['log']['note'] || $it['log']['photo_path']));
     $mode = $st && $st !== 'rejected' ? 'undo' : 'done';
 @endphp
 <li class="g-item {{ $st === 'done' ? 'is-done' : '' }} {{ in_array($st, ['excused', 'na'], true) ? 'is-muted' : '' }}">
@@ -16,9 +19,13 @@
             @if($it['verification'] === 'parent' && !$st) · direkod oleh ayah/ibu @endif
             @if($it['verification'] === 'approval' && !$st) · perlu disahkan @endif
         </div>
+        @if($it['log'])@include('partials.log-details', ['l' => $it['log'], 'photoRoute' => 'child.photo'])@endif
+        @if(!$locked && !$useEntry)<a href="{{ $entryUrl }}" class="g-note-link"><i class="bi bi-pencil"></i> {{ $it['photo_mode'] === 'off' ? 'Tambah nota' : 'Tambah nota atau gambar' }}</a>@endif
     </div>
     @if($locked)
         <span class="g-check {{ $st === 'done' ? 'done' : '' }}" aria-label="{{ $lbl }}">{{ $checkIcon ?: '🔒' }}</span>
+    @elseif($useEntry)
+        <a href="{{ $entryUrl }}" class="g-check text-decoration-none {{ ['done' => 'done', 'partial' => 'partial', 'pending' => 'pending', 'rejected' => 'rejected'][$st] ?? 'g-check-open' }}" aria-label="{{ $st ? 'Lihat atau ubah' : 'Isi' }} {{ $it['name'] }}">{!! $checkIcon ?: '<i class="bi bi-pencil-fill"></i>' !!}</a>
     @else
         <form method="post" action="{{ route('child.record') }}" data-ajax data-default-mode="done" class="d-flex align-items-center gap-1">
             @csrf

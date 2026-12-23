@@ -8,3 +8,6 @@
 - XP tidak pernah dikurangkan oleh potongan; GP tidak boleh negatif.
 - Ujian: `php artisan test` (pangkalan data `ghiras_test` pada MariaDB). Tambah ujian dalam `tests/Feature`.
 - Jangan sekali-kali komit `.env` atau rahsia — repositori ini awam.
+- Borang khas amalan ditakrif dalam `App\Services\ActivityForms::TYPES`; butiran disimpan sebagai JSON dalam `activity_logs.details`.
+- Halaman peribadi anak (perasaan, profil, jurnal, gambar) mesti guna middleware `nostore`; gambar hanya melalui `ProofPhotos` (cakera `local`), jangan dalam `public/`.
+- Naikkan `VERSION` dalam `public/sw.js` setiap kali CSS/JS berubah.

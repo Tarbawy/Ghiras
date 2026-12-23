@@ -3,12 +3,20 @@
 namespace App\Http\Controllers\Child;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityForms;
+use App\Services\ChildAbout;
+use App\Services\Feelings;
+use App\Services\Journal;
 use App\Services\Progress;
+use App\Services\ProofPhotos;
 use App\Services\Settings;
 use App\Services\Tracker;
+use App\Support\Audit;
 use App\Support\Ctx;
 use App\Support\Sql;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
@@ -72,12 +80,150 @@ class ChildController extends Controller
             return response()->json(['ok' => true, 'status' => $r['status'], 'statusLabel' => $r['status'] ? status_meta($r['status'])[0] : '', 'pct' => $day['pct'], 'done' => $day['done'],
                 'applicable' => $day['applicable'], 'totals' => Progress::totals((int) $c['id'])]);
         }
-        $msg = match ($r['status']) {
+        // Rekod yang dipadam dari halaman butiran tiada lagi untuk dipaparkan
+        $to = $request->input('from') === 'entry' ? redirect()->route('child.activities', $d['date'] === today_str() ? [] : ['tarikh' => $d['date']]) : back();
+        return $to->with('success', $this->recordMessage($r['status']));
+    }
+
+    private function recordMessage(?string $status): string
+    {
+        return match ($status) {
             'pending' => 'Direkodkan! Menunggu pengesahan ayah/ibu. ⏳',
             null => 'Rekod dibatalkan.',
             default => 'MasyaAllah, teruskan! 🌱',
         };
-        return back()->with('success', $msg);
+    }
+
+    /** Amalan yang boleh direkod sendiri oleh anak pada tarikh ini, bersama rekod sedia ada (jika ada). */
+    private function entryItem(array $c, int $activity, string $date, ?int $logId): array
+    {
+        abort_unless(in_array($date, $this->allowedDates(), true), 404);
+        $items = Progress::dayItems((int) $c['id'], $date);
+        foreach (array_merge($items['scheduled'], $items['repeatable']) as $it) {
+            if ((int) $it['activity_id'] !== $activity || $it['verification'] === 'parent') {
+                continue;
+            }
+            $log = $it['log'] ?? null;
+            if ($it['kind'] === 'repeatable') {
+                $log = $logId ? (array_values(array_filter($it['logs'], fn ($l) => (int) $l['id'] === $logId))[0] ?? null) : null;
+                abort_if($logId && !$log, 404);
+            }
+            return [$it, $log];
+        }
+        abort(404);
+    }
+
+    /** Borang butiran amalan: borang khas mengikut jenis, nota dan gambar. */
+    public function entry(Request $request, int $activity)
+    {
+        $c = $this->profile();
+        $date = valid_date($request->query('tarikh')) ? $request->query('tarikh') : today_str();
+        [$it, $log] = $this->entryItem($c, $activity, $date, $request->integer('log') ?: null);
+        $approval = $log ? Sql::one('SELECT decision, comment FROM activity_approvals WHERE log_id = ? ORDER BY id DESC LIMIT 1', [$log['id']]) : null;
+        $locked = $log && $log['status'] !== 'rejected' && (($approval['decision'] ?? null) === 'approved'
+            || (int) $log['logged_by'] !== (int) $c['id'] || in_array($log['status'], ['excused', 'na', 'not_done'], true));
+        return view('child.entry', ['c' => $c, 'it' => $it, 'log' => $log, 'date' => $date, 'locked' => $locked, 'approval' => $approval,
+            'form' => ActivityForms::type($it['form_type']), 'details' => ActivityForms::decode($log['details'] ?? null)]);
+    }
+
+    public function saveEntry(Request $request, int $activity)
+    {
+        $c = $this->profile();
+        $d = $request->validate([
+            'date' => 'required|date_format:Y-m-d', 'log_id' => 'nullable|integer', 'qty' => 'nullable|integer|min:1|max:999',
+            'note' => 'nullable|string|max:255', 'photo' => 'nullable|file|max:8192', 'f' => 'nullable|array', 'r' => 'nullable|array',
+        ]);
+        [$it] = $this->entryItem($c, $activity, $d['date'], isset($d['log_id']) ? (int) $d['log_id'] : null);
+        $extra = ActivityForms::hasForm($it) ? ['details' => ActivityForms::validate($it, $d['f'] ?? [], $d['r'] ?? [])] : [];
+        try {
+            if ($request->hasFile('photo') && $it['photo_mode'] !== 'off') {
+                $extra['photo'] = ProofPhotos::store($request->file('photo'), Ctx::familyId());
+            }
+            $r = Tracker::childRecord(Ctx::familyId(), (int) $c['id'], $activity, $d['date'], 'done', (int) ($d['qty'] ?? 1),
+                $d['note'] ?? null, isset($d['log_id']) ? (int) $d['log_id'] : null, $extra);
+        } catch (\Throwable $e) {
+            ProofPhotos::delete($extra['photo'] ?? null);
+            if (!$e instanceof RuntimeException || $e instanceof \PDOException) {
+                throw $e;
+            }
+            return back()->withInput()->with('danger', $e->getMessage());
+        }
+        return redirect()->route('child.activities', $d['date'] === today_str() ? [] : ['tarikh' => $d['date']])->with('success', $this->recordMessage($r['status']));
+    }
+
+    /** Anak hanya boleh melihat gambarnya sendiri. */
+    public function photo(int $log)
+    {
+        $c = $this->profile();
+        $path = Sql::value('SELECT photo_path FROM activity_logs WHERE id = ? AND child_id = ? AND family_id = ?', [$log, $c['id'], Ctx::familyId()]);
+        abort_unless($path, 404);
+        return ProofPhotos::response($path);
+    }
+
+    public function feelings(Request $request)
+    {
+        $c = $this->profile();
+        return view('child.feelings', ['c' => $c, 'today' => Feelings::on((int) $c['id'], today_str()),
+            'recent' => Feelings::recent((int) $c['id'], 14), 'pick' => (string) $request->query('pilih')]);
+    }
+
+    public function saveFeeling(Request $request)
+    {
+        $c = $this->profile();
+        $d = $request->validate(['mood' => ['required', Rule::in(array_keys(Feelings::MOODS))], 'note' => 'nullable|string|max:500'],
+            ['mood.required' => 'Pilih satu wajah yang sesuai dengan perasaan kamu.']);
+        Feelings::save(Ctx::familyId(), (int) $c['id'], $d['mood'], $d['note'] ?? null, $request->boolean('wants_talk'));
+        return redirect()->route('child.feelings')->with('success', 'Terima kasih kerana berkongsi perasaan kamu.');
+    }
+
+    public function about()
+    {
+        $c = $this->profile();
+        return view('child.about', ['c' => $c, 'about' => ChildAbout::get((int) $c['id'])]);
+    }
+
+    public function saveAbout(Request $request)
+    {
+        $c = $this->profile();
+        $d = $request->validate(['about' => 'nullable|array', 'about.*' => 'nullable|string|max:' . ChildAbout::MAX], [], ['about.*' => 'Jawapan']);
+        ChildAbout::save((int) $c['id'], $d['about'] ?? []);
+        return redirect()->route('child.about')->with('success', 'Profil kamu disimpan. Seronok mengenali kamu!');
+    }
+
+    public function journal(Request $request)
+    {
+        $c = $this->profile();
+        $types = Journal::types();
+        $type = isset($types[$request->query('jenis')]) ? $request->query('jenis') : array_key_first($types);
+        $page = max(1, (int) $request->query('m', 1));
+        return view('child.journal', ['c' => $c, 'types' => $types, 'type' => $type, 'page' => $page,
+            'counts' => Journal::counts((int) $c['id'])] + Journal::entries((int) $c['id'], $type, $page));
+    }
+
+    /** Anak menukar PIN sendiri; PIN semasa diperlukan supaya adik-beradik tidak boleh menukarnya. */
+    public function changePin(Request $request)
+    {
+        $c = $this->profile();
+        $back = fn (string $msg) => redirect()->to(route('child.me') . '#pin')->with('danger', $msg);
+        $key = 'pinchange|' . $c['id'];
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return $back('Terlalu banyak cubaan. Cuba lagi selepas 15 minit, atau minta bantuan ayah atau ibu.');
+        }
+        $d = $request->validate(['current_pin' => 'required|string', 'pin' => 'required|digits_between:4,6|confirmed']);
+        if (!Hash::check($d['current_pin'], (string) $c['pin_hash'])) {
+            RateLimiter::hit($key, 900);
+            return $back('PIN sekarang tidak tepat.');
+        }
+        if ($d['pin'] === $d['current_pin']) {
+            return $back('PIN baharu mesti berbeza daripada PIN sekarang.');
+        }
+        if (preg_match('/^(\d)\1+$/', $d['pin']) || str_contains('0123456789', $d['pin']) || str_contains('9876543210', $d['pin'])) {
+            return $back('PIN itu mudah diteka. Elakkan nombor berulang atau berturutan seperti 1111 atau 1234.');
+        }
+        RateLimiter::clear($key);
+        Sql::update('users', ['pin_hash' => Hash::make($d['pin'])], 'id = :id', ['id' => $c['id']]);
+        Audit::log('child.pin_change', 'user', (int) $c['id']);
+        return redirect()->route('child.me')->with('success', 'PIN ditukar. Ingat PIN baharu kamu, dan jangan beritahu orang lain selain ayah dan ibu.');
     }
 
     public function garden()

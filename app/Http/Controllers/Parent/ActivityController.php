@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityForms;
 use App\Services\FamilyService;
 use App\Support\Audit;
 use App\Support\Ctx;
@@ -27,11 +28,22 @@ class ActivityController extends Controller
         return view('parent.activities.index', ['domains' => FamilyService::domains($fid), 'byDomain' => $byDomain]);
     }
 
-    public function create()
+    /** Pratetap borang amalan baharu, dibuka melalui ?jenis= */
+    private const PRESETS = [
+        'vocab' => ['name' => 'Menghafal perkataan baharu', 'icon' => '🔤', 'domain' => 'ilmu', 'points' => 2, 'unit_label' => 'perkataan', 'per_unit' => 1],
+        'reading' => ['name' => 'Membaca buku atau bahan bacaan', 'icon' => '📚', 'domain' => 'ilmu', 'points' => 10],
+        'study' => ['name' => 'Mengulang kaji pelajaran', 'icon' => '✏️', 'domain' => 'ilmu', 'points' => 10],
+        'quran' => ['name' => 'Membaca atau menghafal al-Quran', 'icon' => '📖', 'domain' => 'quran', 'points' => 5],
+    ];
+
+    public function create(Request $request)
     {
+        $type = (string) $request->query('jenis');
+        $preset = self::PRESETS[$type] ?? null;
         $fid = Ctx::familyId();
         return view('parent.activities.form', [
             'activity' => null,
+            'preset' => $preset ? $preset + ['form_type' => $type, 'domain_id' => array_column(FamilyService::domains($fid), 'id', 'code')[$preset['domain']] ?? null] : [],
             'domains' => FamilyService::domains($fid),
             'children' => array_filter(FamilyService::children($fid), fn ($c) => $c['is_active']),
         ]);
@@ -49,8 +61,15 @@ class ActivityController extends Controller
             'points' => 'required|integer|min:1|max:500',
             'unit_label' => 'nullable|string|max:30',
             'verification' => ['required', Rule::in(['self', 'approval', 'parent'])],
+            'form_type' => ['nullable', Rule::in(array_keys(ActivityForms::TYPES))],
+            'photo_mode' => ['nullable', Rule::in(array_keys(ActivityForms::PHOTO_MODES))],
         ], [], ['name' => 'nama amalan', 'domain_id' => 'domain', 'points' => 'mata']);
         $d['per_unit'] = $request->boolean('per_unit') && !empty($d['unit_label']) ? 1 : 0;
+        // Medan borang khas hanya diubah jika dihantar
+        $d = array_filter($d, fn ($v, $k) => !in_array($k, ['form_type', 'photo_mode'], true) || $v !== null, ARRAY_FILTER_USE_BOTH);
+        if (isset($d['form_type'])) {
+            $d['details_required'] = $request->boolean('details_required') ? 1 : 0;
+        }
         return $d;
     }
 

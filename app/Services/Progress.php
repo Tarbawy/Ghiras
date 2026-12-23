@@ -22,6 +22,7 @@ final class Progress
     {
         $items = DB::all(
             'SELECT a.id AS activity_id, a.name, a.icon, a.kind, a.points, a.unit_label, a.per_unit, a.verification,
+                    a.form_type, a.details_required, a.photo_mode,
                     d.id AS domain_id, d.name AS domain_name, d.icon AS domain_icon, d.color AS domain_color, d.weight,
                     s.target_qty, s.days_mask, s.id AS assignment_id
              FROM activity_assignments s
@@ -229,6 +230,7 @@ final class Progress
         $tot = self::totals($cid);
         return $child + [
             'today' => $today,
+            'feeling' => Feelings::on($cid, today_str()),
             'xp' => $tot['xp'],
             'gp' => $tot['gp'],
             'lvl' => self::level($tot['xp']),

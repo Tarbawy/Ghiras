@@ -54,6 +54,15 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::get('/anak/{child}/amalan', [ChildrenController::class, 'assignments'])->whereNumber('child')->name('children.assignments');
     Route::post('/anak/{child}/amalan', [ChildrenController::class, 'saveAssignments'])->whereNumber('child');
 
+    Route::middleware('nostore')->group(function () {
+        Route::get('/anak/{child}/profil', [ChildrenController::class, 'about'])->whereNumber('child')->name('children.about');
+        Route::get('/anak/{child}/perasaan', [ChildrenController::class, 'feelings'])->whereNumber('child')->name('children.feelings');
+        Route::post('/anak/{child}/perasaan/{feeling}', [ChildrenController::class, 'replyFeeling'])->whereNumber(['child', 'feeling'])->name('children.feelings.reply');
+        Route::get('/anak/{child}/jurnal', [ChildrenController::class, 'journal'])->whereNumber('child')->name('children.journal');
+        Route::get('/gambar/{log}', [ChildrenController::class, 'photo'])->whereNumber('log')->name('photo');
+        Route::post('/gambar/{log}/padam', [ChildrenController::class, 'deletePhoto'])->whereNumber('log')->name('photo.delete');
+    });
+
     Route::get('/amalan', [ActivityController::class, 'index'])->name('activities');
     Route::get('/amalan/baru', [ActivityController::class, 'create'])->name('activities.create');
     Route::post('/amalan/baru', [ActivityController::class, 'store']);
@@ -89,6 +98,18 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
     Route::get('/kebun', [ChildController::class, 'garden'])->name('garden');
     Route::get('/saya', [ChildController::class, 'me'])->name('me');
     Route::post('/saya', [ChildController::class, 'updateMe']);
+    Route::post('/pin', [ChildController::class, 'changePin'])->middleware('throttle:20,1')->name('pin');
+
+    Route::middleware('nostore')->group(function () {
+        Route::get('/amalan/{activity}', [ChildController::class, 'entry'])->whereNumber('activity')->name('entry');
+        Route::post('/amalan/{activity}', [ChildController::class, 'saveEntry'])->whereNumber('activity');
+        Route::get('/gambar/{log}', [ChildController::class, 'photo'])->whereNumber('log')->name('photo');
+        Route::get('/perasaan', [ChildController::class, 'feelings'])->name('feelings');
+        Route::post('/perasaan', [ChildController::class, 'saveFeeling']);
+        Route::get('/profil', [ChildController::class, 'about'])->name('about');
+        Route::post('/profil', [ChildController::class, 'saveAbout']);
+        Route::get('/jurnal', [ChildController::class, 'journal'])->name('journal');
+    });
 });
 
 // ===== Pentadbir sistem =====

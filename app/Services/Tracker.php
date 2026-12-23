@@ -97,8 +97,9 @@ final class Tracker
     /**
      * Anak merekod amalan.
      * @param string $mode 'done' | 'partial' | 'undo'
+     * @param array $extra 'details' => butiran borang yang telah disahkan (ActivityForms::validate), 'photo' => laluan gambar baharu
      */
-    public static function childRecord(int $familyId, int $childId, int $activityId, string $date, string $mode, int $qty = 1, ?string $note = null, ?int $logId = null): array
+    public static function childRecord(int $familyId, int $childId, int $activityId, string $date, string $mode, int $qty = 1, ?string $note = null, ?int $logId = null, array $extra = []): array
     {
         $act = self::assignment($childId, $activityId);
         $back = Settings::int($familyId, 'backfill_days');
@@ -112,7 +113,8 @@ final class Tracker
             throw new RuntimeException('Amalan ini tidak dijadualkan pada hari tersebut.');
         }
 
-        return DB::transaction(function () use ($familyId, $childId, $activityId, $date, $mode, $qty, $note, $act, $logId) {
+        $oldPhoto = null;
+        $result = DB::transaction(function () use ($familyId, $childId, $activityId, $date, $mode, $qty, $note, $act, $logId, $extra, &$oldPhoto) {
             $qty = max(1, min(999, $qty));
             if ($act['kind'] === 'scheduled') {
                 $existing = DB::one('SELECT * FROM activity_logs WHERE child_id = ? AND activity_id = ? AND log_date = ? ORDER BY id DESC LIMIT 1', [$childId, $activityId, $date]);
@@ -128,11 +130,31 @@ final class Tracker
                 if ($existing['logged_by'] != $childId || $approved || in_array($existing['status'], ['excused', 'na', 'not_done'], true)) {
                     throw new RuntimeException('Rekod ini telah disahkan oleh ibu bapa dan tidak boleh dibatalkan.');
                 }
+                $oldPhoto = $existing['photo_path'];
                 self::settle($familyId, $childId, 'log:' . $existing['id'], 0, 0, 'activity', $act['name'], $childId);
                 DB::run('DELETE FROM activity_logs WHERE id = ?', [$existing['id']]);
                 self::refreshDay($familyId, $childId, $date, $childId);
                 return ['status' => null];
             }
+
+            if ($existing && $existing['status'] !== 'rejected'
+                && DB::value('SELECT decision FROM activity_approvals WHERE log_id = ? ORDER BY id DESC LIMIT 1', [$existing['id']]) === 'approved') {
+                throw new RuntimeException('Rekod ini telah disahkan oleh ibu bapa dan tidak boleh diubah.');
+            }
+
+            // Borang khas dan gambar bukti
+            $details = array_key_exists('details', $extra) ? $extra['details'] : ActivityForms::decode($existing['details'] ?? null);
+            if (ActivityForms::hasForm($act) && $act['details_required'] && ($details['type'] ?? null) !== $act['form_type']) {
+                throw new RuntimeException('Isi butiran amalan ini dahulu.');
+            }
+            $photo = $extra['photo'] ?? $existing['photo_path'] ?? null;
+            if ($act['photo_mode'] === 'required' && !$photo) {
+                throw new RuntimeException('Amalan ini memerlukan gambar.');
+            }
+            if ($existing && $existing['photo_path'] !== $photo) {
+                $oldPhoto = $existing['photo_path'];
+            }
+            $qty = min(999, ActivityForms::quantity($act, $details) ?? $qty);
 
             // Status ditentukan daripada kuantiti bagi amalan berunit yang dijadualkan
             if ($act['per_unit'] && $act['kind'] === 'scheduled') {
@@ -150,6 +172,7 @@ final class Tracker
                 'quantity' => $qty, 'status' => $status,
                 'requested_status' => $act['verification'] === 'approval' ? $mode : null,
                 'note' => $note ? mb_substr($note, 0, 255) : null, 'logged_by' => $childId,
+                'details' => $details ? json_encode($details, JSON_UNESCAPED_UNICODE) : null, 'photo_path' => $photo,
             ];
             if ($existing) {
                 DB::update('activity_logs', $data, 'id = :id', ['id' => $existing['id']]);
@@ -163,6 +186,8 @@ final class Tracker
             self::refreshDay($familyId, $childId, $date, $childId);
             return ['status' => $status, 'log_id' => $id];
         });
+        ProofPhotos::delete($oldPhoto);
+        return $result;
     }
 
     /** Ibu bapa menetapkan status secara langsung (termasuk uzur / tidak berkenaan / kosongkan). */
@@ -175,7 +200,8 @@ final class Tracker
         if ($status !== 'clear' && !in_array($status, self::PARENT_STATUSES, true)) {
             throw new RuntimeException('Status tidak sah.');
         }
-        return DB::transaction(function () use ($familyId, $parentId, $childId, $activityId, $date, $status, $qty, $note, $act, $logId) {
+        $oldPhoto = null;
+        $result = DB::transaction(function () use ($familyId, $parentId, $childId, $activityId, $date, $status, $qty, $note, $act, $logId, &$oldPhoto) {
             $qty = max(1, min(999, $qty));
             if ($act['kind'] === 'scheduled') {
                 $existing = DB::one('SELECT * FROM activity_logs WHERE child_id = ? AND activity_id = ? AND log_date = ? ORDER BY id DESC LIMIT 1', [$childId, $activityId, $date]);
@@ -184,6 +210,7 @@ final class Tracker
             }
             if ($status === 'clear') {
                 if ($existing) {
+                    $oldPhoto = $existing['photo_path'];
                     self::settle($familyId, $childId, 'log:' . $existing['id'], 0, 0, 'activity', $act['name'], $parentId);
                     DB::run('DELETE FROM activity_logs WHERE id = ?', [$existing['id']]);
                 }
@@ -215,6 +242,8 @@ final class Tracker
             Audit::log('log.set', 'activity_log', $id, ['status' => $status, 'qty' => $qty]);
             return $status;
         });
+        ProofPhotos::delete($oldPhoto);
+        return $result;
     }
 
     /** Uzur sepanjang hari: semua amalan dijadualkan yang belum direkod (atau ditapis domain) ditanda dikecualikan. */

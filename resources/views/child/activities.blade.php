@@ -47,8 +47,21 @@
             <div class="body">
                 <div class="name">{{ $it['name'] }}</div>
                 <div class="meta">Hari ini: {{ $it['count'] }}{{ $it['unit_label'] ? ' × ' . $it['unit_label'] : ' kali' }}@if($it['pending']) · ⏳ {{ $it['pending'] }} menunggu @endif · +{{ $it['points'] }} XP{{ $it['per_unit'] ? '/' . $it['unit_label'] : '' }}</div>
+                @foreach($it['logs'] as $l)
+                    @if($l['details'] || $l['note'] || $l['photo_path'])
+                    <div class="g-log">
+                        @include('partials.log-details', ['l' => $l, 'photoRoute' => 'child.photo'])
+                        <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date, 'log' => $l['id']]) }}" class="g-note-link">{{ status_meta($l['status'])[1] }} Lihat atau ubah</a>
+                    </div>
+                    @endif
+                @endforeach
+                @if($it['verification'] !== 'parent' && !\App\Services\ActivityForms::needsEntry($it))
+                    <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]) }}" class="g-note-link"><i class="bi bi-pencil"></i> {{ $it['photo_mode'] === 'off' ? 'Rekod dengan nota' : 'Rekod dengan nota atau gambar' }}</a>
+                @endif
             </div>
-            @if($it['verification'] !== 'parent')
+            @if($it['verification'] !== 'parent' && \App\Services\ActivityForms::needsEntry($it))
+            <a href="{{ route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]) }}" class="g-check g-check-open text-decoration-none" aria-label="Isi {{ $it['name'] }}"><i class="bi bi-pencil-fill"></i></a>
+            @elseif($it['verification'] !== 'parent')
             <form method="post" action="{{ route('child.record') }}" class="d-flex align-items-center gap-1">
                 @csrf
                 <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}"><input type="hidden" name="date" value="{{ $date }}"><input type="hidden" name="mode" value="done">

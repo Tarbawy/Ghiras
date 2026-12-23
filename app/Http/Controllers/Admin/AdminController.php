@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityForms;
 use App\Services\FamilyService;
 use App\Services\Settings;
 use App\Support\Audit;
@@ -105,6 +106,8 @@ class AdminController extends Controller
             'points' => 'required|integer|min:1|max:500',
             'unit_label' => 'nullable|string|max:30',
             'verification' => ['required', Rule::in(['self', 'approval', 'parent'])],
+            'form_type' => ['sometimes', 'required', Rule::in(array_keys(ActivityForms::TYPES))],
+            'photo_mode' => ['sometimes', 'required', Rule::in(array_keys(ActivityForms::PHOTO_MODES))],
         ]);
         $d['per_unit'] = $request->boolean('per_unit') && !empty($d['unit_label']) ? 1 : 0;
         $d['is_active'] = $request->boolean('is_active', true) ? 1 : 0;
