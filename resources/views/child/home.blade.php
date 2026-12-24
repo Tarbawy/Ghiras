@@ -8,7 +8,7 @@
             <h1 class="h4 mb-0">Assalamualaikum, {{ $c['name'] }}!</h1>
             <div class="muted">Jom lakukan kebaikan hari ini 🌱</div>
         </div>
-        <div style="font-size:3.2rem;line-height:1">{{ $lvl['icon'] }}</div>
+        <a href="{{ route('child.garden') }}" class="g-scene-sm text-decoration-none" aria-label="Kebunku">@include('partials.tree', ['icon' => $lvl['icon'], 'threat' => $card['threat']])</a>
     </div>
     <div class="mt-3 fw-bold">Tahap {{ $lvl['level'] }} — {{ $lvl['name'] }}</div>
     <div class="d-flex gap-3 fw-bold my-1"><span>⭐ <span data-xp>{{ num($card['xp']) }}</span> XP</span><span>🪙 <span data-gp>{{ num($card['gp']) }}</span> GP</span><span>🔥 {{ $card['streak'] }} hari</span></div>
@@ -20,16 +20,16 @@
 {{-- Sebab potongan tidak dipaparkan di sini supaya adik-beradik yang melihat skrin tidak mengetahuinya. --}}
 @php $n = array_count_values(array_column($recoveries, 'state')); $todo = ($n['assigned'] ?? 0) + ($n['returned'] ?? 0); @endphp
 <a href="{{ route('child.recovery') }}" class="g-card {{ $todo || isset($n['none']) ? 'g-talk' : '' }} d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
-    <span style="font-size:2rem">{{ $todo || isset($n['none']) ? '🔧' : (isset($n['submitted']) ? '⏳' : '🌱') }}</span>
+    <span style="font-size:2rem">{{ $todo || isset($n['none']) ? $card['threat']['icon'] : (isset($n['submitted']) ? '⏳' : '🌱') }}</span>
     <span class="flex-grow-1">
         @if($todo)
-            <span class="fw-bold d-block">Ada {{ $todo }} tugasan untuk memulihkan GP</span><span class="small text-muted">Lihat sebabnya dan jom betulkan bersama</span>
+            <span class="fw-bold d-block">Ada {{ $todo }} tugasan untuk memulihkan GP</span><span class="small text-muted">{{ $card['threat']['text'] }} Jom selamatkan pokokmu</span>
         @elseif(isset($n['none']))
-            <span class="fw-bold d-block">Ada GP yang ditolak</span><span class="small text-muted">Lihat sebabnya, kemudian berbincang dengan ayah atau ibu</span>
+            <span class="fw-bold d-block">Ada GP yang ditolak</span><span class="small text-muted">{{ $card['threat']['text'] }} Lihat sebabnya, kemudian berbincang dengan ayah atau ibu</span>
         @elseif(isset($n['submitted']))
-            <span class="fw-bold d-block">Tugasan pemulihan sudah dihantar</span><span class="small text-muted">Menunggu semakan ayah atau ibu</span>
+            <span class="fw-bold d-block">Tugasan pemulihan sudah dihantar</span><span class="small text-muted">{{ $card['threat']['text'] }} Menunggu semakan ayah atau ibu</span>
         @else
-            <span class="fw-bold d-block">Alhamdulillah, pemulihan kamu disahkan!</span><span class="small text-muted">Lihat kata-kata ayah atau ibu</span>
+            <span class="fw-bold d-block">Alhamdulillah, pemulihan kamu disahkan!</span><span class="small text-muted">{{ $card['threat']['text'] }} Lihat kata-kata ayah atau ibu</span>
         @endif
     </span>
     <i class="bi bi-chevron-right text-muted"></i>
