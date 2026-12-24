@@ -157,6 +157,36 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 /* Kebun / pokok */
 .g-tree { font-size: 5.5rem; line-height: 1; text-align: center; animation: g-sway 4s ease-in-out infinite; transform-origin: bottom center; filter: drop-shadow(0 8px 10px rgba(5, 150, 105, .25)); }
 @keyframes g-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+/* Haiwan yang mengganggu pokok selepas potongan. Kebanyakan emoji haiwan menghadap kiri, jadi yang datang dari kiri dicerminkan. */
+.g-scene { --t: 5.5rem; display: flow-root; position: relative; width: max-content; min-width: calc(var(--t) * 2.7); margin: 0 auto; }
+.g-scene .g-tree { font-size: var(--t); }
+.g-scene.is-near .g-tree { animation: g-shiver 1.6s ease-in-out infinite; filter: saturate(.75); padding: .15em 0; margin: -.15em 0; mask-composite: intersect;
+  mask-image: radial-gradient(circle .15em at calc(50% + .58em) .73em, transparent 96%, #000), radial-gradient(circle .11em at calc(50% + .5em) .93em, transparent 96%, #000), radial-gradient(circle .12em at calc(50% + .5em) .29em, transparent 96%, #000); }
+.g-scene.is-wide { --t: 3.6rem; }
+.g-garden { overflow: hidden; }
+.g-pest { position: absolute; bottom: 0; right: calc(var(--t) * .28); font-size: calc(var(--t) * .42); line-height: 1; animation: g-creep 1.8s ease-out backwards; }
+.g-pest i { display: block; font-style: normal; animation: g-nibble .8s ease-in-out infinite; transform-origin: bottom right; }
+.g-pest:nth-of-type(2) { right: auto; left: calc(var(--t) * .28); animation-name: g-creep-l; animation-delay: .5s; }
+.g-pest:nth-of-type(2) i { rotate: y 180deg; animation-delay: .3s; }
+.g-pest:nth-of-type(3) { right: calc(var(--t) * .15); bottom: 50%; font-size: calc(var(--t) * .32); animation-delay: 1s; }
+.g-scene.is-leaving .g-pest { right: calc(var(--t) * -.1); font-size: calc(var(--t) * .3); opacity: .75; }
+.g-scene.is-leaving .g-pest i { rotate: y 180deg; }
+.g-scene.is-leaving .g-pest:nth-of-type(2) { right: auto; left: calc(var(--t) * -.1); }
+.g-scene.is-leaving .g-pest:nth-of-type(2) i { rotate: none; }
+.g-scene.is-leaving .g-pest:nth-of-type(3) { right: calc(var(--t) * -.5); bottom: 0; }
+.g-spark { position: absolute; top: 0; right: 8%; font-size: calc(var(--t) * .32); line-height: 1; animation: g-bounce 2.4s ease-in-out infinite; }
+.g-spark + .g-spark { right: auto; left: 8%; top: 28%; animation-delay: .8s; }
+.g-scene-sm .g-scene { --t: 3.2rem; min-width: calc(var(--t) * 1.75); }
+.g-scene-sm .g-scene.is-wide { --t: 1.7rem; }
+.g-scene-sm .g-pest { right: 0; }
+.g-scene-sm .g-pest:nth-of-type(2) { left: 0; }
+.g-scene-sm .g-scene.is-leaving .g-pest { right: 0; }
+.g-scene-sm .g-scene.is-leaving .g-pest:nth-of-type(2) { right: auto; left: 0; }
+@keyframes g-shiver { 0%, 60%, 100% { transform: rotate(-2deg); } 15%, 45% { transform: rotate(3deg); } 30% { transform: rotate(-4deg); } }
+@keyframes g-creep { from { transform: translateX(180%); opacity: 0; } }
+@keyframes g-creep-l { from { transform: translateX(-180%); opacity: 0; } }
+@keyframes g-nibble { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg) translateX(-6%); } }
+@media (prefers-reduced-motion: reduce) { .g-tree, .g-scene.is-near .g-tree, .g-pest, .g-pest i, .g-spark { animation: none; } }
 .g-level-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
 .g-level { text-align: center; padding: .6rem .2rem; border-radius: 1rem; border: 1px dashed var(--g-border); }
 .g-level .i { font-size: 1.7rem; }

@@ -13,6 +13,7 @@ use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Settings;
 use App\Services\Tracker;
+use App\Services\TreeThreat;
 use App\Support\Audit;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -279,7 +280,9 @@ class ChildController extends Controller
     {
         $c = $this->profile();
         $tot = Progress::totals((int) $c['id']);
-        return view('child.garden', ['c' => $c, 'tot' => $tot, 'lvl' => Progress::level($tot['xp']),
+        $lvl = Progress::level($tot['xp']);
+        return view('child.garden', ['c' => $c, 'tot' => $tot, 'lvl' => $lvl,
+            'threat' => TreeThreat::from(Recovery::noticesFor(Ctx::familyId(), (int) $c['id']), $lvl['level']),
             'streak' => Progress::streak((int) $c['id'], Ctx::familyId())]);
     }
 

@@ -232,12 +232,14 @@ final class Progress
         $cid = (int) $child['id'];
         $today = self::day($cid, today_str());
         $tot = self::totals($cid);
+        $lvl = self::level($tot['xp']);
         return $child + [
             'today' => $today,
             'feeling' => Feelings::on($cid, today_str()),
             'xp' => $tot['xp'],
             'gp' => $tot['gp'],
-            'lvl' => self::level($tot['xp']),
+            'lvl' => $lvl,
+            'threat' => TreeThreat::from(Recovery::noticesFor($familyId, $cid), $lvl['level']),
             'streak' => self::streak($cid, $familyId),
         ];
     }
