@@ -145,6 +145,18 @@ class RewardsTest extends TestCase
         $this->assertSame([110, 110], $gp());
     }
 
+    public function test_cancelled_bonus_leaves_the_period_it_was_given_in(): void
+    {
+        $this->goal();
+        $this->gp($this->ali, 110);
+        $tx = $this->gp($this->ali, 30);
+        $old = $this->gp($this->ali, 50, -9);
+        DB::table('point_transactions')->whereIn('id', [$tx, $old])->update(['source' => 'spontaneous']);
+        Tracker::cancelBonus($this->fid, $this->pid, $tx);
+        Tracker::cancelBonus($this->fid, $this->pid, $old); // markah minggu lepas: minggu ini tidak terjejas
+        $this->assertSame(110, Rewards::board($this->fid)['waiting'][0]['gp']);
+    }
+
     public function test_points_count_on_the_day_of_the_activity_not_the_day_recorded(): void
     {
         $act = (int) DB::table('activities')->where('family_id', $this->fid)->where('kind', 'scheduled')->where('per_unit', 0)->value('id');

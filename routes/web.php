@@ -84,6 +84,7 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
 
     Route::get('/markah', [PointsController::class, 'index'])->name('points');
     Route::post('/markah', [PointsController::class, 'store']);
+    Route::post('/markah/{tx}/batal', [PointsController::class, 'cancel'])->whereNumber('tx')->name('points.cancel');
     Route::post('/markah/{tx}/pulih', [RecoveryController::class, 'cancel'])->whereNumber('tx')->name('points.restore');
     Route::middleware('nostore')->group(function () {
         Route::get('/pemulihan', [RecoveryController::class, 'index'])->name('recovery');

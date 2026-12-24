@@ -64,13 +64,17 @@
         <div class="d-flex align-items-center gap-2 border-bottom py-2">
             <span class="fs-4">{{ $t['avatar'] }}</span>
             <div class="flex-grow-1 small">
-                <div class="fw-semibold">{{ $t['reason'] }}</div>
+                <div class="fw-semibold {{ $t['cancelled'] ? 'text-decoration-line-through text-muted' : '' }}">{{ $t['reason'] }}</div>
                 <div class="text-muted">{{ $t['child'] }} · {{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }}</div>
             </div>
-            <div class="fw-bold text-nowrap {{ $t['gp'] < 0 ? 'text-danger' : 'text-emerald' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }}</div>
+            <div class="fw-bold text-nowrap {{ $t['cancelled'] ? 'text-decoration-line-through text-muted' : ($t['gp'] < 0 ? 'text-danger' : 'text-emerald') }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }}</div>
             @if($t['source'] === 'deduction')
                 @php $st = $t['recovery'] ?? ($t['restored'] ? 'done' : 'none'); [$lbl, , $cls] = \App\Services\Recovery::STATES[$st]; @endphp
                 <a href="{{ route('parent.recovery.show', $t['id']) }}" class="{{ $st === 'none' ? 'btn btn-sm btn-outline-primary' : 'g-chip text-decoration-none ' . $cls }}">{{ $st === 'none' ? 'Beri tugasan' : $lbl }}</a>
+            @elseif($t['cancelled'])
+                <span class="g-chip">Dibatalkan</span>
+            @elseif($t['source'] === 'spontaneous')
+                <form method="post" action="{{ route('parent.points.cancel', $t['id']) }}" data-confirm="Batalkan +{{ $t['gp'] }} ({{ $t['reason'] }}) untuk {{ $t['child'] }}? XP dan GP ini akan ditarik balik.">@csrf<button class="btn btn-sm btn-outline-danger" aria-label="Batalkan markah {{ $t['reason'] }} untuk {{ $t['child'] }}">Batal</button></form>
             @endif
         </div>
     @empty

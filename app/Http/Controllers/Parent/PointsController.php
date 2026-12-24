@@ -42,11 +42,12 @@ class PointsController extends Controller
         unset($c);
         $recent = Sql::all(
             "SELECT t.*, u.name AS child, u.avatar, r.status AS recovery,
-                    (SELECT 1 FROM point_transactions b WHERE b.ref_key = CONCAT('restore:', t.id) LIMIT 1) AS restored
+                    (SELECT 1 FROM point_transactions b WHERE b.ref_key = CONCAT('restore:', t.id) LIMIT 1) AS restored,
+                    EXISTS (SELECT 1 FROM point_transactions b WHERE b.child_id = t.child_id AND b.ref_key = CONCAT('cancel:', t.id)) AS cancelled
              FROM point_transactions t JOIN users u ON u.id = t.child_id
              LEFT JOIN recoveries r ON r.transaction_id = t.id
              WHERE t.family_id = ? AND t.source IN ('spontaneous','deduction','restore')
-             ORDER BY t.id DESC LIMIT 20",
+             ORDER BY t.id DESC LIMIT 50",
             [$fid]
         );
         return view('parent.points', [
@@ -90,5 +91,20 @@ class PointsController extends Controller
             ? "+{$d['points']} XP & GP diberikan kepada $n anak. Barakallahu fikum!"
             : "Potongan {$d['points']} GP direkodkan untuk $n anak. " . ($task ? 'Tugasan pemulihan telah diberikan.' : 'Beri tugasan supaya anak boleh memulihkannya.');
         return redirect()->route($deduct && !$task ? 'parent.recovery' : 'parent.points')->with('success', $msg);
+    }
+
+    /** Batalkan penghargaan yang tersilap diberi. */
+    public function cancel(int $tx)
+    {
+        abort_unless(Sql::value("SELECT id FROM point_transactions WHERE id = ? AND family_id = ? AND source = 'spontaneous'", [$tx, Ctx::familyId()]), 404);
+        try {
+            $t = Tracker::cancelBonus(Ctx::familyId(), auth()->id(), $tx);
+        } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
+            return back()->with('danger', $e->getMessage());
+        }
+        return redirect()->route('parent.points')->with('success', "Markah \u{201C}{$t['reason']}\u{201D} dibatalkan. {$t['gp']} XP & GP ditarik balik.");
     }
 }
