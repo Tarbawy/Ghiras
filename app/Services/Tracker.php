@@ -328,6 +328,31 @@ final class Tracker
     }
 
     /**
+     * Batalkan markah spontan yang tersilap diberi, sekali sahaja: XP dan GP ditarik balik melalui transaksi delta.
+     * Ini pembetulan rekod, bukan potongan, jadi XP turut ditarik. Rekod asal kekal dalam lejar.
+     */
+    public static function cancelBonus(int $familyId, int $parentId, int $txId): array
+    {
+        return DB::transaction(function () use ($familyId, $parentId, $txId) {
+            // Kunci baris asal supaya dua tindakan serentak tidak menarik balik mata dua kali
+            $tx = DB::one('SELECT * FROM point_transactions WHERE id = ? AND family_id = ? AND source = "spontaneous" FOR UPDATE', [$txId, $familyId]);
+            if (!$tx) {
+                throw new RuntimeException('Rekod markah tidak dijumpai.');
+            }
+            if (DB::value('SELECT id FROM point_transactions WHERE child_id = ? AND ref_key = ?', [$tx['child_id'], 'cancel:' . $txId])) {
+                throw new RuntimeException('Markah ini telah dibatalkan.');
+            }
+            DB::insert('point_transactions', [
+                'family_id' => $familyId, 'child_id' => $tx['child_id'], 'xp' => -(int) $tx['xp'], 'gp' => -(int) $tx['gp'],
+                'source' => 'adjust', 'ref_key' => 'cancel:' . $txId,
+                'reason' => mb_substr('Dibatalkan: ' . $tx['reason'], 0, 190), 'created_by' => $parentId,
+            ]);
+            Audit::log('points.cancel', 'point_transaction', $txId, ['child' => (int) $tx['child_id'], 'points' => (int) $tx['gp']]);
+            return $tx;
+        });
+    }
+
+    /**
      * Pulangkan GP bagi satu potongan, sekali sahaja. Dipanggil oleh Recovery (tugasan disahkan atau potongan tersilap)
      * dalam transaksi yang telah mengunci baris potongan.
      */

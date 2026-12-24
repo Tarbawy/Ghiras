@@ -99,13 +99,13 @@ final class Rewards
                          WHEN t.ref_key LIKE 'log:%' THEN l.log_date
                          WHEN t.ref_key LIKE 'daily:%' OR t.ref_key LIKE 'streak7:%' OR t.ref_key LIKE 'streak30:%'
                               THEN CAST(SUBSTRING_INDEX(t.ref_key, ':', -1) AS DATE)
-                         WHEN t.ref_key LIKE 'restore:%' THEN COALESCE(DATE(o.created_at), DATE(t.created_at))
+                         WHEN t.ref_key LIKE 'restore:%' OR t.ref_key LIKE 'cancel:%' THEN COALESCE(DATE(o.created_at), DATE(t.created_at))
                          ELSE DATE(t.created_at)
                        END AS d
                 FROM point_transactions t
                 LEFT JOIN activity_logs l ON t.ref_key LIKE 'log:%' AND l.id = CAST(SUBSTRING(t.ref_key, 5) AS UNSIGNED)
-                LEFT JOIN point_transactions o ON t.ref_key LIKE 'restore:%' AND o.child_id = t.child_id
-                     AND o.id = CAST(SUBSTRING_INDEX(SUBSTRING(t.ref_key, 9), ':', 1) AS UNSIGNED)
+                LEFT JOIN point_transactions o ON (t.ref_key LIKE 'restore:%' OR t.ref_key LIKE 'cancel:%') AND o.child_id = t.child_id
+                     AND o.id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(t.ref_key, ':', 2), ':', -1) AS UNSIGNED)
                 WHERE t.family_id = ? AND t.created_at >= ? AND t.source <> 'redeem'
              ) x
              WHERE d IS NOT NULL AND d >= ? GROUP BY child_id, d",

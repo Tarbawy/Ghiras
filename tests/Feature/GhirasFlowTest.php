@@ -379,4 +379,36 @@ class GhirasFlowTest extends TestCase
         $pid = DB::table('family_members')->where('family_id', $fid)->where('role', 'parent')->value('user_id');
         $this->actingAs(\App\Models\User::find($pid))->withSession(['fid' => $fid, 'role' => 'parent']);
     }
+
+    public function test_parent_can_cancel_a_mistaken_bonus_once(): void
+    {
+        ['fid' => $fid] = $this->registerFamily();
+        $a = $this->addChild();
+        $b = $this->addChild('Aisyah', 'aisyah');
+        $this->post('/ibubapa/markah', ['children' => [$a, $b], 'points' => 15, 'reason' => 'Membantu tanpa disuruh', 'type' => 'bonus'])->assertSessionHas('success');
+        $tx = (int) DB::table('point_transactions')->where('child_id', $a)->where('source', 'spontaneous')->value('id');
+        $this->get('/ibubapa/markah')->assertOk()->assertSee("/ibubapa/markah/$tx/batal", false);
+
+        $this->post("/ibubapa/markah/$tx/batal")->assertSessionHas('success');
+        $this->assertSame(['xp' => 0, 'gp' => 0], Progress::totals($a));
+        $this->assertSame(['xp' => 15, 'gp' => 15], Progress::totals($b)); // anak lain tidak terjejas
+        $this->assertDatabaseHas('point_transactions', ['id' => $tx, 'xp' => 15, 'gp' => 15]); // rekod asal kekal
+        $this->get('/ibubapa/markah')->assertSee('Dibatalkan')->assertDontSee("/ibubapa/markah/$tx/batal", false);
+
+        // Sekali sahaja
+        $this->post("/ibubapa/markah/$tx/batal")->assertSessionHas('danger');
+        $this->assertSame(1, DB::table('point_transactions')->where('ref_key', "cancel:$tx")->count());
+
+        // Potongan tidak boleh dibatalkan melalui laluan ini
+        $ded = Tracker::spontaneous($fid, (int) DB::table('users')->where('email', 'ayah@contoh.my')->value('id'), $b, 5, 'Ujian', false);
+        DB::table('point_transactions')->where('id', $ded)->update(['source' => 'deduction']);
+        $this->post("/ibubapa/markah/$ded/batal")->assertNotFound();
+
+        // Keluarga lain tidak boleh membatalkannya
+        $other = (int) DB::table('point_transactions')->where('child_id', $b)->where('source', 'spontaneous')->value('id');
+        $this->post('/keluar');
+        $this->registerFamily('lain@contoh.my', 'Keluarga Lain');
+        $this->post("/ibubapa/markah/$other/batal")->assertNotFound();
+        $this->assertSame(20, Progress::totals($b)['gp']);
+    }
 }
