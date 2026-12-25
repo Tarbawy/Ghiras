@@ -343,3 +343,8 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--g-emerald); vertical-align: middle; margin-right: .3rem; }
 .g-key-median { border-top: 2px dashed var(--g-muted); }
 .g-key-band { height: 10px; border: 0; background: var(--g-muted); opacity: .25; }
+
+/* ===== Mod lihat sahaja (ibu bapa melihat paparan anak) ===== */
+.g-viewing { background: #1e3a8a; color: #fff; font-size: .9rem; line-height: 1.25; }
+.g-view-only { min-width: 0; margin: 0; padding: 0; border: 0; }
+.g-view-only :disabled, .g-view-only :disabled + label, .g-view-only label:has(:disabled) { cursor: not-allowed; }

@@ -20,7 +20,7 @@ class GrowthController extends Controller
 {
     private function child(Request $request): array
     {
-        $id = Ctx::isParent() ? (int) $request->route('child') : (int) auth()->id();
+        $id = Ctx::isParent() ? (int) $request->route('child') : Ctx::actorId();
         $c = FamilyService::child(Ctx::familyId(), $id);
         abort_unless($c, 404);
         return $c;
@@ -37,7 +37,7 @@ class GrowthController extends Controller
         $parent = Ctx::isParent();
         $records = Growth::records((int) $c['id']);
         $edit = $request->integer('ubah') ? Growth::find(Ctx::familyId(), (int) $c['id'], $request->integer('ubah')) : null;
-        if ($edit && !Growth::canEdit($edit, (int) auth()->id(), $parent)) {
+        if ($edit && !Growth::canEdit($edit, Ctx::actorId(), $parent)) {
             $edit = null;
         }
         return view($parent ? 'parent.children.growth' : 'child.growth', [
@@ -67,7 +67,7 @@ class GrowthController extends Controller
         $id = isset($d['record_id']) ? (int) $d['record_id'] : null;
         unset($d['record_id']);
         try {
-            Growth::save(Ctx::familyId(), (int) $c['id'], (int) auth()->id(), Ctx::isParent(), $d, $id);
+            Growth::save(Ctx::familyId(), (int) $c['id'], Ctx::actorId(), Ctx::isParent(), $d, $id);
         } catch (RuntimeException $e) {
             if ($e instanceof \PDOException) {
                 throw $e;
@@ -81,7 +81,7 @@ class GrowthController extends Controller
     {
         $c = $this->child($request);
         $r = Growth::find(Ctx::familyId(), (int) $c['id'], (int) $request->route('record'));
-        abort_unless($r && Growth::canEdit($r, (int) auth()->id(), Ctx::isParent()), 404);
+        abort_unless($r && Growth::canEdit($r, Ctx::actorId(), Ctx::isParent()), 404);
         Sql::run('DELETE FROM child_measurements WHERE id = ?', [$r['id']]);
         Audit::log('growth.delete', 'child_measurement', (int) $r['id']);
         return redirect()->to($this->url($c, 'growth'))->with('success', 'Rekod ukuran dipadam.');

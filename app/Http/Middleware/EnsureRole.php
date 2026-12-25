@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\FamilyService;
 use App\Support\Ctx;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,6 +26,13 @@ class EnsureRole
             $request->session()->invalidate();
             return redirect()->route('login')->with('danger', 'Akaun tidak aktif.');
         }
+        if ($role === 'child' && Ctx::isParent() && session()->has('view_child')) {
+            $child = FamilyService::child($fid, (int) session('view_child'));
+            if ($child) {
+                return $this->viewAsChild($request, $next, $child);
+            }
+            session()->forget('view_child');
+        }
         $ok = match ($role) {
             'parent' => Ctx::isParent(),
             'child' => Ctx::isChild(),
@@ -42,5 +50,19 @@ class EnsureRole
             return redirect(Ctx::home());
         }
         return $next($request);
+    }
+
+    /** Ibu bapa melihat paparan anak: baca sahaja, jadi setiap permintaan yang mengubah data ditolak di sini. */
+    private function viewAsChild(Request $request, Closure $next, array $child): Response
+    {
+        if (!$request->isMethodSafe()) {
+            $msg = 'Ini mod lihat sahaja. Untuk mengubah rekod, kembali ke akaun ibu bapa.';
+            return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $msg], 403)
+                : redirect()->route('child.home')->with('warning', $msg);
+        }
+        $request->attributes->set('viewing_child', $child);
+        $response = $next($request);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
     }
 }

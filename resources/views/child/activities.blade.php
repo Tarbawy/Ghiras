@@ -50,8 +50,8 @@
                 @foreach($it['logs'] as $l)
                     @php
                         $has = $l['details'] || $l['note'] || $l['photo_path'];
-                        $canFix = $it['verification'] !== 'parent' && !\App\Services\Tracker::lockedForChild($l, auth()->id());
-                        $canUndo = $canFix && (int) $l['logged_by'] === auth()->id();
+                        $canFix = $it['verification'] !== 'parent' && !\App\Services\Tracker::lockedForChild($l, \App\Support\Ctx::actorId());
+                        $canUndo = $canFix && (int) $l['logged_by'] === \App\Support\Ctx::actorId();
                         $what = $it['name'] . ' pukul ' . date('g:i A', strtotime($l['created_at']));
                         $url = route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date, 'log' => $l['id']]);
                     @endphp

@@ -27,7 +27,7 @@ class ChildController extends Controller
 {
     private function profile(): array
     {
-        $c = \App\Services\FamilyService::child(Ctx::familyId(), auth()->id());
+        $c = \App\Services\FamilyService::child(Ctx::familyId(), Ctx::actorId());
         abort_unless($c, 403);
         return $c;
     }

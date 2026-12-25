@@ -31,6 +31,7 @@
         <div class="progress progress-gold mt-1"><div class="progress-bar" style="width: {{ $card['lvl']['pct'] }}%"></div></div>
     @endif
     @if($child['daily_note'])<div class="g-principle mt-3">🎯 {{ $child['daily_note'] }}</div>@endif
+    @include('partials.view-child', ['id' => $child['id']])
 </div>
 
 @php $feel = $card['feeling']; @endphp

@@ -69,6 +69,7 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 
 ## Modul anak
 
+- **Lihat paparan anak**: ibu bapa membuka paparan anak dari halaman Anak tanpa PIN, dalam mod lihat sahaja. Semua permintaan yang mengubah data ditolak oleh `EnsureRole`, dan anak dimaklumkan dalam app.
 - **PIN sendiri**: Saya → Tukar PIN (PIN semasa diperlukan). Ibu bapa masih boleh menetapkan semula PIN.
 - **Perasaan saya hari ini**: satu catatan sehari, tanpa mata. Ibu bapa boleh membaca dan membalas.
 - **Profil saya**: cita-cita, hobi, makanan dan lain-lain (`App\Services\ChildAbout`).

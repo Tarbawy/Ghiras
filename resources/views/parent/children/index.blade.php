@@ -10,6 +10,7 @@
 </div>
 @forelse($cards as $c)
     @include('partials.child-card', ['c' => $c])
+    @include('partials.view-child', ['id' => $c['id'], 'name' => $c['name']])
 @empty
     <div class="g-card g-empty"><div class="e">🌰</div>Belum ada profil anak.</div>
 @endforelse

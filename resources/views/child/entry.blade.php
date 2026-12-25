@@ -17,7 +17,7 @@
         $rows = array_pad($rows, $log || old('r') ? max(1, count($rows)) : $want, []);
     }
     $back = route('child.activities', $date === today_str() ? [] : ['tarikh' => $date]) . '#amalan-' . $it['activity_id'];
-    $canUndo = $log && !$locked && (int) $log['logged_by'] === auth()->id();
+    $canUndo = $log && !$locked && (int) $log['logged_by'] === \App\Support\Ctx::actorId();
 @endphp
 <a href="{{ $back }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Amalan</a>
 <div class="d-flex align-items-center gap-3 my-2">

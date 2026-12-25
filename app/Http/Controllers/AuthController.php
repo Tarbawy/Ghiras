@@ -247,6 +247,7 @@ class AuthController extends Controller
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
+        session()->forget('view_child');
         session(['fid' => $familyId, 'role' => $role]);
         $user->forceFill(['last_login_at' => now()])->save();
         Audit::log('login', 'user', $user->id, ['role' => $role]);

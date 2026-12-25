@@ -103,4 +103,5 @@
 @endif
 
 <p class="g-principle mt-3">Lakukan kebaikan kerana Allah. Mata di sini hanyalah tanda usaha kamu, ganjaran sebenar ada di sisi-Nya. 🤲</p>
+@include('partials.parents-can-view')
 @endsection
