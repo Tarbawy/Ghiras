@@ -8,6 +8,7 @@ use App\Services\Badges;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
 use App\Services\Journal;
+use App\Services\Missions;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
 use App\Services\Recovery;
@@ -51,6 +52,7 @@ class ChildController extends Controller
         return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week,
             'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id']),
             'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
+            'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
 
@@ -60,6 +62,34 @@ class ChildController extends Controller
         $owned = Badges::forChild(Ctx::familyId(), (int) $c['id']);
         return view('child.badges', ['c' => $c, 'badges' => array_filter($owned, fn ($b) => $b['type'] !== 'auto'),
             'auto' => Badges::autoProgress(Ctx::familyId(), (int) $c['id'], $owned)]);
+    }
+
+    public function missions(Request $request)
+    {
+        $c = $this->profile();
+        $dates = $this->allowedDates();
+        $date = in_array($request->query('tarikh'), $dates, true) ? $request->query('tarikh') : today_str();
+        return view('child.missions', ['c' => $c, 'date' => $date, 'dates' => $dates,
+            'board' => Missions::board(Ctx::familyId(), (int) $c['id']), 'given' => Missions::given(Ctx::familyId(), (int) $c['id'])]);
+    }
+
+    /** Anak menanda tugasan khas misi. Tugasan daripada amalan direkod di halaman Amalan. */
+    public function tickMission(Request $request)
+    {
+        $c = $this->profile();
+        $d = $request->validate(['task' => 'required|integer', 'date' => 'required|date_format:Y-m-d', 'status' => ['required', Rule::in(['done', 'clear'])],
+            'qty' => 'nullable|integer|min:1|max:9999'], ['qty.*' => 'Jumlah mesti antara 1 dan 9999.']);
+        try {
+            Missions::tick(Ctx::familyId(), (int) $c['id'], false, (int) $c['id'], (int) $d['task'], $d['date'], $d['status'], (int) ($d['qty'] ?? 1));
+        } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
+            return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $e->getMessage()], 422) : back()->with('danger', $e->getMessage());
+        }
+        $msg = $d['status'] === 'done' ? 'MasyaAllah, teruskan misi kamu! 🎯' : 'Tanda dibuang.';
+        return $request->expectsJson() ? response()->json(['ok' => true, 'status' => $d['status'] === 'done' ? 'done' : null, 'message' => $msg])
+            : back()->with('success', $msg);
     }
 
     public function rewards()

@@ -12,7 +12,7 @@
             ['child.activities', 'check2-square', 'Amalan', ['child.activities', 'child.entry'], false, 'check-square-fill'],
             ['child.journal', 'journal-bookmark', 'Jurnal', 'child.journal', false, 'journal-bookmark-fill'],
             ['child.garden', 'tree', 'Kebun', 'child.garden', false, 'tree-fill'],
-            ['child.me', 'person', 'Saya', ['child.me', 'child.about', 'child.growth', 'child.baligh', 'child.rewards', 'child.badges'], false, 'person-fill'],
+            ['child.me', 'person', 'Saya', ['child.me', 'child.about', 'child.growth', 'child.baligh', 'child.rewards', 'child.badges', 'child.missions'], false, 'person-fill'],
         ],
         'admin' => [
             ['admin.home', 'grid', 'Keluarga', 'admin.home', false, 'grid-fill'],

@@ -10,6 +10,7 @@ use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\BadgeController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
+use App\Http\Controllers\Parent\MissionController;
 use App\Http\Controllers\Parent\PointsController;
 use App\Http\Controllers\Parent\RecoveryController;
 use App\Http\Controllers\Parent\RewardController;
@@ -107,6 +108,20 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::post('/ganjaran/serahan/{award}/batal', [RewardController::class, 'ungive'])->whereNumber('award')->name('rewards.ungive');
 
     Route::middleware('nostore')->group(function () {
+        Route::get('/misi', [MissionController::class, 'index'])->name('missions');
+        Route::get('/misi/baru', [MissionController::class, 'create'])->name('missions.create');
+        Route::post('/misi/baru', [MissionController::class, 'store']);
+        Route::get('/misi/{mission}/edit', [MissionController::class, 'edit'])->whereNumber('mission')->name('missions.edit');
+        Route::post('/misi/{mission}/edit', [MissionController::class, 'update'])->whereNumber('mission');
+        Route::post('/misi/{mission}/henti', [MissionController::class, 'stop'])->whereNumber('mission')->name('missions.stop');
+        Route::post('/misi/{mission}/padam', [MissionController::class, 'destroy'])->whereNumber('mission')->name('missions.delete');
+        Route::post('/misi/{mission}/sahkan', [MissionController::class, 'confirm'])->whereNumber('mission')->name('missions.confirm');
+        Route::post('/misi/{mission}/batal', [MissionController::class, 'unconfirm'])->whereNumber('mission')->name('missions.unconfirm');
+        Route::get('/misi/{mission}/anak/{child}', [MissionController::class, 'show'])->whereNumber(['mission', 'child'])->name('missions.show');
+        Route::post('/misi/{mission}/anak/{child}', [MissionController::class, 'tick'])->whereNumber(['mission', 'child']);
+    });
+
+    Route::middleware('nostore')->group(function () {
         Route::get('/lencana', [BadgeController::class, 'index'])->name('badges');
         Route::get('/lencana/beri', [BadgeController::class, 'create'])->name('badges.give');
         Route::post('/lencana/beri', [BadgeController::class, 'give']);
@@ -156,6 +171,8 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/pemulihan', [ChildController::class, 'recoveries'])->name('recovery');
         Route::get('/pemulihan/{tx}', [ChildController::class, 'recovery'])->whereNumber('tx')->name('recovery.show');
         Route::post('/pemulihan/{tx}', [ChildController::class, 'submitRecovery'])->whereNumber('tx');
+        Route::get('/misi', [ChildController::class, 'missions'])->name('missions');
+        Route::post('/misi', [ChildController::class, 'tickMission']);
         Route::get('/lencana', [ChildController::class, 'badges'])->name('badges');
         Route::get('/jurnal', [ChildController::class, 'journal'])->name('journal');
         Route::get('/tumbesaran', [GrowthController::class, 'index'])->name('growth');

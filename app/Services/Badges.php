@@ -48,6 +48,7 @@ final class Badges
         'a_mulia' => ['❤️', 'Hati Mulia', 'Aktiviti kebajikan yang dilakukan', 'aktiviti', [20, 60, 150]],
         'a_istiqamah' => ['🔥', 'Istiqamah', 'Mencapai sasaran harian berturut-turut', 'hari', [30, 60, 100]],
         'a_digital' => ['📵', 'Bijak Digital', 'Mematuhi had masa peranti berturut-turut', 'hari', [14, 30, 60]],
+        'a_ramadan' => ['🌙', 'Wira Ramadan', 'Menyelesaikan misi Ramadan yang disahkan oleh ayah atau ibu', 'Ramadan', [1, 2, 3]],
         'a_bintang' => ['🏆', 'Bintang Keluarga', 'Purata sebulan mencapai sasaran diri sendiri', 'bulan', [1, 3, 6]],
     ];
 
@@ -329,6 +330,7 @@ final class Badges
             'a_mulia' => (int) $sum['mulia'],
             'a_istiqamah' => self::longestRun(array_map(fn ($p) => $p === null ? null : $p >= $threshold, $days), 127),
             'a_digital' => self::longestRun($runs['a_digital'] ?? [], $masks['a_digital'] ?? 127),
+            'a_ramadan' => Missions::ramadanCount($childId),
             'a_bintang' => count($good),
         ];
     }

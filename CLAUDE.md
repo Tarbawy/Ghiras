@@ -12,5 +12,6 @@
 - Halaman peribadi anak (perasaan, profil, jurnal, gambar, tumbesaran, baligh) mesti guna middleware `nostore`; gambar hanya melalui `ProofPhotos` (cakera `local`), jangan dalam `public/`.
 - Ukuran badan dan tarikh baligh ialah data sensitif: jangan papar dalam papan pemuka, kad anak atau log audit; label BMI/persentil hanya untuk ibu bapa. Tarikh Hijrah melalui `App\Support\Hijri`.
 - Lencana (`App\Services\Badges`): keadaan semasa ialah peristiwa terakhir dalam `badge_events`; lencana sahsiah dimalapkan, bukan ditarik. Jangan tukar kod dalam `TRAITS`/`AUTO`, dan jangan kaitkan lencana dengan XP/GP. Lencana malap hanya dipaparkan pada halaman lencana anak itu.
+- Misi (`App\Services\Missions`): kemajuan dikira setiap kali dipaparkan, jangan simpan. Bonus hanya melalui `confirm()`/`unconfirm()` (ref `mission:{misi}:{anak}`). Hari uzur mengurangkan sasaran; jangan sebut bilangan atau sebab uzur di halaman utama anak atau dalam log audit.
 - Pada halaman anak, guna `Ctx::actorId()` (bukan `auth()->id()`): ibu bapa boleh melihat paparan anak dalam mod lihat sahaja, yang disekat dalam `EnsureRole`. Laluan GET anak tidak boleh mengubah data.
 - Naikkan `VERSION` dalam `public/sw.js` setiap kali CSS/JS berubah.

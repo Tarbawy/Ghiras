@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Feelings;
+use App\Services\Missions;
 use App\Services\Progress;
 use App\Services\Recovery;
 use App\Services\Rewards;
@@ -26,7 +27,11 @@ class DashboardController extends Controller
              WHERE l.family_id = ? AND l.status = 'pending' ORDER BY l.log_date DESC, l.id DESC LIMIT 5",
             [$fid]
         );
+        $missions = Missions::board($fid);
         return view('parent.dashboard', [
+            'missionsWaiting' => count($missions['waiting']),
+            // Misi yang belum cukup dan tamat hari ini atau esok
+            'missionsEnding' => array_filter($missions['running'], fn ($u) => $u['days_left'] <= 1),
             'cards' => $cards,
             'pendingCount' => Tracker::pendingCount($fid),
             'pending' => $pending,

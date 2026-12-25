@@ -90,7 +90,7 @@ final class Rewards
     public static function dailyGp(int $familyId, string $from): array
     {
         // Tarikh amalan tidak pernah lewat daripada tarikh transaksi, jadi created_at >= $from sudah memadai.
-        // Transaksi bagi log yang telah dipadam berjumlah sifar dan diabaikan (tarikh NULL).
+        // Transaksi bagi log yang telah dipadam atau misi yang dibatalkan berjumlah sifar dan diabaikan (tarikh NULL).
         $rows = DB::all(
             "SELECT child_id, d, SUM(IF(source IN ('deduction','restore'), 0, gp)) AS earned, SUM(gp) AS net
              FROM (
@@ -99,6 +99,7 @@ final class Rewards
                          WHEN t.ref_key LIKE 'log:%' THEN l.log_date
                          WHEN t.ref_key LIKE 'daily:%' OR t.ref_key LIKE 'streak7:%' OR t.ref_key LIKE 'streak30:%'
                               THEN CAST(SUBSTRING_INDEX(t.ref_key, ':', -1) AS DATE)
+                         WHEN t.ref_key LIKE 'mission:%' THEN w.completed_on
                          WHEN t.ref_key LIKE 'restore:%' OR t.ref_key LIKE 'cancel:%' THEN COALESCE(DATE(o.created_at), DATE(t.created_at))
                          ELSE DATE(t.created_at)
                        END AS d
@@ -106,6 +107,8 @@ final class Rewards
                 LEFT JOIN activity_logs l ON t.ref_key LIKE 'log:%' AND l.id = CAST(SUBSTRING(t.ref_key, 5) AS UNSIGNED)
                 LEFT JOIN point_transactions o ON (t.ref_key LIKE 'restore:%' OR t.ref_key LIKE 'cancel:%') AND o.child_id = t.child_id
                      AND o.id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(t.ref_key, ':', 2), ':', -1) AS UNSIGNED)
+                LEFT JOIN mission_awards w ON t.ref_key LIKE 'mission:%' AND w.child_id = t.child_id
+                     AND w.mission_id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(t.ref_key, ':', 2), ':', -1) AS UNSIGNED)
                 WHERE t.family_id = ? AND t.created_at >= ? AND t.source <> 'redeem'
              ) x
              WHERE d IS NOT NULL AND d >= ? GROUP BY child_id, d",
