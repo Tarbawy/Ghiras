@@ -7,6 +7,7 @@ use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\Parent\ActivityController;
 use App\Http\Controllers\Parent\ApprovalController;
+use App\Http\Controllers\Parent\BadgeController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
 use App\Http\Controllers\Parent\PointsController;
@@ -105,6 +106,21 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::post('/ganjaran/{goal}/serah', [RewardController::class, 'give'])->whereNumber('goal')->name('rewards.give');
     Route::post('/ganjaran/serahan/{award}/batal', [RewardController::class, 'ungive'])->whereNumber('award')->name('rewards.ungive');
 
+    Route::middleware('nostore')->group(function () {
+        Route::get('/lencana', [BadgeController::class, 'index'])->name('badges');
+        Route::get('/lencana/beri', [BadgeController::class, 'create'])->name('badges.give');
+        Route::post('/lencana/beri', [BadgeController::class, 'give']);
+        Route::get('/anak/{child}/lencana/{code}', [BadgeController::class, 'show'])->whereNumber('child')->where('code', '[a-z0-9_]+')->name('badges.show');
+        Route::post('/anak/{child}/lencana/{code}', [BadgeController::class, 'change'])->whereNumber('child')->where('code', '[a-z0-9_]+');
+        Route::post('/anak/{child}/lencana/{code}/batal', [BadgeController::class, 'undo'])->whereNumber('child')->where('code', '[a-z0-9_]+')->name('badges.undo');
+    });
+    Route::get('/lencana/sendiri', [BadgeController::class, 'custom'])->name('badges.custom');
+    Route::post('/lencana/sendiri', [BadgeController::class, 'saveCustom']);
+    Route::get('/lencana/sendiri/{badge}', [BadgeController::class, 'custom'])->whereNumber('badge')->name('badges.custom.edit');
+    Route::post('/lencana/sendiri/{badge}', [BadgeController::class, 'saveCustom'])->whereNumber('badge');
+    Route::post('/lencana/sendiri/{badge}/padam', [BadgeController::class, 'removeCustom'])->whereNumber('badge')->name('badges.custom.remove');
+    Route::post('/lencana/sendiri/{badge}/papar', [BadgeController::class, 'restoreCustom'])->whereNumber('badge')->name('badges.custom.restore');
+
     Route::get('/tetapan', [SettingsController::class, 'index'])->name('settings');
     Route::post('/tetapan/keluarga', [SettingsController::class, 'family'])->name('settings.family');
     Route::post('/tetapan/kod', [SettingsController::class, 'code'])->middleware('throttle:10,1')->name('settings.code');
@@ -140,6 +156,7 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/pemulihan', [ChildController::class, 'recoveries'])->name('recovery');
         Route::get('/pemulihan/{tx}', [ChildController::class, 'recovery'])->whereNumber('tx')->name('recovery.show');
         Route::post('/pemulihan/{tx}', [ChildController::class, 'submitRecovery'])->whereNumber('tx');
+        Route::get('/lencana', [ChildController::class, 'badges'])->name('badges');
         Route::get('/jurnal', [ChildController::class, 'journal'])->name('journal');
         Route::get('/tumbesaran', [GrowthController::class, 'index'])->name('growth');
         Route::post('/tumbesaran', [GrowthController::class, 'store']);

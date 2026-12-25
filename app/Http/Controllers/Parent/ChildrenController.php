@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\Badges;
 use App\Services\ChildAbout;
 use App\Services\FamilyService;
 use App\Services\Feelings;
@@ -106,6 +107,7 @@ class ChildrenController extends Controller
             'day' => Progress::day($child, $date),
             'week' => Progress::range($child, $from, today_str()),
             'card' => Progress::card($c, $fid),
+            'badges' => Badges::forChild($fid, $child),
             'transactions' => Sql::all('SELECT * FROM point_transactions WHERE child_id = ? ORDER BY id DESC LIMIT 15', [$child]),
             'domains' => FamilyService::domains($fid),
         ]);

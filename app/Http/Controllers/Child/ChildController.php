@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Child;
 
 use App\Http\Controllers\Controller;
 use App\Services\ActivityForms;
+use App\Services\Badges;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
 use App\Services\Journal;
@@ -49,7 +50,16 @@ class ChildController extends Controller
         $week = Progress::range((int) $c['id'], date('Y-m-d', strtotime('-6 days')), today_str());
         return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week,
             'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id']),
-            'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id'])]);
+            'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
+            'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
+    }
+
+    public function badges()
+    {
+        $c = $this->profile();
+        $owned = Badges::forChild(Ctx::familyId(), (int) $c['id']);
+        return view('child.badges', ['c' => $c, 'badges' => array_filter($owned, fn ($b) => $b['type'] !== 'auto'),
+            'auto' => Badges::autoProgress(Ctx::familyId(), (int) $c['id'], $owned)]);
     }
 
     public function rewards()

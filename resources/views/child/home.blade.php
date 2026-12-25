@@ -16,6 +16,18 @@
     <div class="muted small mt-1">{{ $lvl['next'] ? num($lvl['to_next']) . ' XP lagi untuk menjadi ' . $lvl['next']['icon'] . ' ' . $lvl['next']['name'] : 'MasyaAllah! Kebun kebaikanmu telah lengkap 🌳🍎🌳' }}</div>
 </div>
 
+@if($badgeNews)
+@php $nb = reset($badgeNews); $act = end($nb['events'])['action']; @endphp
+<a href="{{ route('child.badges') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    @include('partials.badge', ['b' => $nb, 'plain' => true])
+    <span class="flex-grow-1">
+        <span class="fw-bold d-block">{{ match($act) { 'up' => 'Lencana kamu naik tahap!', 'revive' => 'Lencana kamu bersinar semula!', default => 'Kamu mendapat lencana!' } }}</span>
+        <span class="small text-muted">{{ $nb['name'] }}{{ $nb['level'] > 1 ? ' ' . \App\Services\Badges::LEVELS[$nb['level']] : '' }}{{ count($badgeNews) > 1 ? ' dan ' . (count($badgeNews) - 1) . ' lagi' : '' }}. Lihat ceritanya</span>
+    </span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($recoveries)
 {{-- Sebab potongan tidak dipaparkan di sini supaya adik-beradik yang melihat skrin tidak mengetahuinya. --}}
 @php $n = array_count_values(array_column($recoveries, 'state')); $todo = ($n['assigned'] ?? 0) + ($n['returned'] ?? 0); @endphp

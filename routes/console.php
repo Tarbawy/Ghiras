@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Badges;
 use App\Services\FamilyService;
 use App\Services\Growth;
 use App\Services\Rewards;
@@ -116,6 +117,13 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Rewards::save($fid, $pid, ['scope' => 'group', 'title' => 'Misi Berkelah', 'reward' => 'Berkelah sekeluarga', 'icon' => '🧺',
         'target_gp' => max(1000, (int) round(array_sum($avg) * 2.2, -2)), 'min_each' => 200, 'period' => 'date', 'starts_on' => $week, 'ends_on' => date('Y-m-d', strtotime('+6 days'))],
         array_fill_keys($ids, null));
+    // Lencana: satu naik tahap, satu malap, satu ciptaan keluarga
+    Badges::give($fid, $pid, [$ids[0]], 'berani', 'Berani keluar rumah waktu malam untuk membuang sampah');
+    Badges::change($fid, $pid, $ids[0], 'berani', 'up', 'Sudah beberapa minggu berani melakukannya sendiri');
+    Badges::give($fid, $pid, [$ids[0]], 'sabar', 'Sabar menunggu giliran walaupun penat');
+    Badges::change($fid, $pid, $ids[0], 'sabar', 'dim', 'Minggu ini kerap marah kepada adik. Ayah yakin kamu boleh tenang semula');
+    $own = Badges::saveCustom($fid, $pid, ['icon' => '🍳', 'name' => 'Chef Cilik', 'description' => 'Rajin membantu di dapur']);
+    Badges::give($fid, $pid, [$ids[0], $ids[1]], "k$own", 'Menyediakan sarapan untuk semua');
     $this->info('Keluarga demo dicipta.');
     $code = DB::table('families')->where('id', $fid)->value('code');
     $this->line("Ibu bapa : $email / {$this->option('password')}");

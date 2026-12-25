@@ -348,3 +348,24 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-viewing { background: #1e3a8a; color: #fff; font-size: .9rem; line-height: 1.25; }
 .g-view-only { min-width: 0; margin: 0; padding: 0; border: 0; }
 .g-view-only :disabled, .g-view-only :disabled + label, .g-view-only label:has(:disabled) { cursor: not-allowed; }
+
+/* ===== Lencana ===== */
+.g-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .8rem .4rem; }
+.g-badges a { color: inherit; text-decoration: none; border-radius: 1rem; padding: .3rem 0; }
+.g-badges a:hover { background: var(--bs-tertiary-bg); }
+.g-badge { --m1: var(--g-border); --m2: var(--bs-secondary-bg); display: flex; flex-direction: column; align-items: center; text-align: center; flex-shrink: 0; }
+.g-badge.is-bronze { --m1: #b45309; --m2: #f3c9a0; }
+.g-badge.is-silver { --m1: #64748b; --m2: #dbe3ec; }
+.g-badge.is-gold { --m1: #d99a06; --m2: #fde68a; }
+.g-medal { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 1.75rem; line-height: 1; border: 4px solid var(--m1); background: radial-gradient(circle at 35% 28%, #fff 0, var(--m2) 62%); box-shadow: 0 3px 8px rgba(30, 41, 59, .16); }
+.g-badge .n { font-weight: 800; font-size: .8rem; line-height: 1.2; margin-top: .35rem; }
+.g-badge .t { font-size: .7rem; font-weight: 700; color: var(--g-muted); }
+.g-badge.is-dim .g-medal { filter: grayscale(.85); opacity: .55; box-shadow: none; }
+.g-badge.is-none .g-medal { background: var(--bs-secondary-bg); box-shadow: none; }
+.g-badge.is-locked .g-medal { filter: grayscale(1); opacity: .5; border-style: dashed; border-color: var(--g-muted); }
+.g-badge-lg .g-medal { width: 92px; height: 92px; font-size: 2.9rem; border-width: 6px; }
+.g-badge-lg .n { font-size: 1.15rem; }
+.g-badge-lg .t { font-size: .9rem; }
+.g-badge-card summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .9rem; }
+.g-badge-card summary::-webkit-details-marker { display: none; }
+.g-badge-card[open] summary .bi-chevron-down { transform: rotate(180deg); }

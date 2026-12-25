@@ -65,7 +65,12 @@
 @endforelse
 
 <div class="row g-3 mt-1">
-    <div class="col-12">
+    <div class="col-md-6">
+        <a href="{{ route('parent.badges') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🏅</span><span><span class="fw-bold d-block text-body">Lencana</span><span class="small text-muted">Iktiraf sahsiah anak seperti berani, jujur dan amanah</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
         <a href="{{ route('parent.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">🎁</span><span><span class="fw-bold d-block text-body">Ganjaran (thawab)</span><span class="small text-muted">Tetapkan sasaran GP dan ganjaran untuk seorang anak atau sekumpulan</span></span>
         </a>
