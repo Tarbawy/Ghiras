@@ -6,7 +6,7 @@
 
 Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemantauan amalan, pembentukan sahsiah, motivasi, muhasabah dan penghargaan ibu bapa melalui gamifikasi. Setiap anak mempunyai pokok maya yang membesar daripada 🌰 Benih hingga 🌳🍎🌳 Kebun Kebaikan mengikut usaha dan istiqamahnya.
 
-## Status: Fasa 1 (MVP)
+## Status: Fasa 1 (MVP) dan Fasa 2 (Motivasi)
 
 | Modul | Status |
 |---|---|
@@ -21,13 +21,14 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Markah spontan untuk beberapa anak serentak, boleh dibatalkan jika tersilap; potongan pilihan (GP sahaja, tidak negatif) dengan pemulihan melalui tugasan dan renungan anak | ✅ |
 | Haiwan mengganggu pokok anak selepas potongan (ulat, siput, belalang… mengikut tahap) dan pergi selepas pemulihan disahkan | ✅ |
 | Ganjaran (thawab): sasaran GP perseorangan atau kumpulan, seminggu/sebulan/bilangan hari/hingga tarikh, boleh berulang; GP dan XP tidak ditolak | ✅ |
+| Kedai ganjaran 🛍️: ibu bapa menetapkan harga GP, anak memohon, GP ditolak hanya selepas kelulusan dan boleh dikembalikan; XP dan tahap pokok tidak berkurang | ✅ |
 | Misi khas 🎯: cabaran bertempoh perseorangan atau bersama, dengan tugasan harian, berturut-turut, berjumlah atau sekali siap; dikira daripada rekod amalan atau ditanda sendiri, dan disahkan sekali oleh ibu bapa | ✅ |
 | Lencana 🏅: sahsiah (diberi ibu bapa, boleh naik tahap, malap dan bersinar semula), ciptaan keluarga, dan automatik daripada rekod amalan; tidak mengubah XP atau GP | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
 | Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |
 
-Fasa seterusnya: 2 — kedai ganjaran · 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
+Fasa seterusnya: 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
 
 ## Teknologi
 
@@ -81,4 +82,5 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 - **Tarikh baligh** (`App\Services\Baligh`): boleh diisi dalam tarikh Masihi atau Hijrah, hanya untuk anak itu dan ibu bapanya. Halaman ini muncul untuk anak mulai umur 9 tahun Hijrah. Penukaran tarikh (`App\Support\Hijri`) menggunakan kalendar Umm al-Qura daripada sambungan PHP `intl`, dengan pelarasan sehari.
 - **Lencana** (`App\Services\Badges`): set sedia (`TRAITS`), syarat lencana automatik (`AUTO`) dan sejarah setiap lencana dalam `badge_events`.
 - **Misi khas** (`App\Services\Missions`): kemajuan dikira terus daripada rekod amalan atau tanda anak (`mission_ticks`); hanya pengesahan disimpan (`mission_awards`). Misi Ramadan yang disahkan memberi lencana Wira Ramadan.
+- **Kedai ganjaran** (`App\Services\Shop`): harga dikunci semasa anak memohon, permohonan yang menunggu menempah GP, dan kelulusan menolak GP dalam lejar (`redeem:{permohonan}`).
 - **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.

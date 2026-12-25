@@ -14,6 +14,7 @@ use App\Services\ProofPhotos;
 use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Settings;
+use App\Services\Shop;
 use App\Services\Tracker;
 use App\Services\TreeThreat;
 use App\Support\Audit;
@@ -53,6 +54,7 @@ class ChildController extends Controller
             'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id']),
             'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
             'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
+            'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
 
@@ -99,6 +101,41 @@ class ChildController extends Controller
             'c' => $c, 'board' => Rewards::board(Ctx::familyId(), (int) $c['id']),
             'given' => Rewards::given(Ctx::familyId(), (int) $c['id']),
         ]);
+    }
+
+    public function shop()
+    {
+        $c = $this->profile();
+        return view('child.shop', ['c' => $c, 'shop' => Shop::forChild(Ctx::familyId(), (int) $c['id'])]);
+    }
+
+    public function requestReward(Request $request)
+    {
+        $c = $this->profile();
+        $d = $request->validate(['item' => 'required|integer', 'note' => 'nullable|string|max:255'], [], ['note' => 'pesanan']);
+        try {
+            Shop::request(Ctx::familyId(), (int) $c['id'], (int) $d['item'], $d['note'] ?? null);
+        } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
+            return redirect()->route('child.shop')->with('danger', $e->getMessage());
+        }
+        return redirect()->route('child.shop')->with('success', 'Permohonan dihantar! Tunggu jawapan ayah atau ibu.');
+    }
+
+    public function withdrawReward(int $req)
+    {
+        $c = $this->profile();
+        try {
+            Shop::withdraw(Ctx::familyId(), (int) $c['id'], $req);
+        } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
+            return redirect()->route('child.shop')->with('danger', $e->getMessage());
+        }
+        return redirect()->route('child.shop')->with('success', 'Permohonan ditarik balik. GP kamu tidak terusik.');
     }
 
     public function activities(Request $request)

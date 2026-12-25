@@ -161,7 +161,7 @@
             <div><div class="fw-semibold">{{ $t['reason'] }}</div><div class="text-muted">{{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }} · {{ $t['source'] }}</div></div>
             <div class="text-end fw-bold text-nowrap">
                 @if($t['xp'])<div class="{{ $t['xp'] > 0 ? 'text-purple' : 'text-danger' }}">{{ $t['xp'] > 0 ? '+' : '' }}{{ $t['xp'] }} XP</div>@endif
-                @if($t['gp'])<div class="{{ $t['gp'] > 0 ? 'text-gold' : 'text-danger' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }} GP</div>@endif
+                @if($t['gp'])<div class="{{ $t['gp'] > 0 || $t['source'] === 'redeem' ? 'text-gold' : 'text-danger' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }} GP</div>@endif
             </div>
         </div>
     @empty

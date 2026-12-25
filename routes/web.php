@@ -15,6 +15,7 @@ use App\Http\Controllers\Parent\PointsController;
 use App\Http\Controllers\Parent\RecoveryController;
 use App\Http\Controllers\Parent\RewardController;
 use App\Http\Controllers\Parent\SettingsController;
+use App\Http\Controllers\Parent\ShopController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -108,6 +109,19 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::post('/ganjaran/serahan/{award}/batal', [RewardController::class, 'ungive'])->whereNumber('award')->name('rewards.ungive');
 
     Route::middleware('nostore')->group(function () {
+        Route::get('/kedai', [ShopController::class, 'index'])->name('shop');
+        Route::get('/kedai/baru', [ShopController::class, 'create'])->name('shop.create');
+        Route::post('/kedai/baru', [ShopController::class, 'store']);
+        Route::get('/kedai/{item}/edit', [ShopController::class, 'edit'])->whereNumber('item')->name('shop.edit');
+        Route::post('/kedai/{item}/edit', [ShopController::class, 'update'])->whereNumber('item');
+        Route::post('/kedai/{item}/papar', [ShopController::class, 'toggle'])->whereNumber('item')->name('shop.toggle');
+        Route::post('/kedai/{item}/padam', [ShopController::class, 'destroy'])->whereNumber('item')->name('shop.delete');
+        Route::post('/kedai/permohonan/{req}', [ShopController::class, 'decide'])->whereNumber('req')->name('shop.decide');
+        Route::post('/kedai/permohonan/{req}/serah', [ShopController::class, 'give'])->whereNumber('req')->name('shop.give');
+        Route::post('/kedai/permohonan/{req}/batal', [ShopController::class, 'refund'])->whereNumber('req')->name('shop.refund');
+    });
+
+    Route::middleware('nostore')->group(function () {
         Route::get('/misi', [MissionController::class, 'index'])->name('missions');
         Route::get('/misi/baru', [MissionController::class, 'create'])->name('missions.create');
         Route::post('/misi/baru', [MissionController::class, 'store']);
@@ -171,6 +185,9 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/pemulihan', [ChildController::class, 'recoveries'])->name('recovery');
         Route::get('/pemulihan/{tx}', [ChildController::class, 'recovery'])->whereNumber('tx')->name('recovery.show');
         Route::post('/pemulihan/{tx}', [ChildController::class, 'submitRecovery'])->whereNumber('tx');
+        Route::get('/kedai', [ChildController::class, 'shop'])->name('shop');
+        Route::post('/kedai', [ChildController::class, 'requestReward']);
+        Route::post('/kedai/{req}/tarik', [ChildController::class, 'withdrawReward'])->whereNumber('req')->name('shop.withdraw');
         Route::get('/misi', [ChildController::class, 'missions'])->name('missions');
         Route::post('/misi', [ChildController::class, 'tickMission']);
         Route::get('/lencana', [ChildController::class, 'badges'])->name('badges');

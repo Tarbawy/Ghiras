@@ -5,6 +5,7 @@ use App\Services\FamilyService;
 use App\Services\Growth;
 use App\Services\Missions;
 use App\Services\Rewards;
+use App\Services\Shop;
 use App\Services\Tracker;
 use App\Support\Sql;
 use Illuminate\Support\Facades\Artisan;
@@ -118,6 +119,14 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Rewards::save($fid, $pid, ['scope' => 'group', 'title' => 'Misi Berkelah', 'reward' => 'Berkelah sekeluarga', 'icon' => '🧺',
         'target_gp' => max(1000, (int) round(array_sum($avg) * 2.2, -2)), 'min_each' => 200, 'period' => 'date', 'starts_on' => $week, 'ends_on' => date('Y-m-d', strtotime('+6 days'))],
         array_fill_keys($ids, null));
+    // Kedai ganjaran: beberapa ganjaran, satu permohonan menunggu dan satu telah diluluskan
+    $shop = fn (string $icon, string $name, int $price, array $o = [], ?array $kids = null) => Shop::save($fid, $pid, $o + ['icon' => $icon, 'name' => $name, 'price' => $price], $kids ?? $ids);
+    $menu = $shop('🍽️', 'Pilih menu makan malam', 100, ['limit_per' => 'week']);
+    $ice = $shop('🍦', 'Keluar makan aiskrim', 400, ['note' => 'Pada hujung minggu', 'limit_per' => 'month']);
+    $shop('📚', 'Sebuah buku pilihan sendiri', 900);
+    $shop('⛺', 'Berkhemah di ruang tamu', 20000, ['limit_per' => 'once'], [$ids[0], $ids[1]]);
+    Shop::decide($fid, $pid, Shop::request($fid, $ids[1], $menu, null), true, 'Syabas, kamu rajin mengumpulnya!');
+    Shop::request($fid, $ids[0], $ice, 'Boleh tak hari Sabtu ini?');
     // Misi: satu hampir cukup, satu berjumlah, satu dijayakan bersama dan misi Ramadan akan datang
     $ago = fn (int $n) => date('Y-m-d', strtotime("-$n days"));
     $task = fn (string $name, string $icon, string $measure, ?int $target = null, ?string $unit = null, ?int $act = null) => ['activity_id' => $act, 'name' => $name, 'icon' => $icon, 'measure' => $measure, 'target' => $target, 'unit' => $unit];
