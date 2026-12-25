@@ -57,6 +57,16 @@
     </div>
 </a>
 
+@php $quests = array_merge($missions['running'], $missions['waiting']); @endphp
+@if($quests)
+<div class="g-card g-quest">
+    <div class="g-card-title justify-content-between"><span>🎯 Misi saya</span><a href="{{ route('child.missions') }}" class="small">Buka misi</a></div>
+    @foreach(array_slice($quests, 0, 2) as $u)
+        @include('partials.mission-head', ['forChild' => (int) $c['id'], 'first' => $loop->first])
+    @endforeach
+</div>
+@endif
+
 @php $goals = array_merge($rewards['waiting'], $rewards['running']); @endphp
 @if($goals)
 <div class="g-card">

@@ -29,6 +29,23 @@
 </a>
 @endif
 
+@if($missionsWaiting)
+<a href="{{ route('parent.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🎯</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $missionsWaiting }} misi telah cukup</span><span class="small text-muted">Sahkan supaya anak menerima bonusnya</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
+@if($missionsEnding)
+<a href="{{ route('parent.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">⏰</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ count($missionsEnding) }} misi hampir tamat</span>
+    @foreach(array_slice($missionsEnding, 0, 3) as $u)<span class="small text-muted d-block">{{ $u['mission']['title'] }} · {{ $u['child']['name'] ?? 'Bersama' }} · {{ $u['days_left'] ? 'tamat esok' : 'hari terakhir' }}</span>@endforeach</span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($pendingCount)
 <div class="g-card mb-3">
     <div class="g-card-title justify-content-between"><span>⏳ Menunggu pengesahan</span><a href="{{ route('parent.approvals') }}" class="small">Lihat semua ({{ $pendingCount }})</a></div>
@@ -65,6 +82,11 @@
 @endforelse
 
 <div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <a href="{{ route('parent.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🎯</span><span><span class="fw-bold d-block text-body">Misi khas</span><span class="small text-muted">Cabaran bertempoh seperti misi Ramadan atau hafazan sebulan</span></span>
+        </a>
+    </div>
     <div class="col-md-6">
         <a href="{{ route('parent.badges') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">🏅</span><span><span class="fw-bold d-block text-body">Lencana</span><span class="small text-muted">Iktiraf sahsiah anak seperti berani, jujur dan amanah</span></span>

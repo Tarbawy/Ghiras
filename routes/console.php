@@ -3,6 +3,7 @@
 use App\Services\Badges;
 use App\Services\FamilyService;
 use App\Services\Growth;
+use App\Services\Missions;
 use App\Services\Rewards;
 use App\Services\Tracker;
 use App\Support\Sql;
@@ -117,6 +118,25 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Rewards::save($fid, $pid, ['scope' => 'group', 'title' => 'Misi Berkelah', 'reward' => 'Berkelah sekeluarga', 'icon' => '🧺',
         'target_gp' => max(1000, (int) round(array_sum($avg) * 2.2, -2)), 'min_each' => 200, 'period' => 'date', 'starts_on' => $week, 'ends_on' => date('Y-m-d', strtotime('+6 days'))],
         array_fill_keys($ids, null));
+    // Misi: satu hampir cukup, satu berjumlah, satu dijayakan bersama dan misi Ramadan akan datang
+    $ago = fn (int $n) => date('Y-m-d', strtotime("-$n days"));
+    $task = fn (string $name, string $icon, string $measure, ?int $target = null, ?string $unit = null, ?int $act = null) => ['activity_id' => $act, 'name' => $name, 'icon' => $icon, 'measure' => $measure, 'target' => $target, 'unit' => $unit];
+    $mission = fn (string $title, string $icon, string $from, string $to, array $tasks, array $kids, array $o = []) => Missions::find($fid, Missions::save($fid, $pid,
+        $o + ['scope' => 'individual', 'title' => $title, 'icon' => $icon, 'starts_on' => $from, 'ends_on' => $to, 'bonus' => 50, 'tasks' => $tasks], $kids));
+    $m = $mission('Subuh Berjemaah 7 Hari', '🌅', $ago(6), date('Y-m-d', strtotime('+3 days')), [$task('Solat Subuh berjemaah', '🌅', 'streak', 7)], [$ids[0], $ids[2]]);
+    foreach ([6, 5, 4, 3, 2, 1, 0] as $d) {
+        Missions::tick($fid, $pid, true, $ids[2], array_key_first($m['tasks']), $ago($d), 'done');
+        if ($d) {
+            Missions::tick($fid, $ids[0], true, $ids[0], array_key_first($m['tasks']), $ago($d), 'done');
+        }
+    }
+    $m = $mission('Hafazan Surah al-Mulk', '🧠', $ago(9), date('Y-m-d', strtotime('+20 days')), [$task('Menghafaz Surah al-Mulk', '🧠', 'total', 30, 'ayat')], [$ids[0]], ['note' => 'Sedikit setiap hari, insya-Allah cukup.']);
+    foreach ([9 => 3, 7 => 3, 6 => 2, 4 => 3, 2 => 2, 1 => 2] as $d => $n) {
+        Missions::tick($fid, $ids[0], true, $ids[0], array_key_first($m['tasks']), $ago($d), 'done', $n);
+    }
+    $mission('Keluarga al-Quran', '👨‍👩‍👧‍👦', $ago(14), date('Y-m-d', strtotime('+15 days')), [$task('Membaca al-Quran', '📖', 'total', 300, null, (int) $acts['Membaca al-Quran'])], $ids, ['scope' => 'group']);
+    $r = Missions::ideas($fid)['ramadan'];
+    $mission($r['title'], $r['icon'], max($r['starts_on'], $ago(30)), $r['ends_on'], $r['tasks'], [$ids[0], $ids[1]], ['is_ramadan' => 1, 'bonus' => 200]);
     // Lencana: satu naik tahap, satu malap, satu ciptaan keluarga
     Badges::give($fid, $pid, [$ids[0]], 'berani', 'Berani keluar rumah waktu malam untuk membuang sampah');
     Badges::change($fid, $pid, $ids[0], 'berani', 'up', 'Sudah beberapa minggu berani melakukannya sendiri');

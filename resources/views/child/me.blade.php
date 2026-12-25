@@ -10,6 +10,9 @@
 <a href="{{ route('child.about') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🪪</span><span class="flex-grow-1"><span class="fw-bold d-block">Profil saya</span><span class="small text-muted">Cita-cita, hobi, makanan kegemaran dan lain-lain</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
+<a href="{{ route('child.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🎯</span><span class="flex-grow-1"><span class="fw-bold d-block">Misi saya</span><span class="small text-muted">Cabaran sekarang dan misi yang telah kamu jayakan</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
 <a href="{{ route('child.badges') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🏅</span><span class="flex-grow-1"><span class="fw-bold d-block">Lencana saya</span><span class="small text-muted">Sifat baik dan pencapaian kamu</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
