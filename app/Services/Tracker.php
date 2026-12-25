@@ -76,6 +76,7 @@ final class Tracker
         $b30 = ($streak > 0 && $streak % 30 === 0) ? Settings::int($familyId, 'streak30_bonus') : 0;
         self::settle($familyId, $childId, "streak7:$childId:$date", $b7, $b7, 'bonus', "Bonus istiqamah $streak hari", $by);
         self::settle($familyId, $childId, "streak30:$childId:$date", $b30, $b30, 'bonus', "Bonus istiqamah $streak hari", $by);
+        Badges::sync($familyId, $childId);
     }
 
     // ================== Rekod amalan ==================

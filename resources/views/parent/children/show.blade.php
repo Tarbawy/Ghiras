@@ -42,6 +42,11 @@
     <a href="{{ route('parent.children.growth', $child['id']) }}"><span>📏</span>Tumbesaran<small>Umur, tinggi, berat</small></a>
 </div>
 
+<div class="g-card mb-3">
+    <div class="g-card-title justify-content-between"><span>🏅 Lencana</span><a href="{{ route('parent.badges.give', ['anak' => $child['id']]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Beri lencana</a></div>
+    @include('partials.badge-row', ['badges' => $badges, 'childId' => $child['id']])
+</div>
+
 <div class="g-card">
     <div class="g-card-title">📅 7 hari terakhir</div>
     @include('partials.week', ['week' => $week])

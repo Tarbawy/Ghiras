@@ -21,11 +21,12 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Markah spontan untuk beberapa anak serentak, boleh dibatalkan jika tersilap; potongan pilihan (GP sahaja, tidak negatif) dengan pemulihan melalui tugasan dan renungan anak | ✅ |
 | Haiwan mengganggu pokok anak selepas potongan (ulat, siput, belalang… mengikut tahap) dan pergi selepas pemulihan disahkan | ✅ |
 | Ganjaran (thawab): sasaran GP perseorangan atau kumpulan, seminggu/sebulan/bilangan hari/hingga tarikh, boleh berulang; GP dan XP tidak ditolak | ✅ |
+| Lencana 🏅: sahsiah (diberi ibu bapa, boleh naik tahap, malap dan bersinar semula), ciptaan keluarga, dan automatik daripada rekod amalan; tidak mengubah XP atau GP | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
 | Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |
 
-Fasa seterusnya: 2 — lencana, misi & kedai ganjaran · 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
+Fasa seterusnya: 2 — misi & kedai ganjaran · 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
 
 ## Teknologi
 
@@ -77,4 +78,5 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 - **Nota dan gambar bukti**: gambar dikecilkan, metadata lokasi dibuang, dan disimpan di `storage/app/private/bukti` (bukan `public/`). Sertakan folder ini dalam sandaran.
 - **Jejak Tumbesaran** (`App\Services\Growth`): tinggi, berat, tapak kaki, pinggang, saiz kasut dan baju dari semasa ke semasa, dengan umur Masihi dan Hijrah. Ibu bapa mendapat analisis berbanding rujukan WHO 0-19 tahun (`resources/data/who-growth.php`); anak hanya melihat pertambahannya sendiri, tanpa label berat badan.
 - **Tarikh baligh** (`App\Services\Baligh`): boleh diisi dalam tarikh Masihi atau Hijrah, hanya untuk anak itu dan ibu bapanya. Halaman ini muncul untuk anak mulai umur 9 tahun Hijrah. Penukaran tarikh (`App\Support\Hijri`) menggunakan kalendar Umm al-Qura daripada sambungan PHP `intl`, dengan pelarasan sehari.
+- **Lencana** (`App\Services\Badges`): set sedia (`TRAITS`), syarat lencana automatik (`AUTO`) dan sejarah setiap lencana dalam `badge_events`.
 - **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.
