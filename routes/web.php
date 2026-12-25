@@ -52,6 +52,8 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
     Route::get('/anak/{child}', [ChildrenController::class, 'show'])->whereNumber('child')->name('children.show');
     Route::get('/anak/{child}/edit', [ChildrenController::class, 'edit'])->whereNumber('child')->name('children.edit');
     Route::post('/anak/{child}/edit', [ChildrenController::class, 'update'])->whereNumber('child');
+    Route::post('/anak/{child}/paparan', [ChildrenController::class, 'view'])->whereNumber('child')->name('children.view');
+    Route::post('/anak/paparan/tamat', [ChildrenController::class, 'stopView'])->name('children.view.stop');
     Route::post('/anak/{child}/rekod', [ChildrenController::class, 'record'])->whereNumber('child')->name('children.record');
     Route::post('/anak/{child}/uzur', [ChildrenController::class, 'excuse'])->whereNumber('child')->name('children.excuse');
     Route::get('/anak/{child}/amalan', [ChildrenController::class, 'assignments'])->whereNumber('child')->name('children.assignments');

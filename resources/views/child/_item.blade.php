@@ -2,7 +2,7 @@
 @php
     $st = $it['status'];
     [$lbl, $ico] = status_meta($st);
-    $locked = $it['verification'] === 'parent' || in_array($st, ['excused', 'na', 'not_done'], true) || ($it['log'] && (int) $it['log']['logged_by'] !== auth()->id() && $st !== 'rejected');
+    $locked = $it['verification'] === 'parent' || in_array($st, ['excused', 'na', 'not_done'], true) || ($it['log'] && (int) $it['log']['logged_by'] !== \App\Support\Ctx::actorId() && $st !== 'rejected');
     $checkIcon = ['done' => '✅', 'partial' => '🟡', 'pending' => '⏳', 'rejected' => '↩️', 'excused' => '⚪', 'na' => '➖', 'not_done' => '❌'][$st] ?? '';
     // Borang khas, nota atau gambar: buka halaman butiran supaya tulisan anak tidak terpadam dengan sekali tekan
     $entryUrl = route('child.entry', ['activity' => $it['activity_id'], 'tarikh' => $date]);

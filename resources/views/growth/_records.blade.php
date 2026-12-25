@@ -13,10 +13,10 @@
                         @if($r[$k] !== null)<span class="g-chip">{{ $icon }} {{ $label }} <bdi>{{ $r[$k] }}</bdi></span>@endif
                     @endforeach
                 </div>
-                <div class="small text-muted">@if($at = Growth::ages($c, $r['measured_on'])){{ umur($at['masihi']) }} · {{ umur($at['hijri']) }} Hijrah · @endif Direkod oleh {{ (int) $r['recorded_by'] === (int) auth()->id() ? ($isParent ? 'anda' : 'kamu') : ($r['recorder'] ?? 'pengguna lama') }}</div>
+                <div class="small text-muted">@if($at = Growth::ages($c, $r['measured_on'])){{ umur($at['masihi']) }} · {{ umur($at['hijri']) }} Hijrah · @endif Direkod oleh {{ (int) $r['recorded_by'] === \App\Support\Ctx::actorId() ? ($isParent ? 'anda' : 'kamu') : ($r['recorder'] ?? 'pengguna lama') }}</div>
                 @if($r['note'])<div class="small g-pre"><bdi>{{ $r['note'] }}</bdi></div>@endif
             </div>
-            @if(Growth::canEdit($r, (int) auth()->id(), $isParent))
+            @if(Growth::canEdit($r, \App\Support\Ctx::actorId(), $isParent))
                 <div class="d-flex gap-1 align-items-start">
                     <a href="{{ $url('growth', ['ubah' => $r['id']]) }}#ukur" class="btn btn-sm btn-light border" title="Betulkan" aria-label="Betulkan rekod {{ tarikh($r['measured_on'], false) }}"><i class="bi bi-pencil"></i></a>
                     <form method="post" action="{{ $url('growth.delete', ['record' => $r['id']]) }}" data-confirm="Padam rekod ukuran ini?">@csrf<button class="btn btn-sm btn-light border text-danger" title="Padam" aria-label="Padam rekod {{ tarikh($r['measured_on'], false) }}"><i class="bi bi-trash"></i></button></form>

@@ -66,4 +66,5 @@
     <form method="post" action="{{ route('switch') }}" class="d-grid">@csrf<button class="btn btn-light border"><i class="bi bi-people"></i> Tukar profil</button></form>
     <form method="post" action="{{ route('logout') }}" class="d-grid">@csrf<button class="btn btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Log keluar</button></form>
 </div>
+@include('partials.parents-can-view')
 @endsection

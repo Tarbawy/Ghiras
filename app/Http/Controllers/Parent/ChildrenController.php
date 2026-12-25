@@ -133,6 +133,21 @@ class ChildrenController extends Controller
         return redirect()->route('parent.children.show', $child)->with('success', 'Profil dikemas kini.');
     }
 
+    /** Mod lihat sahaja: buka paparan anak tanpa PIN. Sekatan sebenar berada dalam EnsureRole. */
+    public function view(int $child)
+    {
+        $this->child($child);
+        session(['view_child' => $child]);
+        Audit::log('child.view', 'user', $child);
+        return redirect()->route('child.home');
+    }
+
+    public function stopView()
+    {
+        $id = session()->pull('view_child');
+        return $id ? redirect()->route('parent.children.show', $id) : redirect()->route('parent.children');
+    }
+
     /** Profil diri yang ditulis oleh anak (baca sahaja: suara anak sendiri). */
     public function about(int $child)
     {
