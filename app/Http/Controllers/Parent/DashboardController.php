@@ -9,6 +9,7 @@ use App\Services\Missions;
 use App\Services\Progress;
 use App\Services\Recovery;
 use App\Services\Rewards;
+use App\Services\Shop;
 use App\Services\Tracker;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -38,6 +39,7 @@ class DashboardController extends Controller
             'recoveryWaiting' => Recovery::waitingCount($fid),
             'waitingTalk' => Feelings::waitingForTalk($fid),
             'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
+            'shopWaiting' => Shop::waiting($fid),
             'family' => Ctx::family(),
         ]);
     }

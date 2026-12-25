@@ -77,6 +77,20 @@
 </div>
 @endif
 
+@if($shop)
+<a href="{{ route('child.shop') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🛍️</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Kedai ganjaran</span><span class="small text-muted">
+        @if($shop['owed'])🎉 {{ $shop['owed'] }} ganjaran diluluskan! Tunggu ayah atau ibu menyerahkannya
+        @elseif($shop['pending'])⏳ {{ $shop['pending'] }} permohonan menunggu jawapan
+        @elseif($shop['rejected'])💌 Ada pesanan ayah atau ibu tentang permohonan kamu
+        @elseif($shop['open'])Kamu boleh menebus {{ $shop['open'] }} ganjaran dengan GP kamu
+        @else Kumpul GP untuk ganjaran pilihan kamu @endif
+    </span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @php $feel = $card['feeling']; $moods = \App\Services\Feelings::MOODS; @endphp
 <div class="g-card">
     <div class="g-card-title justify-content-between"><span>💗 Perasaan saya hari ini</span>@if($feel)<a href="{{ route('child.feelings') }}" class="small">Lihat atau ubah</a>@endif</div>

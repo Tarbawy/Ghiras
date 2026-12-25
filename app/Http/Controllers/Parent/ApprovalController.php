@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
 use App\Services\Recovery;
+use App\Services\Shop;
 use App\Services\Tracker;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -20,7 +21,8 @@ class ApprovalController extends Controller
              WHERE l.family_id = ? AND l.status = 'pending' ORDER BY l.log_date DESC, u.name, l.id",
             [Ctx::familyId()]
         );
-        return view('parent.approvals', ['items' => $items, 'recoveryWaiting' => Recovery::waitingCount(Ctx::familyId())]);
+        return view('parent.approvals', ['items' => $items, 'recoveryWaiting' => Recovery::waitingCount(Ctx::familyId()),
+            'shopWaiting' => Shop::waiting(Ctx::familyId())]);
     }
 
     public function decide(Request $request)

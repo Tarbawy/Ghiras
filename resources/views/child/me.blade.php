@@ -19,6 +19,9 @@
 <a href="{{ route('child.rewards') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🎁</span><span class="flex-grow-1"><span class="fw-bold d-block">Ganjaran saya</span><span class="small text-muted">Sasaran sekarang dan ganjaran yang telah diterima</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
+<a href="{{ route('child.shop') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🛍️</span><span class="flex-grow-1"><span class="fw-bold d-block">Kedai ganjaran</span><span class="small text-muted">Tebus GP kamu dengan ganjaran daripada ayah dan ibu</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
 <a href="{{ route('child.growth') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">📏</span><span class="flex-grow-1"><span class="fw-bold d-block">Jejak Tumbesaran</span><span class="small text-muted">Umur, tinggi, berat dan saiz kamu dari semasa ke semasa</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
@@ -59,7 +62,7 @@
             <div><div class="fw-semibold">{{ $t['reason'] }}</div>@if($t['source'] === 'deduction')<a href="{{ route('child.recovery') }}">Lihat pemulihan</a>@endif<div class="text-muted">{{ \Carbon\Carbon::parse($t['created_at'])->format('d/m H:i') }}</div></div>
             <div class="text-end fw-bold text-nowrap">
                 @if($t['xp'])<div class="{{ $t['xp'] > 0 ? 'text-purple' : 'text-danger' }}">{{ $t['xp'] > 0 ? '+' : '' }}{{ $t['xp'] }} XP</div>@endif
-                @if($t['gp'])<div class="{{ $t['gp'] > 0 ? 'text-gold' : 'text-danger' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }} GP</div>@endif
+                @if($t['gp'])<div class="{{ $t['gp'] > 0 || $t['source'] === 'redeem' ? 'text-gold' : 'text-danger' }}">{{ $t['gp'] > 0 ? '+' : '' }}{{ $t['gp'] }} GP</div>@endif
             </div>
         </div>
     @empty
