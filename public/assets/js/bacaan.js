@@ -16,22 +16,29 @@
       localStorage.setItem('ghiras-quran-size', size);
       paint();
     }));
-    const tr = document.querySelector('[data-quran-tr]');
-    const show = (on) => {
-      box.classList.toggle('with-tr', on);
-      tr.textContent = on ? 'Sembunyikan maksud' : 'Papar maksud';
-      tr.setAttribute('aria-pressed', on);
-    };
-    if (tr) {
-      show(localStorage.getItem('ghiras-quran-tr') !== '0');
-      tr.addEventListener('click', (e) => {
-        e.preventDefault();
-        const on = !box.classList.contains('with-tr');
-        localStorage.setItem('ghiras-quran-tr', on ? '1' : '0');
-        show(on);
-      });
-    }
   }
+
+  // Butang terjemahan: tekan untuk papar, tekan lagi untuk sembunyi (cth. semasa menghafaz). Pilihan diingat bagi setiap pengguna.
+  function translation(root) {
+    const btn = root.querySelector('[data-quran-tr]');
+    const text = root.querySelector('[data-quran]');
+    if (!btn || !text) return;
+    const key = 'ghiras-quran-tr-' + btn.dataset.quranTr;
+    const show = (on) => {
+      text.classList.toggle('with-tr', on);
+      btn.setAttribute('aria-expanded', on);
+      btn.querySelector('span').textContent = on ? 'Sembunyikan terjemahan' : 'Papar terjemahan';
+      btn.querySelector('i').className = on ? 'bi bi-eye-slash' : 'bi bi-eye';
+    };
+    show(localStorage.getItem(key) !== '0');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const on = !text.classList.contains('with-tr');
+      localStorage.setItem(key, on ? '1' : '0');
+      show(on);
+    });
+  }
+  if (box) translation(document);
 
   // Rakaman daripada pelayar tidak menyimpan tempohnya: lompat ke hujung sekali supaya bar masa berfungsi
   function fixDuration(audio) {
@@ -66,6 +73,7 @@
         if (mine !== no) return;
         const keep = form.querySelector('[name="split"]:checked')?.value;
         out.innerHTML = html;
+        translation(out);
         if (keep === '0') { const r = out.querySelector('[name="split"][value="0"]'); if (r) r.checked = true; }
       } catch (err) {
         if (mine === no) out.textContent = err.message === 'pelayan'

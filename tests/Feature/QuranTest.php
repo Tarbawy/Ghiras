@@ -331,7 +331,7 @@ class QuranTest extends TestCase
             $id = $this->task();
             $this->asChild($this->ali)->get(route('child.quran.show', $id))->assertSee('Maksud 112:4')->assertSee('Basmeih')->assertSee('g-quran with-tr', false);
             $this->asParent()->get(route('parent.quran.show', $id))->assertSee('Maksud 112:4')->assertDontSee('belum dimuat turun');
-            $this->asParent()->get(route('parent.quran.preview', ['surah' => 31, 'from_ayah' => 12, 'to_ayah' => 13]))->assertSee('Maksud 31:13');
+            $this->asParent()->get(route('parent.quran.preview', ['surah' => 31, 'from_ayah' => 12, 'to_ayah' => 13]))->assertSee('Maksud 31:13')->assertSee('data-quran-tr=', false);
             unlink($path);
             $this->asParent()->get(route('parent.quran.show', $id))->assertOk()->assertSee('belum dimuat turun');
         } finally {
