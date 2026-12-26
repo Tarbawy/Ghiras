@@ -7,6 +7,7 @@ use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Messages;
 use App\Services\Muhasabah;
+use App\Services\Notices;
 use App\Services\Progress;
 use App\Services\Reports;
 use App\Services\Settings;
@@ -59,6 +60,7 @@ class ReflectionController extends Controller
         if ($date !== $d['date']) {
             return redirect()->route('child.reflections')->withInput()->with('danger', 'Tarikh itu sudah berlalu. Simpan muhasabah kamu untuk hari ini.');
         }
+        $told = (bool) (Muhasabah::on((int) $c['id'], $date)['is_shared'] ?? false);
         try {
             Muhasabah::save(Ctx::familyId(), (int) $c['id'], $date, $d, $d['share'] === '1');
         } catch (RuntimeException $e) {
@@ -66,6 +68,9 @@ class ReflectionController extends Controller
                 throw $e;
             }
             return back()->withInput()->with('danger', $e->getMessage());
+        }
+        if ($d['share'] === '1' && !$told) {
+            Notices::parents(Ctx::familyId(), (int) $c['id'], 'reflection');
         }
         // Perasaan hari ini dicatat di tempat yang sama dengan "Perasaan saya"; catatan sedia ada tidak ditimpa
         if (!empty($d['mood']) && $date === today_str() && !Feelings::on((int) $c['id'], $date)) {

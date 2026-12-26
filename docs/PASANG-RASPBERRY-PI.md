@@ -209,6 +209,24 @@ cd /var/www/ghiras && bash deploy/update.sh
 
 Skrip ini: mod penyelenggaraan → `git pull` → `composer install` → migrasi & data asas → cache → aktif semula.
 
+## 7a. Notifikasi dan peringatan malam
+
+Notifikasi memerlukan alamat **HTTPS** (langkah 6a atau 6b) dan sambungan internet pada Pi. Kunci notifikasi dijana sendiri; tiada tetapan diperlukan. Setiap ahli keluarga menghidupkannya pada telefon masing-masing:
+
+- Ibu bapa: **Tetapan → Notifikasi pada telefon ini**. Anak: **Saya → Notifikasi pada telefon ini**.
+- iPhone/iPad: pasang Ghiras di skrin utama dahulu (Safari → Kongsi → *Add to Home Screen*), kemudian buka dari ikon itu.
+
+**Peringatan malam** memerlukan jadual automatik (cron). Pasang sekali sahaja, sebagai pengguna anda sendiri. Arahan ini mengekalkan jadual lain yang sedia ada:
+
+```bash
+(crontab -l 2>/dev/null | grep -v 'ghiras:ingatan'; echo '*/5 * * * * cd /var/www/ghiras && /usr/bin/php8.6 artisan ghiras:ingatan >/dev/null 2>&1') | crontab -
+crontab -l        # pastikan jadual lain masih ada
+```
+
+Pada hosting cPanel: **Cron Jobs → setiap 5 minit** → `php /home/<akaun>/<folder>/artisan ghiras:ingatan`.
+
+Jangan tukar `APP_KEY` selepas ini: kunci notifikasi disulitkan dengannya, dan setiap telefon perlu mendaftar semula jika ia berubah.
+
 ## 8. Data demo (pilihan, untuk mencuba)
 
 ```bash
@@ -228,6 +246,7 @@ mariadb-dump -u ghiras -p ghiras | gzip > ~/ghiras-$(date +%F).sql.gz
 
 | Gejala | Semak |
 |---|---|
+| Notis percubaan tidak sampai | `grep Notifikasi storage/logs/laravel.log`; pastikan Pi ada internet dan alamat ialah https |
 | 502 Bad Gateway | `sudo systemctl status php8.6-fpm`, soket `/run/php/php8.6-fpm-ghiras.sock` wujud |
 | 500 Server Error | `tail -50 storage/logs/laravel.log` dan `/var/log/php8.6-fpm-ghiras.log` |
 | Permission denied pada storage | ulang arahan `setfacl` di langkah 3 |

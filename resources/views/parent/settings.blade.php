@@ -47,6 +47,26 @@
         <button class="btn btn-primary">Simpan tetapan</button>
     </form>
 
+    @include('partials.notifikasi', ['kids' => false])
+    <form method="post" action="{{ route('parent.settings.reminders') }}" class="g-card">
+        @csrf
+        <div class="g-card-title">⏰ Peringatan malam</div>
+        <p class="small text-muted">Dihantar sekali sehari kepada telefon yang menghidupkan notifikasi, dan hanya jika ada yang belum selesai. Anak dalam tempoh asrama tidak menerimanya.</p>
+        @foreach(['remind_child' => ['Ingatkan anak yang belum menanda amalan', '22:00'], 'remind_parent' => ['Ringkasan perkara yang menunggu semakan saya', '23:59']] as $k => [$label, $max])
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="form-check form-switch flex-grow-1 mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" name="{{ $k }}" value="1" id="{{ $k }}" @checked($s[$k] === '1')>
+                <label class="form-check-label" for="{{ $k }}">{{ $label }}</label>
+            </div>
+            <input type="time" class="form-control" style="width:auto" name="{{ $k }}_at" value="{{ old($k . '_at', $s[$k . '_at']) }}" max="{{ $max }}" required aria-label="Masa: {{ $label }}">
+        </div>
+        @endforeach
+        @unless(\App\Services\Notices::running())
+            <div class="alert alert-warning small">Peringatan malam belum berjalan kerana jadual automatik (cron) pada pelayan belum dipasang atau terhenti. Lihat bahagian <strong>Peringatan malam</strong> dalam panduan pemasangan. Notifikasi lain tetap berfungsi.</div>
+        @endunless
+        <button class="btn btn-primary">Simpan masa</button>
+    </form>
+
     <div class="g-card g-kids-card" id="app-anak">
         <div class="g-card-title">📱 App Ghiras Anak</div>
         <div class="d-flex gap-3 align-items-start">

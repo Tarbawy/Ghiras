@@ -130,12 +130,14 @@ final class Tracker
      * Anak merekod amalan.
      * @param string $mode 'done' | 'partial' | 'undo'
      * @param array $extra 'details' => butiran borang yang telah disahkan (ActivityForms::validate), 'photo' => laluan gambar baharu
+     * @param ?string $madeOn hari anak menandanya, bagi rekod luar talian yang baru sampai (OfflineSync); had rekod lewat dikira dari hari itu
      */
-    public static function childRecord(int $familyId, int $childId, int $activityId, string $date, string $mode, int $qty = 1, ?string $note = null, ?int $logId = null, array $extra = []): array
+    public static function childRecord(int $familyId, int $childId, int $activityId, string $date, string $mode, int $qty = 1, ?string $note = null, ?int $logId = null, array $extra = [], ?string $madeOn = null): array
     {
         $act = self::assignment($childId, $activityId);
         $back = Settings::int($familyId, 'backfill_days');
-        if ($date > today_str() || $date < date('Y-m-d', strtotime("-$back days"))) {
+        $madeOn ??= today_str();
+        if ($date > $madeOn || $date < date('Y-m-d', strtotime("$madeOn -$back days"))) {
             throw new RuntimeException('Tarikh ini tidak boleh direkod lagi.');
         }
         if ($act['verification'] === 'parent') {

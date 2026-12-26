@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Rules\Emoji;
 use App\Services\FamilyService;
+use App\Services\Notices;
 use App\Services\Progress;
 use App\Services\Rewards;
 use App\Services\Shop;
@@ -107,6 +108,7 @@ class ShopController extends Controller
         return $this->attempt(function () use ($d, $req) {
             $ok = $d['action'] === 'approve';
             $r = Shop::decide(Ctx::familyId(), auth()->id(), $req, $ok, $d['message'] ?? null);
+            Notices::children(Ctx::familyId(), [$r['child_id']], 'shop');
             return $ok ? num($r['price']) . ' GP ditolak. Tandakan setelah ganjaran diserahkan kepada anak.' : 'Pesanan dihantar kepada anak. Tiada GP ditolak.';
         });
     }

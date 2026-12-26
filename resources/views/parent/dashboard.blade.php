@@ -11,6 +11,7 @@
     </div>
 </div>
 
+@include('partials.notifikasi-ajak', ['kids' => false])
 @foreach($waitingTalk as $w)
 <a href="{{ route('parent.children.feelings', $w['child_id']) }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">{{ \App\Services\Feelings::MOODS[$w['mood']][0] }}</span>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Child;
 
 use App\Http\Controllers\Controller;
 use App\Services\Hadiths;
+use App\Services\Notices;
 use App\Services\Recordings;
 use App\Support\Ctx;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class HadithController extends Controller
             }
             return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $e->getMessage()], 422) : back()->withInput()->with('danger', $e->getMessage());
         }
+        Notices::parents(Ctx::familyId(), Ctx::actorId(), 'hadith');
         session()->flash('success', 'MasyaAllah, sudah dihantar! Ayah atau ibu akan menyemaknya. 🌟');
         return $request->expectsJson() ? response()->json(['ok' => true]) : redirect()->route('child.hadith');
     }

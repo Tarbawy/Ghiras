@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
+use App\Services\Notices;
 use App\Services\Progress;
 use App\Services\Recovery;
 use App\Services\Settings;
@@ -86,6 +87,9 @@ class PointsController extends Controller
             });
         } catch (RuntimeException $e) {
             return back()->withInput()->with('danger', $e->getMessage());
+        }
+        if ($task) {
+            Notices::children($fid, $d['children'], 'task');
         }
         $msg = $d['type'] === 'bonus'
             ? "+{$d['points']} XP & GP diberikan kepada $n anak. Barakallahu fikum!"

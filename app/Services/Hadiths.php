@@ -311,7 +311,7 @@ final class Hadiths
                 }
             }
             Audit::log($approve ? 'hadith.confirm' : 'hadith.return', 'hadith_step', $stepId, ['child' => (int) $t['child_id']]);
-            return $s + ['title' => $t['title']];
+            return $s + ['title' => $t['title'], 'child_id' => $t['child_id']];
         });
     }
 

@@ -13,6 +13,8 @@ use App\Services\Journal;
 use App\Services\Messages;
 use App\Services\Missions;
 use App\Services\Muhasabah;
+use App\Services\Notices;
+use App\Services\OfflineSync;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
 use App\Services\QuranTasks;
@@ -125,6 +127,7 @@ class ChildController extends Controller
         $d = $request->validate(['item' => 'required|integer', 'note' => 'nullable|string|max:255'], [], ['note' => 'pesanan']);
         try {
             Shop::request(Ctx::familyId(), (int) $c['id'], (int) $d['item'], $d['note'] ?? null);
+            Notices::parents(Ctx::familyId(), (int) $c['id'], 'shop');
         } catch (RuntimeException $e) {
             if ($e instanceof \PDOException) {
                 throw $e;
@@ -161,6 +164,43 @@ class ChildController extends Controller
         ]);
     }
 
+    /** Medan tambahan daripada segerak.js: kod rekod, anak yang menandanya dan hari ia ditanda. */
+    private const SYNC_RULES = ['op' => 'nullable|uuid', 'child' => 'nullable|integer', 'made_on' => 'nullable|date_format:Y-m-d'];
+
+    /** Rekod dalam telefon milik anak lain (peranti dikongsi): jangan terima, dan biarkan ia menunggu anak itu masuk. */
+    private function wrongChild(array $d, array $c): ?\Illuminate\Http\JsonResponse
+    {
+        return isset($d['child']) && (int) $d['child'] !== (int) $c['id'] ? response()->json(['ok' => false, 'error' => 'Rekod ini milik profil lain.'], 409) : null;
+    }
+
+    /** Terima satu rekod amalan, secara langsung atau yang disimpan dalam telefon semasa tiada internet. */
+    private function receive(array $c, array $d, callable $save): array
+    {
+        [$fid, $cid] = [Ctx::familyId(), (int) $c['id']];
+        $madeOn = OfflineSync::madeOn($d['made_on'] ?? null, $d['date']);
+        $r = OfflineSync::once($cid, $d['op'] ?? null, fn () => $save($madeOn));
+        if (isset($r['again'])) {
+            return ['status' => Sql::value('SELECT status FROM activity_logs WHERE child_id = ? AND activity_id = ? AND log_date = ? ORDER BY id DESC LIMIT 1',
+                [$cid, $d['activity_id'], $d['date']])];
+        }
+        if ($d['date'] < today_str() && $madeOn < today_str() && $r['status'] !== null) {
+            Tracker::raiseStreaks($fid, $cid, $d['date'], $cid);
+        }
+        if ($r['status'] === 'pending') {
+            Notices::parents($fid, $cid, 'approval');
+        }
+        return $r;
+    }
+
+    /** Untuk segerak.js: token borang yang segar dan bekalan skrin rekod luar talian. Hanya untuk anak yang log masuk sendiri. */
+    public function sync(Request $request)
+    {
+        abort_if(Ctx::viewing(), 403);
+        $c = $this->profile();
+        return response()->json(['child' => (int) $c['id'], 'name' => $c['name'], 'token' => csrf_token()]
+            + ($request->boolean('ringkas') ? [] : ['days' => OfflineSync::pack(Ctx::familyId(), (int) $c['id'])]));
+    }
+
     public function record(Request $request)
     {
         $c = $this->profile();
@@ -171,11 +211,17 @@ class ChildController extends Controller
             'qty' => 'nullable|integer|min:1|max:999',
             'log_id' => 'nullable|integer',
             'note' => 'nullable|string|max:255',
-        ]);
+        ] + self::SYNC_RULES);
+        if ($wrong = $this->wrongChild($d, $c)) {
+            return $wrong;
+        }
         try {
-            $r = Tracker::childRecord(Ctx::familyId(), (int) $c['id'], (int) $d['activity_id'], $d['date'], $d['mode'],
-                (int) ($d['qty'] ?? 1), $d['note'] ?? null, isset($d['log_id']) ? (int) $d['log_id'] : null);
+            $r = $this->receive($c, $d, fn (string $madeOn) => Tracker::childRecord(Ctx::familyId(), (int) $c['id'], (int) $d['activity_id'], $d['date'], $d['mode'],
+                (int) ($d['qty'] ?? 1), $d['note'] ?? null, isset($d['log_id']) ? (int) $d['log_id'] : null, [], $madeOn));
         } catch (RuntimeException $e) {
+            if ($e instanceof \PDOException) {
+                throw $e;
+            }
             return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $e->getMessage()], 422) : back()->with('danger', $e->getMessage());
         }
         if ($request->expectsJson()) {
@@ -204,9 +250,9 @@ class ChildController extends Controller
     }
 
     /** Amalan yang boleh direkod sendiri oleh anak pada tarikh ini, bersama rekod sedia ada (jika ada). */
-    private function entryItem(array $c, int $activity, string $date, ?int $logId): array
+    private function entryItem(array $c, int $activity, string $date, ?int $logId, bool $anyDate = false): array
     {
-        abort_unless(in_array($date, $this->allowedDates(), true), 404);
+        abort_unless($anyDate || in_array($date, $this->allowedDates(), true), 404);
         $items = Progress::dayItems((int) $c['id'], $date);
         foreach (array_merge($items['scheduled'], $items['repeatable']) as $it) {
             if ((int) $it['activity_id'] !== $activity || $it['verification'] === 'parent') {
@@ -240,21 +286,31 @@ class ChildController extends Controller
         $d = $request->validate([
             'date' => 'required|date_format:Y-m-d', 'log_id' => 'nullable|integer', 'qty' => 'nullable|integer|min:1|max:999',
             'note' => 'nullable|string|max:255', 'photo' => 'nullable|file|max:8192', 'f' => 'nullable|array', 'r' => 'nullable|array',
-        ]);
-        [$it] = $this->entryItem($c, $activity, $d['date'], isset($d['log_id']) ? (int) $d['log_id'] : null);
+        ] + self::SYNC_RULES);
+        if ($wrong = $this->wrongChild($d, $c)) {
+            return $wrong;
+        }
+        // Had tarikh bagi rekod luar talian disemak dalam Tracker::childRecord
+        [$it] = $this->entryItem($c, $activity, $d['date'], isset($d['log_id']) ? (int) $d['log_id'] : null, isset($d['made_on']));
         $extra = ActivityForms::hasForm($it) ? ['details' => ActivityForms::validate($it, $d['f'] ?? [], $d['r'] ?? [])] : [];
         try {
             if ($request->hasFile('photo') && $it['photo_mode'] !== 'off') {
                 $extra['photo'] = ProofPhotos::store($request->file('photo'), Ctx::familyId());
             }
-            $r = Tracker::childRecord(Ctx::familyId(), (int) $c['id'], $activity, $d['date'], 'done', (int) ($d['qty'] ?? 1),
-                $d['note'] ?? null, isset($d['log_id']) ? (int) $d['log_id'] : null, $extra);
+            $r = $this->receive($c, ['activity_id' => $activity] + $d, fn (string $madeOn) => Tracker::childRecord(Ctx::familyId(), (int) $c['id'], $activity, $d['date'], 'done',
+                (int) ($d['qty'] ?? 1), $d['note'] ?? null, isset($d['log_id']) ? (int) $d['log_id'] : null, $extra, $madeOn));
+            if (!isset($r['log_id'])) {
+                ProofPhotos::delete($extra['photo'] ?? null); // rekod ini telah diterima lebih awal
+            }
         } catch (\Throwable $e) {
             ProofPhotos::delete($extra['photo'] ?? null);
             if (!$e instanceof RuntimeException || $e instanceof \PDOException) {
                 throw $e;
             }
-            return back()->withInput()->with('danger', $e->getMessage());
+            return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $e->getMessage()], 422) : back()->withInput()->with('danger', $e->getMessage());
+        }
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'status' => $r['status'], 'message' => $this->recordMessage($r['status'])]);
         }
         return $this->toActivity($d['date'], $activity)->with('success', $this->recordMessage($r['status']));
     }
@@ -280,7 +336,11 @@ class ChildController extends Controller
         $c = $this->profile();
         $d = $request->validate(['mood' => ['required', Rule::in(array_keys(Feelings::MOODS))], 'note' => 'nullable|string|max:500'],
             ['mood.required' => 'Pilih satu wajah yang sesuai dengan perasaan kamu.']);
+        $asked = (bool) (Feelings::on((int) $c['id'], today_str())['wants_talk'] ?? false);
         Feelings::save(Ctx::familyId(), (int) $c['id'], $d['mood'], $d['note'] ?? null, $request->boolean('wants_talk'));
+        if ($request->boolean('wants_talk') && !$asked) {
+            Notices::parents(Ctx::familyId(), (int) $c['id'], 'talk');
+        }
         return redirect()->route('child.feelings')->with('success', 'Terima kasih kerana berkongsi perasaan kamu.');
     }
 
@@ -356,6 +416,7 @@ class ChildController extends Controller
         abort_unless(Recovery::find(Ctx::familyId(), $tx, (int) $c['id']), 404);
         try {
             Recovery::submit(Ctx::familyId(), (int) $c['id'], $tx, $d['q'] ?? []);
+            Notices::parents(Ctx::familyId(), (int) $c['id'], 'task');
         } catch (RuntimeException $e) {
             if ($e instanceof \PDOException) {
                 throw $e;

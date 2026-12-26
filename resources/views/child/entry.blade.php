@@ -39,7 +39,7 @@
         <div class="small text-muted mt-2">Rekod ini telah disemak oleh ayah atau ibu, jadi ia tidak boleh diubah.</div>
     </div>
 @else
-<form method="post" action="{{ route('child.entry', $it['activity_id']) }}" enctype="multipart/form-data" data-entry-form>
+<form method="post" action="{{ route('child.entry', $it['activity_id']) }}" enctype="multipart/form-data" data-entry-form data-offline="{{ $it['name'] }}" data-back="{{ $back }}" @if($it['kind'] === 'scheduled') data-once="{{ $it['activity_id'] }}" @endif>
     @csrf
     <input type="hidden" name="date" value="{{ $date }}">
     @if($log && $it['kind'] === 'repeatable')<input type="hidden" name="log_id" value="{{ $log['id'] }}">@endif

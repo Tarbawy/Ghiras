@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Rules\Emoji;
 use App\Services\Badges;
 use App\Services\FamilyService;
+use App\Services\Notices;
 use App\Support\Ctx;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,6 +45,7 @@ class BadgeController extends Controller
         } catch (RuntimeException $e) {
             return back()->withInput()->with('danger', $e->getMessage());
         }
+        Notices::children(Ctx::familyId(), $d['children'], 'badge');
         return redirect()->route('parent.badges')->with('success', 'Lencana diberi. Ceritakan kepada anak kebaikan yang anda lihat!');
     }
 
@@ -62,6 +64,9 @@ class BadgeController extends Controller
             Badges::change(Ctx::familyId(), auth()->id(), $child, $code, $d['action'], $d['note']);
         } catch (RuntimeException $e) {
             return back()->withInput()->with('danger', $e->getMessage());
+        }
+        if ($d['action'] !== 'dim') {
+            Notices::children(Ctx::familyId(), [$child], 'badge');
         }
         return redirect()->route('parent.badges.show', [$child, $code])->with('success', match ($d['action']) {
             'up' => 'Lencana naik tahap. Barakallahu fih!',

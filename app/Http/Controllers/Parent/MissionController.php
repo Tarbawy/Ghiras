@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Rules\Emoji;
 use App\Services\FamilyService;
 use App\Services\Missions;
+use App\Services\Notices;
 use App\Support\Ctx;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -119,6 +120,9 @@ class MissionController extends Controller
         if ($err) {
             return back()->withInput()->with('danger', $err);
         }
+        if (!$m && $d['starts_on'] <= today_str()) {
+            Notices::children(Ctx::familyId(), $d['children'] ?? [], 'mission');
+        }
         return redirect()->route('parent.missions')->with('success', $m ? 'Misi dikemas kini.' : 'Misi dicipta. Ceritakan kepada anak-anak supaya mereka bersemangat!');
     }
 
@@ -158,8 +162,11 @@ class MissionController extends Controller
     public function confirm(Request $request, int $mission)
     {
         $d = $request->validate(['child_id' => 'nullable|integer', 'message' => 'nullable|string|max:255'], [], ['message' => 'kata-kata penghargaan']);
-        $this->mission($mission);
+        $m = $this->mission($mission);
         $err = $this->attempt(fn () => Missions::confirm(Ctx::familyId(), auth()->id(), $mission, isset($d['child_id']) ? (int) $d['child_id'] : null, $d['message'] ?? null));
+        if (!$err) {
+            Notices::children(Ctx::familyId(), isset($d['child_id']) ? [$d['child_id']] : array_keys($m['members']), 'mission_done');
+        }
         return $err ? back()->with('danger', $err) : redirect()->route('parent.missions')->with('success', 'Misi disahkan. Barakallahu fikum!');
     }
 

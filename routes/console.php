@@ -8,6 +8,7 @@ use App\Services\Hadiths;
 use App\Services\Messages;
 use App\Services\Missions;
 use App\Services\Muhasabah;
+use App\Services\Notices;
 use App\Services\QuranTasks;
 use App\Services\QuranText;
 use App\Services\Rewards;
@@ -213,3 +214,8 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     $this->line("Ibu bapa : $email / {$this->option('password')}");
     $this->line("Anak     : kod $code, nama pengguna abdullah|aisyah|umar|maryam, PIN 1234");
 })->purpose('Cipta keluarga demo dengan 4 anak dan sejarah 30 hari');
+
+// Dijalankan oleh cron setiap beberapa minit (lihat docs/PASANG-RASPBERRY-PI.md): */5 * * * * php artisan ghiras:ingatan
+Artisan::command('ghiras:ingatan', function () {
+    $this->info(Notices::remind() . ' peringatan dihantar.');
+})->purpose('Hantar peringatan harian ke telefon anak dan ibu bapa yang menghidupkan notifikasi');
