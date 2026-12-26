@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Feelings;
+use App\Services\Hadiths;
 use App\Services\Missions;
 use App\Services\Progress;
 use App\Services\QuranTasks;
@@ -30,6 +31,7 @@ class DashboardController extends Controller
             [$fid]
         );
         QuranTasks::purge($fid);
+        Hadiths::purge($fid);
         $missions = Missions::board($fid);
         return view('parent.dashboard', [
             'missionsWaiting' => count($missions['waiting']),
@@ -42,6 +44,7 @@ class DashboardController extends Controller
             'waitingTalk' => Feelings::waitingForTalk($fid),
             'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
             'quranWaiting' => QuranTasks::waitingCount($fid),
+            'hadithWaiting' => Hadiths::waitingCount($fid),
             'shopWaiting' => Shop::waiting($fid),
             'family' => Ctx::family(),
         ]);

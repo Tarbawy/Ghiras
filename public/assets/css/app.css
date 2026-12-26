@@ -405,6 +405,21 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-quran.with-tr .g-ayah-tr { display: block; }
 .g-quran-scroll { max-height: 18rem; overflow-y: auto; }
 .g-quran-scroll .g-quran { --q: 1.45rem; }
+/* ===== Hadith ===== */
+.g-hadith { --q: 1.75rem; }
+.g-matn { text-align: center; padding: .4rem 0 .6rem; }
+.g-hadith .g-ayah-tr { border-top: 1px solid var(--g-border); padding-top: .7rem; }
+.g-matn-input { font-family: 'Amiri Quran', 'Noto Naskh Arabic', serif; font-size: 1.4rem; line-height: 2.2; }
+.g-w { border-radius: .4rem; }
+.g-w.is-off { color: transparent; background: var(--bs-secondary-bg); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.g-w.is-off.is-peek { color: var(--g-gold); }
+.g-hafal-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+.g-hafal-bar[hidden] { display: none; }
+.g-hafal-level { font-weight: 700; font-size: .85rem; text-align: center; }
+.g-stages { display: flex; gap: .4rem; margin-bottom: .8rem; }
+.g-stages span { flex: 1; text-align: center; font-size: .85rem; font-weight: 700; padding: .4rem .2rem; border-radius: 99px; border: 1px solid var(--g-border); color: var(--g-muted); background: var(--g-card); }
+.g-stages .is-done { color: var(--g-emerald); border-color: var(--g-emerald); }
+.g-stages .is-now { color: var(--bs-body-color); border: 2px solid var(--g-gold); }
 .g-preview { border: 1px solid var(--g-border); border-radius: 1rem; padding: .9rem; background: var(--bs-tertiary-bg); }
 .g-recorder { background: var(--g-card); border: 1px solid var(--g-border); border-radius: 1.2rem; padding: .7rem; box-shadow: 0 -2px 18px rgba(30, 41, 59, .14); margin-top: 1rem; }
 .g-rec-dot { width: 14px; height: 14px; border-radius: 50%; background: #dc2626; animation: g-rec 1.2s infinite; flex-shrink: 0; }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\Hadiths;
 use App\Services\QuranTasks;
 use App\Services\Recovery;
 use App\Services\Shop;
@@ -23,7 +24,7 @@ class ApprovalController extends Controller
             [Ctx::familyId()]
         );
         return view('parent.approvals', ['items' => $items, 'recoveryWaiting' => Recovery::waitingCount(Ctx::familyId()),
-            'shopWaiting' => Shop::waiting(Ctx::familyId()), 'quranWaiting' => QuranTasks::waitingCount(Ctx::familyId())]);
+            'shopWaiting' => Shop::waiting(Ctx::familyId()), 'quranWaiting' => QuranTasks::waitingCount(Ctx::familyId()), 'hadithWaiting' => Hadiths::waitingCount(Ctx::familyId())]);
     }
 
     public function decide(Request $request)

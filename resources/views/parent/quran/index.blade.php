@@ -63,7 +63,7 @@
         </div>
         @endforeach
         <div class="d-flex align-items-center gap-2 my-3">
-            <label class="flex-grow-1 fw-semibold" for="qdays">Padam rakaman selepas disemak</label>
+            <label class="flex-grow-1 fw-semibold" for="qdays">Padam rakaman selepas disemak <span class="small text-muted fw-normal">(al-Quran dan hadith)</span></label>
             <select class="form-select w-auto" id="qdays" name="audio_days">@foreach(QuranTasks::AUDIO_DAYS as $k => $l)<option value="{{ $k }}" @selected($days === $k)>{{ $l }}</option>@endforeach</select>
         </div>
         <button class="btn btn-primary">Simpan</button>
