@@ -328,7 +328,12 @@ class QuranTest extends TestCase
             QuranText::saveTranslation($lines . "\n#=====\n# Source: Tanzil.net\n");
             $this->assertSame([18 => 'Maksud 31:18', 19 => 'Maksud 31:19'], QuranText::translation(31, 18, 19));
             $this->assertSame([6 => 'Maksud 114:6'], QuranText::translation(114, 6, 6));
-            $this->asChild($this->ali)->get(route('child.quran.show', $this->task()))->assertSee('Maksud 112:4')->assertSee('Basmeih');
+            $id = $this->task();
+            $this->asChild($this->ali)->get(route('child.quran.show', $id))->assertSee('Maksud 112:4')->assertSee('Basmeih')->assertSee('g-quran with-tr', false);
+            $this->asParent()->get(route('parent.quran.show', $id))->assertSee('Maksud 112:4')->assertDontSee('belum dimuat turun');
+            $this->asParent()->get(route('parent.quran.preview', ['surah' => 31, 'from_ayah' => 12, 'to_ayah' => 13]))->assertSee('Maksud 31:13');
+            unlink($path);
+            $this->asParent()->get(route('parent.quran.show', $id))->assertOk()->assertSee('belum dimuat turun');
         } finally {
             @unlink($path);
             if ($backup !== null) {

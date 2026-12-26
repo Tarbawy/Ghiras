@@ -14,8 +14,7 @@
 <div class="g-card">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         @unless($done || $later)<span class="small text-muted flex-grow-1">Berwuduk, duduk dengan tenang, dan mulakan dengan isti'azah.</span>@else<span class="flex-grow-1"></span>@endunless
-        @if($translation)<a href="#" role="button" class="btn btn-sm btn-light border" data-quran-tr aria-pressed="false">Maksud ayat</a>@endif
-        <span class="btn-group btn-group-sm"><a href="#" role="button" class="btn btn-light border" data-quran-size="-1" aria-label="Kecilkan tulisan">A−</a><a href="#" role="button" class="btn btn-light border" data-quran-size="1" aria-label="Besarkan tulisan">A+</a></span>
+        @include('partials.quran-tools')
     </div>
     @include('partials.quran-passage')
 </div>

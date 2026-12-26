@@ -239,7 +239,8 @@ final class QuranText
 
     public static function saveTranslation(string $body): void
     {
-        preg_match_all('/^(\d+)\|(\d+)\|\S.*$/mu', $body, $m, PREG_SET_ORDER);
+        $body = preg_replace('/^\xEF\xBB\xBF/', '', $body);
+        preg_match_all('/^(\d+)\|(\d+)\|.*$/mu', $body, $m, PREG_SET_ORDER);
         $want = [];
         foreach (Surah::LIST as $no => [, $n]) {
             for ($i = 1; $i <= $n; $i++) {

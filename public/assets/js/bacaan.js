@@ -19,11 +19,11 @@
     const tr = document.querySelector('[data-quran-tr]');
     const show = (on) => {
       box.classList.toggle('with-tr', on);
-      tr.classList.toggle('active', on);
+      tr.textContent = on ? 'Sembunyikan maksud' : 'Papar maksud';
       tr.setAttribute('aria-pressed', on);
     };
     if (tr) {
-      show(localStorage.getItem('ghiras-quran-tr') === '1');
+      show(localStorage.getItem('ghiras-quran-tr') !== '0');
       tr.addEventListener('click', (e) => {
         e.preventDefault();
         const on = !box.classList.contains('with-tr');

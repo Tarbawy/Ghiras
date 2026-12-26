@@ -56,7 +56,7 @@ class QuranController extends Controller
                 $plans[] = ['child' => $c, 'over' => $size > (int) $c['quran_limit'], 'sessions' => QuranTasks::sessions($c, $s, $a, $b, true)];
             }
         }
-        return view('parent.quran._preview', ['error' => null, 'passage' => $passage, 'size' => $size, 'plans' => $plans]);
+        return view('parent.quran._preview', ['error' => null, 'passage' => $passage, 'translation' => QuranText::translation($s, $a, $b), 'size' => $size, 'plans' => $plans]);
     }
 
     public function store(Request $request)
@@ -80,7 +80,8 @@ class QuranController extends Controller
     public function show(int $task)
     {
         $t = $this->task($task);
-        return view('parent.quran.show', ['t' => $t, 'passage' => QuranText::passage((int) $t['surah'], (int) $t['from_ayah'], (int) $t['to_ayah']),
+        $args = [(int) $t['surah'], (int) $t['from_ayah'], (int) $t['to_ayah']];
+        return view('parent.quran.show', ['t' => $t, 'passage' => QuranText::passage(...$args), 'translation' => QuranText::translation(...$args),
             'days' => Settings::int(Ctx::familyId(), 'quran_audio_days')]);
     }
 
