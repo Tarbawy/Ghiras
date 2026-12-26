@@ -9,7 +9,7 @@
 @endphp
 <a href="{{ route('parent.quran') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Bacaan al-Quran</a>
 <h1 class="h4 my-2">Beri bacaan al-Quran</h1>
-<form method="post" action="{{ route('parent.quran.create') }}" class="g-card p-4" style="max-width:720px" data-quran-form="{{ route('parent.quran.preview', [], false) }}">
+<form method="post" action="{{ route('parent.quran.create') }}" class="g-card p-4" style="max-width:720px" data-quran-form="{{ rel_route('parent.quran.preview') }}">
     @csrf
     <div class="mb-3">
         <div class="form-label fw-semibold">Untuk siapa?</div>

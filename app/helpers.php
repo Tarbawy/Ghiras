@@ -168,3 +168,12 @@ function asset_v(string $path): string
     $file = public_path($path);
     return rel_asset($path) . (is_file($file) ? '?v=' . substr((string) filemtime($file), -6) : '');
 }
+
+/**
+ * Pautan laluan relatif kepada akar laman. Guna ini, bukan route(..., false): Laravel membuang awalan
+ * seperti /ghiras daripada pautan relatif, lalu permintaan pergi ke aplikasi lain pada hos yang sama.
+ */
+function rel_route(string $name, mixed $params = []): string
+{
+    return preg_replace('#/index\.php$#', '', rtrim(request()->getBaseUrl(), '/')) . route($name, $params, false);
+}

@@ -22,11 +22,11 @@
 
 @if($t['audio_path'])
 <div class="g-card g-player"><div class="g-card-title justify-content-between"><span>🎙️ Rakaman yang dihantar</span><span class="small text-muted">{{ Recordings::duration($t['audio_secs']) }}</span></div>
-    <audio controls preload="metadata" class="w-100" data-recording src="{{ route('child.quran.audio', $t['id'], false) }}?v={{ strtotime($t['submitted_at']) }}"></audio></div>
+    <audio controls preload="metadata" class="w-100" data-recording src="{{ rel_route('child.quran.audio', $t['id']) }}?v={{ strtotime($t['submitted_at']) }}"></audio></div>
 @endif
 
 @unless($done || $later)
-<form method="post" action="{{ route('child.quran.show', $t['id']) }}" enctype="multipart/form-data" class="g-sticky-actions g-recorder" data-recorder data-max="{{ Recordings::MAX_SECONDS }}" data-max-bytes="{{ Recordings::MAX_KB * 1024 - 65536 }}" data-need="{{ $t['record_mode'] === 'required' && !$sent ? 1 : 0 }}" data-done="{{ route('child.quran', [], false) }}">
+<form method="post" action="{{ rel_route('child.quran.show', $t['id']) }}" enctype="multipart/form-data" class="g-sticky-actions g-recorder" data-recorder data-max="{{ Recordings::MAX_SECONDS }}" data-max-bytes="{{ Recordings::MAX_KB * 1024 - 65536 }}" data-need="{{ $t['record_mode'] === 'required' && !$sent ? 1 : 0 }}" data-done="{{ rel_route('child.quran') }}">
     @csrf
     @if($rec)
     <div data-rec="idle">

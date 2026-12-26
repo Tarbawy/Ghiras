@@ -336,4 +336,18 @@ class QuranTest extends TestCase
             }
         }
     }
+
+    /** Di Pi, aplikasi berjalan di bawah /ghiras; pautan tanpa awalan itu pergi ke aplikasi lain. */
+    public function test_pautan_relatif_mengekalkan_awalan_laluan(): void
+    {
+        $sub = ['SCRIPT_NAME' => '/ghiras/index.php', 'SCRIPT_FILENAME' => public_path('index.php'), 'PHP_SELF' => '/ghiras/index.php'];
+        $id = $this->task(['surah' => 112, 'from_ayah' => 1, 'to_ayah' => 4]);
+        $this->asChild($this->ali)->withServerVariables($sub)->get("http://localhost/ghiras/anak/bacaan/$id")->assertOk()
+            ->assertSee('data-done="/ghiras/anak/bacaan"', false);
+        $this->asParent()->withServerVariables($sub)->get('http://localhost/ghiras/ibubapa/bacaan/baru')->assertOk()
+            ->assertSee('data-quran-form="/ghiras/ibubapa/bacaan/petikan"', false);
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $f) {
+            $this->assertDoesNotMatchRegularExpression('/(?<!\w)route\((?:[^()]|\([^()]*\))*, false\)/', file_get_contents($f->getPathname()), $f->getPathname());
+        }
+    }
 }

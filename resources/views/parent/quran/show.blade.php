@@ -15,7 +15,7 @@
 @if($t['audio_path'])
 <div class="g-card g-player">
     <div class="g-card-title justify-content-between"><span>🎙️ Rakaman {{ $t['child'] }}</span><span class="small text-muted">{{ Recordings::duration($t['audio_secs']) }}</span></div>
-    <audio controls preload="metadata" class="w-100" data-recording src="{{ route('parent.quran.audio', $t['id'], false) }}?v={{ strtotime($t['submitted_at']) }}"></audio>
+    <audio controls preload="metadata" class="w-100" data-recording src="{{ rel_route('parent.quran.audio', $t['id']) }}?v={{ strtotime($t['submitted_at']) }}"></audio>
     @unless($wait)
     <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
         <span class="small text-muted flex-grow-1">{{ $t['keep_audio'] ? '💾 Disimpan sebagai kenangan.' : ($days ? 'Dipadam secara automatik ' . $days . ' hari selepas disemak.' : 'Rakaman tidak dipadam secara automatik.') }}</span>
