@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Boarding;
 use App\Services\FamilyService;
 use App\Services\Feelings;
+use App\Services\Garden;
 use App\Services\Hadiths;
 use App\Services\Missions;
 use App\Services\Muhasabah;
@@ -52,5 +53,14 @@ class DashboardController extends Controller
             'shopWaiting' => Shop::waiting($fid),
             'family' => Ctx::family(),
         ]);
+    }
+
+    /** Kebun keluarga dan kebun setiap anak. */
+    public function garden()
+    {
+        $fid = Ctx::familyId();
+        $garden = Garden::family($fid);
+        return view('parent.garden', ['garden' => $garden,
+            'gardens' => array_map(fn ($c) => ['child' => $c] + Garden::forChild($fid, (int) $c['id']), $garden['children'])]);
     }
 }

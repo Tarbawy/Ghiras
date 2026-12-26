@@ -97,6 +97,11 @@
 
 <div class="row g-3 mt-1">
     <div class="col-md-6">
+        <a href="{{ route('parent.garden') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🏡</span><span><span class="fw-bold d-block text-body">Kebun keluarga</span><span class="small text-muted">Bunga istiqamah semua anak dalam satu kebun bersama</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
         <a href="{{ route('parent.reports') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">📊</span><span><span class="fw-bold d-block text-body">Laporan</span><span class="small text-muted">Carta kemajuan setiap anak, laporan bulanan, PDF dan Excel</span></span>
         </a>

@@ -66,6 +66,7 @@ Route::middleware('auth')->group(function () {
 // ===== Ibu bapa =====
 Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('home');
+    Route::get('/kebun', [DashboardController::class, 'garden'])->name('garden');
 
     Route::get('/anak', [ChildrenController::class, 'index'])->name('children');
     Route::get('/anak/baru', [ChildrenController::class, 'create'])->name('children.create');
@@ -254,6 +255,7 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
     Route::get('/segerak', [ChildController::class, 'sync'])->middleware('nostore')->name('sync');
     Route::get('/ganjaran', [ChildController::class, 'rewards'])->name('rewards');
     Route::get('/kebun', [ChildController::class, 'garden'])->name('garden');
+    Route::get('/kebun/keluarga', [ChildController::class, 'familyGarden'])->name('garden.family');
     Route::get('/saya', [ChildController::class, 'me'])->name('me');
     Route::post('/saya', [ChildController::class, 'updateMe']);
     Route::post('/pin', [ChildController::class, 'changePin'])->middleware('throttle:20,1')->name('pin');
