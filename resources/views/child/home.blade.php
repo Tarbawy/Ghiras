@@ -28,6 +28,22 @@
 </a>
 @endif
 
+@if($letters)
+<a href="{{ route('child.messages') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">💌</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Ada {{ $letters > 1 ? $letters . ' pesanan' : 'pesanan' }} baharu untuk kamu!</span><span class="small text-muted">Baca pesanan daripada ayah atau ibu</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
+@if($muhasabah)
+<a href="{{ route('child.reflections') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🌙</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $muhasabah === 'reply' ? 'Muhasabah kamu dibalas' : 'Muhasabah hari ini' }}</span><span class="small text-muted">{{ $muhasabah === 'reply' ? 'Baca kata-kata ayah atau ibu' : 'Tiga soalan ringkas sebelum tidur' }}</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($recoveries)
 {{-- Sebab potongan tidak dipaparkan di sini supaya adik-beradik yang melihat skrin tidak mengetahuinya. --}}
 @php $n = array_count_values(array_column($recoveries, 'state')); $todo = ($n['assigned'] ?? 0) + ($n['returned'] ?? 0); @endphp
@@ -133,12 +149,12 @@
 @endif
 
 <div class="g-card">
-    <div class="g-card-title">📅 Minggu ini</div>
+    <div class="g-card-title justify-content-between"><span>📅 Minggu ini</span><a href="{{ route('child.progress') }}" class="small">Prestasi saya</a></div>
     @include('partials.week', ['week' => $week])
 </div>
 
 @if($c['daily_note'])
-<div class="g-card"><div class="g-card-title">💌 Pesanan ayah & ibu</div><div>{{ $c['daily_note'] }}</div></div>
+<div class="g-card"><div class="g-card-title">📌 Fokus daripada ayah & ibu</div><div>{{ $c['daily_note'] }}</div></div>
 @endif
 
 <p class="g-principle mt-3">Lakukan kebaikan kerana Allah. Mata di sini hanyalah tanda usaha kamu, ganjaran sebenar ada di sisi-Nya. 🤲</p>

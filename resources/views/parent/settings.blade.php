@@ -36,6 +36,10 @@
             <div class="col-12 mb-3"><label class="form-label small fw-semibold">Anak boleh merekod sehingga berapa hari ke belakang</label><input type="number" class="form-control" name="backfill_days" min="0" max="7" value="{{ $s['backfill_days'] }}"></div>
         </div>
         <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" name="muhasabah_reminder" value="1" id="muh" @checked($s['muhasabah_reminder'] === '1')>
+            <label class="form-check-label" for="muh">Ajak anak bermuhasabah di halaman utamanya setiap malam (mulai jam 6 petang)</label>
+        </div>
+        <div class="form-check form-switch mb-2">
             <input class="form-check-input" type="checkbox" role="switch" name="deductions_enabled" value="1" id="ded" @checked($s['deductions_enabled'] === '1')>
             <label class="form-check-label" for="ded">Benarkan potongan mata (GP sahaja, dengan pemulihan melalui tugasan)</label>
         </div>

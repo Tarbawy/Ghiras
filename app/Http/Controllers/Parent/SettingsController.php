@@ -70,6 +70,7 @@ class SettingsController extends Controller
         Sql::update('families', ['name' => $d['name']], 'id = :id', ['id' => $fid]);
         unset($d['name']);
         $d['deductions_enabled'] = $request->boolean('deductions_enabled') ? '1' : '0';
+        $d['muhasabah_reminder'] = $request->boolean('muhasabah_reminder') ? '1' : '0';
         foreach ($d as $k => $v) {
             Settings::set($fid, $k, (string) $v);
         }

@@ -129,18 +129,19 @@ final class Progress
     }
 
     /**
-     * Peratus harian untuk julat tarikh (dikira secara pukal untuk kecekapan di Raspberry Pi).
-     * @return array<string,?int> tarikh => peratus (null jika tiada amalan berkenaan)
+     * Lawati setiap hari dalam julat dengan amalan yang dijadualkan pada hari itu (dikira secara pukal untuk kecekapan di Raspberry Pi).
+     * @param callable(string $date, array $scheduled): void $fn
      */
-    public static function range(int $childId, string $from, string $to): array
+    public static function eachDay(int $childId, string $from, string $to, callable $fn): void
     {
         $asg = DB::all(
-            'SELECT a.id AS activity_id, a.per_unit, a.kind, d.id AS domain_id, d.name AS domain_name, d.icon AS domain_icon,
-                    d.color AS domain_color, d.weight, s.target_qty, s.days_mask, DATE(s.created_at) AS since
+            'SELECT a.id AS activity_id, a.name, a.icon, a.per_unit, a.kind, d.id AS domain_id, d.name AS domain_name, d.icon AS domain_icon,
+                    d.color AS domain_color, d.weight, d.sort_order AS domain_order, s.target_qty, s.days_mask, DATE(s.created_at) AS since
              FROM activity_assignments s
              JOIN activities a ON a.id = s.activity_id AND a.is_active = 1 AND a.kind = "scheduled"
              JOIN domains d ON d.id = a.domain_id
-             WHERE s.child_id = ? AND s.is_active = 1',
+             WHERE s.child_id = ? AND s.is_active = 1
+             ORDER BY d.sort_order, a.sort_order, a.id',
             [$childId]
         );
         $logs = [];
@@ -150,7 +151,6 @@ final class Progress
         ) as $l) {
             $logs[$l['log_date']][$l['activity_id']] = $l;
         }
-        $out = [];
         for ($t = strtotime($from); $t <= strtotime($to); $t += 86400) {
             $date = date('Y-m-d', $t);
             $bit = day_bit($date);
@@ -164,8 +164,20 @@ final class Progress
                 $a['status'] = $l['status'] ?? null;
                 $sched[] = $a;
             }
-            $out[$date] = self::summarize($sched)['pct'];
+            $fn($date, $sched);
         }
+    }
+
+    /**
+     * Peratus harian untuk julat tarikh.
+     * @return array<string,?int> tarikh => peratus (null jika tiada amalan berkenaan)
+     */
+    public static function range(int $childId, string $from, string $to): array
+    {
+        $out = [];
+        self::eachDay($childId, $from, $to, function (string $date, array $sched) use (&$out) {
+            $out[$date] = self::summarize($sched)['pct'];
+        });
         return $out;
     }
 

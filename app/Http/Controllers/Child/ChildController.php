@@ -9,7 +9,9 @@ use App\Services\ChildAbout;
 use App\Services\Feelings;
 use App\Services\Hadiths;
 use App\Services\Journal;
+use App\Services\Messages;
 use App\Services\Missions;
+use App\Services\Muhasabah;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
 use App\Services\QuranTasks;
@@ -58,6 +60,8 @@ class ChildController extends Controller
             'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
             'reading' => QuranTasks::forChild(Ctx::familyId(), (int) $c['id'])['today'],
             'hadiths' => Hadiths::forChild(Ctx::familyId(), (int) $c['id'])['now'],
+            'letters' => count(Messages::unread(Ctx::familyId(), (int) $c['id'])),
+            'muhasabah' => Muhasabah::notice(Ctx::familyId(), (int) $c['id']),
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }

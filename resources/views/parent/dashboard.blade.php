@@ -19,6 +19,15 @@
 </a>
 @endforeach
 
+@if($reflectionsWaiting)
+<div class="g-card mb-3">
+    <div class="g-card-title">🌙 Muhasabah yang dikongsi</div>
+    @foreach($reflectionsWaiting as $w)
+        <a href="{{ route('parent.children.reflections', $w['child_id']) }}" class="d-flex align-items-center gap-2 py-1 text-decoration-none text-body"><span>{{ $w['avatar'] ?: '👦' }}</span><span class="flex-grow-1">{{ $w['name'] }} <span class="small text-muted">· {{ $w['n'] }} menunggu balasan</span></span><i class="bi bi-chevron-right text-muted"></i></a>
+    @endforeach
+</div>
+@endif
+
 @include('partials.quran-waiting')
 @include('partials.hadith-waiting')
 @include('partials.recovery-waiting')
@@ -85,6 +94,16 @@
 @endforelse
 
 <div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <a href="{{ route('parent.reports') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">📊</span><span><span class="fw-bold d-block text-body">Laporan</span><span class="small text-muted">Carta kemajuan setiap anak, laporan bulanan, PDF dan Excel</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{{ route('parent.messages') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">💌</span><span><span class="fw-bold d-block text-body">Pesanan</span><span class="small text-muted">Hantar penghargaan, semangat, nasihat atau doa kepada anak</span></span>
+        </a>
+    </div>
     <div class="col-md-6">
         <a href="{{ route('parent.quran') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">📖</span><span><span class="fw-bold d-block text-body">Bacaan al-Quran</span><span class="small text-muted">Beri petikan pendek, dengar rakaman anak dan sahkan</span></span>

@@ -1,18 +1,18 @@
 @php
     $links = match($nav) {
         'parent' => [
-            ['parent.home', 'house-heart', 'Utama', 'parent.home', false, 'house-heart-fill'],
-            ['parent.children', 'people', 'Anak', 'parent.children*', false, 'people-fill'],
+            ['parent.home', 'house-heart', 'Utama', ['parent.home', 'parent.reports', 'parent.messages'], false, 'house-heart-fill'],
+            ['parent.children', 'people', 'Anak', ['parent.children*', 'parent.reports.show'], false, 'people-fill'],
             ['parent.points', 'plus-lg', 'Markah', ['parent.points*', 'parent.recovery*'], true, 'plus-lg'],
             ['parent.approvals', 'patch-check', 'Sahkan', ['parent.approvals*', 'parent.quran*', 'parent.hadith*'], false, 'patch-check-fill'],
             ['parent.activities', 'list-check', 'Amalan', 'parent.activities*', false, 'list-check'],
         ],
         'child' => [
-            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings', 'child.recovery*'], false, 'house-heart-fill'],
+            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings', 'child.reflections', 'child.recovery*'], false, 'house-heart-fill'],
             ['child.activities', 'check2-square', 'Amalan', ['child.activities', 'child.entry', 'child.quran*', 'child.hadith*'], false, 'check-square-fill'],
             ['child.journal', 'journal-bookmark', 'Jurnal', 'child.journal', false, 'journal-bookmark-fill'],
             ['child.garden', 'tree', 'Kebun', 'child.garden', false, 'tree-fill'],
-            ['child.me', 'person', 'Saya', ['child.me', 'child.about', 'child.growth', 'child.baligh', 'child.rewards', 'child.shop', 'child.badges', 'child.missions'], false, 'person-fill'],
+            ['child.me', 'person', 'Saya', ['child.me', 'child.about', 'child.growth', 'child.baligh', 'child.rewards', 'child.shop', 'child.badges', 'child.missions', 'child.progress', 'child.messages'], false, 'person-fill'],
         ],
         'admin' => [
             ['admin.home', 'grid', 'Keluarga', 'admin.home', false, 'grid-fill'],

@@ -57,7 +57,7 @@ class ViewChildTest extends TestCase
     {
         $this->asParent()->get(route('parent.children'))->assertSee('Lihat paparan Aisyah');
         $this->startViewing();
-        foreach (['home', 'activities', 'rewards', 'shop', 'garden', 'me', 'feelings', 'about', 'recovery', 'journal', 'growth', 'baligh'] as $p) {
+        foreach (['home', 'activities', 'rewards', 'shop', 'garden', 'me', 'feelings', 'about', 'recovery', 'journal', 'growth', 'baligh', 'progress', 'reflections', 'messages'] as $p) {
             $r = $this->get(route("child.$p"))->assertOk()->assertSee('Anda sedang melihat paparan')->assertSee('Aisyah')->assertSee('<fieldset disabled', false);
             $this->assertStringContainsString('no-store', $r->headers->get('Cache-Control'));
         }

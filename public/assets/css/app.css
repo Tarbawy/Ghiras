@@ -429,3 +429,29 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-rec-level span { display: block; height: 100%; width: 0; background: var(--g-emerald); transition: width .12s; }
 @keyframes g-rec { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .g-rec-dot { animation: none; } }
+
+/* ===== Laporan, muhasabah dan pesanan ===== */
+.g-chart rect.hit { fill: transparent; cursor: pointer; }
+.g-chart polygon.grid { fill: none; }
+.g-radar { max-width: 320px; margin: 0 auto; }
+.g-radar .ax { fill: var(--bs-body-color); font-size: 15px; }
+.g-radar .now { fill: var(--g-emerald); stroke: var(--g-emerald); stroke-width: 2; stroke-linejoin: round; }
+.g-radar .was { fill: none; stroke: var(--g-muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.g-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.g-figs > div { background: var(--bs-tertiary-bg); border-radius: .9rem; padding: .55rem .6rem; font-size: .76rem; line-height: 1.2; color: var(--g-muted); }
+.g-figs b { display: block; font-size: 1.25rem; color: var(--bs-body-color); }
+.g-heat .c.l1, .g-heat-key .l1 { background: #d1fae5; color: #065f46; }
+.g-heat .c.l2, .g-heat-key .l2 { background: #6ee7b7; color: #064e3b; }
+.g-heat .c.l3, .g-heat-key .l3 { background: #10b981; color: #052e1f; }
+.g-heat .c.l4, .g-heat-key .l4 { background: #047857; color: #fff; }
+.g-heat-key i { width: 14px; height: 14px; border-radius: 4px; background: var(--bs-secondary-bg); }
+.g-tiles-6 { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 768px) { .g-tiles-6 { grid-template-columns: repeat(6, 1fr); } }
+.g-moods-5 { grid-template-columns: repeat(5, 1fr); gap: .3rem; }
+.g-moods-3 { grid-template-columns: repeat(3, 1fr); }
+.g-moods-5 span, .g-moods-3 span { font-size: .72rem; }
+.g-moods-5 i, .g-moods-3 i { font-size: 1.8rem; }
+.g-ask { background: var(--bs-tertiary-bg); border-radius: 1rem; padding: .8rem; }
+.g-ask .g-moods span { background: var(--g-card); }
+.g-starter { display: block; width: 100%; text-align: start; border: 1px dashed var(--g-border); border-radius: .8rem; background: none; color: inherit; font-size: .88rem; padding: .5rem .7rem; margin-bottom: .35rem; }
+.g-starter:hover { border-color: var(--g-emerald); }
