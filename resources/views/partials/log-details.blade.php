@@ -17,7 +17,7 @@
 @if(!empty($l['note']))<div class="g-det">📝 <bdi>{{ $l['note'] }}</bdi></div>@endif
 @if(!empty($l['photo_path']))
     <div class="d-flex align-items-center gap-2 mt-1">
-        <a href="{{ route($photoRoute, $l['id']) }}" data-photo><img src="{{ route($photoRoute, $l['id'], false) }}" alt="Gambar bukti" class="g-proof" loading="lazy"></a>
+        <a href="{{ route($photoRoute, $l['id']) }}" data-photo><img src="{{ rel_route($photoRoute, $l['id']) }}" alt="Gambar bukti" class="g-proof" loading="lazy"></a>
         @if(!empty($canDelete))<form method="post" action="{{ route('parent.photo.delete', $l['id']) }}" data-confirm="Padam gambar ini? Rekod amalan akan kekal.">@csrf<button class="btn btn-sm btn-link text-muted p-0">Padam gambar</button></form>@endif
     </div>
 @endif

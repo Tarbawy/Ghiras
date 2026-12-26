@@ -61,14 +61,16 @@
       form.querySelectorAll('[name="children[]"]:checked').forEach((c) => q.append('children[]', c.value));
       try {
         const res = await fetch(form.dataset.quranForm + '?' + q, { credentials: 'same-origin' });
-        if (!res.ok) throw new Error(res.status);
+        if (!res.ok || res.redirected) throw new Error('pelayan');
         const html = await res.text();
         if (mine !== no) return;
         const keep = form.querySelector('[name="split"]:checked')?.value;
         out.innerHTML = html;
         if (keep === '0') { const r = out.querySelector('[name="split"][value="0"]'); if (r) r.checked = true; }
       } catch (err) {
-        if (mine === no) out.textContent = 'Petikan tidak dapat dipaparkan. Semak sambungan internet.';
+        if (mine === no) out.textContent = err.message === 'pelayan'
+          ? 'Petikan tidak dapat dipaparkan kerana masalah pada pelayan. Muat semula halaman ini dan cuba lagi.'
+          : 'Petikan tidak dapat dipaparkan. Semak sambungan internet.';
       }
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(load, 300); };

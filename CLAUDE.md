@@ -16,4 +16,5 @@
 - Kedai (`App\Services\Shop`): GP hanya ditolak dalam `decide()` dan dikembalikan dalam `refund()` (source `redeem`, ref `redeem:{permohonan}`, xp 0), supaya sasaran ganjaran dan XP tidak terjejas.
 - Bacaan al-Quran (`App\Services\QuranTasks`, `QuranText`, `Recordings`): JANGAN ubah `resources/data/quran/quran-uthmani.xml` (ujian menyemak cap SHA-256) atau mengolah teksnya semasa paparan, dan kekalkan kredit Tanzil. Terjemahan bukan untuk dikomit. Mata hanya melalui `review()`/`reopen()` (ref `quran:{tugasan}`). Rakaman suara hanya melalui `Recordings` (cakera `local`, had 7 MB kerana nginx dan PHP mengehadkan 8 MB).
 - Pada halaman anak, guna `Ctx::actorId()` (bukan `auth()->id()`): ibu bapa boleh melihat paparan anak dalam mod lihat sahaja, yang disekat dalam `EnsureRole`. Laluan GET anak tidak boleh mengubah data.
+- Pautan relatif dalam paparan (`src`, `fetch`) mesti guna `rel_route()`, bukan `route(..., false)`: aplikasi juga berjalan di bawah `/ghiras`, dan Laravel membuang awalan itu.
 - Naikkan `VERSION` dalam `public/sw.js` setiap kali CSS/JS berubah.

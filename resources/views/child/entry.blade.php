@@ -93,7 +93,7 @@
         @if($it['photo_mode'] !== 'off')
             <div class="mt-3" data-photo-field>
                 <div class="form-label fw-semibold">📷 Gambar {{ $it['photo_mode'] === 'required' ? '' : '(pilihan)' }}</div>
-                <img data-photo-preview alt="Gambar yang dipilih" class="g-proof-lg mb-2" @if($log && $log['photo_path']) src="{{ route('child.photo', $log['id'], false) }}" @else hidden @endif>
+                <img data-photo-preview alt="Gambar yang dipilih" class="g-proof-lg mb-2" @if($log && $log['photo_path']) src="{{ rel_route('child.photo', $log['id']) }}" @else hidden @endif>
                 <label class="btn btn-outline-primary"><i class="bi bi-camera"></i> <span data-photo-label>{{ $log && $log['photo_path'] ? 'Tukar gambar' : 'Ambil atau pilih gambar' }}</span>
                     <input type="file" name="photo" accept="image/*" class="visually-hidden" @required($it['photo_mode'] === 'required' && !($log && $log['photo_path']))></label>
                 <div class="form-text">Ambil gambar hasil kerja kamu. Hanya kamu, ayah dan ibu boleh melihatnya.</div>
