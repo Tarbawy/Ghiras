@@ -8,6 +8,7 @@ use App\Services\ChildAbout;
 use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Journal;
+use App\Services\Notices;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
 use App\Services\Tracker;
@@ -170,6 +171,7 @@ class ChildrenController extends Controller
         $n = Sql::update('child_feelings', ['parent_reply' => $d['reply'], 'replied_by' => auth()->id(), 'replied_at' => now()],
             'id = :id AND child_id = :cid AND family_id = :fid', ['id' => $feeling, 'cid' => $child, 'fid' => Ctx::familyId()]);
         abort_unless($n, 404);
+        Notices::children(Ctx::familyId(), [$child], 'reply');
         return back()->with('success', 'Balasan dihantar. Anak akan melihatnya dalam app.');
     }
 

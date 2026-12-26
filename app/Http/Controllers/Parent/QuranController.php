@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
+use App\Services\Notices;
 use App\Services\QuranTasks;
 use App\Services\QuranText;
 use App\Services\Recordings;
@@ -73,6 +74,9 @@ class QuranController extends Controller
         $d['split'] = $request->boolean('split', true);
         return $this->attempt(function () use ($d) {
             $n = QuranTasks::assign(Ctx::familyId(), auth()->id(), $d, $d['children']);
+            if ($d['read_on'] <= today_str()) {
+                Notices::children(Ctx::familyId(), $d['children'], 'quran');
+            }
             return $n === 1 ? 'Tugasan bacaan diberi.' : "$n sesi bacaan diberi.";
         });
     }
@@ -102,6 +106,7 @@ class QuranController extends Controller
         return $this->attempt(function () use ($request, $d, $task) {
             $ok = $d['action'] === 'approve';
             $t = QuranTasks::review(Ctx::familyId(), auth()->id(), $task, $ok, $d['comment'] ?? null, $request->boolean('keep'));
+            Notices::children(Ctx::familyId(), [$t['child_id']], $ok ? 'approved' : 'again');
             return $ok ? "Bacaan {$t['ref']} disahkan. Alhamdulillah!" : 'Ulasan dihantar. Anak boleh membaca sekali lagi.';
         });
     }

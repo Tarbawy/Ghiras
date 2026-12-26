@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\FamilyService;
+use App\Services\Push;
 use App\Services\Settings;
 use App\Support\Audit;
 use App\Support\Ctx;
@@ -204,6 +205,10 @@ class AuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         Audit::log('logout');
+        // Log keluar menghentikan notifikasi pengguna ini pada peranti ini (tukar profil tidak)
+        if (Auth::id() && is_string($request->input('peranti'))) {
+            Push::unsubscribe((int) Auth::id(), $request->input('peranti'));
+        }
         $wasChild = Ctx::isChild();
         Auth::logout();
         $request->session()->invalidate();

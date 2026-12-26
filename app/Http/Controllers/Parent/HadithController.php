@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Hadiths;
+use App\Services\Notices;
 use App\Services\QuranTasks;
 use App\Services\Recordings;
 use App\Services\Settings;
@@ -104,6 +105,9 @@ class HadithController extends Controller
             ['start_on' => 'tarikh', 'note' => 'pesanan', 'points.*' => 'mata']);
         return $this->attempt(function () use ($d) {
             $n = Hadiths::assign(Ctx::familyId(), auth()->id(), (int) $d['hadith'], $d, $d['children']);
+            if ($d['start_on'] <= today_str()) {
+                Notices::children(Ctx::familyId(), $d['children'], 'hadith');
+            }
             return "Hadith diberi kepada $n orang anak.";
         });
     }
@@ -147,6 +151,7 @@ class HadithController extends Controller
         return $this->attempt(function () use ($request, $d, $step) {
             $ok = $d['action'] === 'approve';
             $s = Hadiths::review(Ctx::familyId(), auth()->id(), $step, $ok, $d['comment'] ?? null, $request->boolean('keep'));
+            Notices::children(Ctx::familyId(), [$s['child_id']], $ok ? 'approved' : 'again');
             return match (true) {
                 !$ok => 'Ulasan dihantar. Anak boleh mencuba sekali lagi.',
                 $s['stage'] === 'memorise' => "Alhamdulillah! “{$s['title']}” masuk ke koleksi hadith anak.",

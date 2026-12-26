@@ -68,6 +68,143 @@
     if (navigator.vibrate) navigator.vibrate(25);
   }
 
+  // ===== Rekod tanpa internet (segerak.js) =====
+  const S = window.GhirasSync;
+  const BASE = window.GHIRAS_BASE;
+  const child = Number(document.querySelector('meta[name="ghiras-child"]')?.content) || null;
+  const offlineScreen = document.getElementById('luar-talian');
+  const openedOn = S.today();
+  let stockTimer = null;
+
+  // Tukar profil atau log keluar: tanda dahulu, kemudian bersihkan pada halaman berikutnya (kerja tak segerak terhenti apabila halaman bertukar)
+  window.ghirasForgotten = (async () => {
+    if (!localStorage.getItem('ghiras-lupa')) return;
+    await S.forget();
+    localStorage.removeItem('ghiras-lupa');
+  })().catch(() => {});
+  document.addEventListener('submit', (e) => {
+    if (e.target.matches('[data-leave]') && !e.defaultPrevented) localStorage.setItem('ghiras-lupa', '1');
+  });
+
+  /** Simpan senarai amalan untuk skrin luar talian, sekali setiap 15 minit atau selepas ada rekod baharu. */
+  async function stock(force) {
+    if (!child) return;
+    await window.ghirasForgotten;
+    const p = await S.get('pack');
+    if (force || !p || p.child !== child || p.on !== S.today() || Date.now() - p.at > 9e5) await S.stock(BASE, child);
+  }
+  const restock = () => { clearTimeout(stockTimer); stockTimer = setTimeout(() => stock(true).catch(() => {}), 2500); };
+
+  /** Bar di atas halaman: rekod yang menunggu internet dan rekod yang tidak diterima. */
+  window.ghirasSyncBar = async function (state) {
+    const all = await S.list();
+    const failed = ((await S.get('failed')) || []).filter((f) => !child || f.child === child);
+    let bar = document.getElementById('g-sync');
+    if (!all.length && !failed.length) return bar?.remove();
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'g-sync';
+      bar.setAttribute('role', 'status');
+      document.querySelector('main').prepend(bar);
+    }
+    bar.replaceChildren();
+    const line = (cls, text, label, fn) => {
+      const d = document.createElement('div');
+      d.className = `g-sync ${cls}`;
+      const s = document.createElement('span');
+      s.textContent = text;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-sm btn-light fw-bold text-nowrap';
+      b.textContent = label;
+      b.addEventListener('click', () => { b.disabled = true; fn(); });
+      d.append(s, b);
+      bar.append(d);
+    };
+    if (all.length) {
+      const others = child && all.every((r) => r.child !== child);
+      line('', `📱 ${all.length} rekod disimpan dalam telefon. ` + (state === 'login' || others ? 'Masuk ke profil yang menandanya untuk menghantar.' : 'Akan dihantar apabila ada internet.'), 'Hantar', () => sync(true));
+    }
+    failed.forEach((f) => line('g-sync-bad', `⚠️ ${f.label}: ${f.why}`, 'Faham', async () => {
+      const left = (await S.get('failed')) || [];
+      const i = left.findIndex((x) => x.child === f.child && x.label === f.label && x.why === f.why);
+      if (i >= 0) left.splice(i, 1);
+      await S.set('failed', left);
+      window.ghirasSyncBar();
+    }));
+  };
+
+  let syncing = false;
+  async function sync(asked) {
+    if (syncing) return;
+    syncing = true;
+    try {
+      const had = (await S.list()).length;
+      const r = await S.flush(BASE);
+      if (r.sent) {
+        sessionStorage.setItem('ghiras-notis', `${r.sent} rekod yang disimpan dalam telefon telah dihantar. Alhamdulillah!`);
+        if (offlineScreen || document.querySelector('[data-day-pct]')) return leaveOffline();
+        showNotice();
+        restock();
+      } else if (asked && r.state === 'offline') {
+        toast('Belum ada internet. Rekod kamu selamat dalam telefon.', 'warning');
+      }
+      if (had || r.failed) await window.ghirasSyncBar(r.state);
+      // Skrin luar talian: kembali ke halaman biasa sebaik sahaja pelayan boleh dihubungi
+      if (offlineScreen && r.state !== 'offline') {
+        const res = await fetch(BASE + 'anak/segerak?ringkas=1', { headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => null);
+        if (res && !S.down(res.status)) leaveOffline();
+      }
+    } catch (e) {
+      /* simpanan telefon tidak boleh digunakan (cth. mod peribadi): rekod dalam talian masih berfungsi */
+    } finally {
+      syncing = false;
+    }
+  }
+  function leaveOffline() {
+    if (location.pathname === BASE + 'anak/luar-talian') location.replace(BASE + 'anak/amalan');
+    else location.reload();
+  }
+  function showNotice() {
+    const msg = sessionStorage.getItem('ghiras-notis');
+    if (msg) toast(msg);
+    sessionStorage.removeItem('ghiras-notis');
+  }
+
+  showNotice();
+  window.ghirasSyncBar().then(() => sync()).then(() => stock()).catch(() => {});
+  window.addEventListener('online', () => sync());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    // App dibuka semula pada hari lain: halaman lama akan merekod pada tarikh semalam
+    if (S.today() !== openedOn && (offlineScreen || document.querySelector('[data-day-pct]'))) return location.reload();
+    sync();
+  });
+  setInterval(async () => {
+    if (document.visibilityState === 'visible' && (offlineScreen || (await S.list().catch(() => [])).length)) sync();
+  }, 30000);
+
+  /** Maklumat rekod daripada borang [data-offline], sedia untuk disimpan dalam telefon. */
+  function offlineRecord(form, fd) {
+    const fields = [...fd.entries()].filter(([k, v]) => k !== '_token' && typeof v === 'string');
+    const photo = fd.get('photo');
+    return { child, op: S.uuid(), path: new URL(form.action).pathname.slice(BASE.length), fields, photo: photo && photo.size ? photo : null,
+      key: form.dataset.once !== undefined ? `${child}:${form.dataset.once}:${fd.get('date')}` : null,
+      label: form.dataset.offline, activity: Number(fd.get('activity_id')) || null, date: fd.get('date'), mode: fd.get('mode') || 'done' };
+  }
+  async function keepOffline(rec) {
+    await S.add(rec);
+    await window.ghirasSyncBar();
+  }
+
+  // Borang biasa tidak boleh dihantar tanpa internet: kekal di halaman supaya tulisan tidak hilang
+  document.addEventListener('submit', (e) => {
+    if (navigator.onLine || e.target.method !== 'post' || e.target.matches('[data-ajax], [data-refresh], [data-offline]')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toast('Tiada internet. Jangan tutup halaman ini; cuba lagi apabila talian pulih.', 'warning');
+  }, true);
+
   // ===== Borang AJAX: kemas kini tanpa muat semula supaya skrin tidak melompat =====
   // data-ajax: ubah item itu sahaja. data-refresh="#id": ganti bahagian itu dengan paparan terkini daripada pelayan.
   document.addEventListener('submit', async (e) => {
@@ -77,6 +214,13 @@
     const submitter = e.submitter;
     const fd = new FormData(form);
     if (submitter && submitter.name) fd.set(submitter.name, submitter.value);
+    const rec = child && form.dataset.offline ? offlineRecord(form, fd) : null;
+    if (rec) {
+      fd.set('op', rec.op);
+      fd.set('child', child);
+      // Tanda terkini menggantikan tanda yang masih menunggu bagi amalan yang sama
+      await S.drop(rec.key).catch(() => {});
+    }
     form.querySelectorAll('button').forEach((b) => (b.disabled = true));
     try {
       const res = await fetch(form.action, {
@@ -85,6 +229,7 @@
         body: fd,
         credentials: 'same-origin',
       });
+      if (S.down(res.status)) throw new Error('down');
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
         toast(data.error || data.message || 'Maaf, berlaku ralat. Cuba lagi.', 'danger');
@@ -92,7 +237,12 @@
       }
       if (form.dataset.refresh) await refreshAfterRecord(form, data, submitter);
       else updateAfterRecord(form, data, submitter);
+      if (rec) restock();
     } catch (err) {
+      if (rec && (await keepOffline(rec).then(() => true, () => false))) {
+        showKept(form, rec, submitter);
+        return;
+      }
       toast('Tiada sambungan internet. Sila cuba lagi apabila talian pulih.', 'warning');
     } finally {
       form.querySelectorAll('button').forEach((b) => (b.disabled = false));
@@ -101,8 +251,23 @@
 
   const STATUS = {
     done: ['✅', 'done'], partial: ['🟡', 'partial'], pending: ['⏳', 'pending'], rejected: ['↩️', 'rejected'],
-    not_done: ['❌', ''], excused: ['⚪', ''], na: ['➖', ''], null: ['', ''],
+    queued: ['📱', 'pending'], not_done: ['❌', ''], excused: ['⚪', ''], na: ['➖', ''], null: ['', ''],
   };
+
+  /** Tunjukkan bahawa rekod ini disimpan dalam telefon dan belum sampai kepada pelayan. */
+  function showKept(form, rec, submitter) {
+    if (form.dataset.refresh) {
+      const log = form.closest('.g-log');
+      const note = document.createElement('div');
+      note.className = 'g-log small';
+      note.textContent = rec.mode === 'undo' ? '📱 Pembatalan menunggu internet' : '📱 Disimpan dalam telefon, menunggu internet';
+      if (log) log.replaceWith(note);
+      else form.closest('.g-item').querySelector('.body').append(note);
+    } else {
+      updateAfterRecord(form, { status: rec.mode === 'undo' ? null : 'queued', statusLabel: rec.mode === 'undo' ? 'Menunggu internet' : 'Disimpan dalam telefon' }, submitter);
+    }
+    toast('Tiada internet. Rekod kamu disimpan dalam telefon dan akan dihantar kemudian.', 'warning');
+  }
 
   let refreshNo = 0;
   async function refreshAfterRecord(form, data, submitter) {
@@ -341,8 +506,39 @@
       }
     });
   });
-  document.querySelectorAll('form[data-entry-form]').forEach((f) => f.addEventListener('submit', () => {
-    f.querySelectorAll('.g-sticky-actions button').forEach((b) => (b.disabled = true));
+  document.querySelectorAll('form[data-entry-form]').forEach((f) => f.addEventListener('submit', async (e) => {
+    const buttons = f.querySelectorAll('.g-sticky-actions button');
+    buttons.forEach((b) => (b.disabled = true));
+    if (!child) return;
+    e.preventDefault();
+    const fd = new FormData(f);
+    const rec = offlineRecord(f, fd);
+    fd.set('op', rec.op);
+    fd.set('child', child);
+    await S.drop(rec.key).catch(() => {});
+    try {
+      const res = await fetch(f.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: fd, credentials: 'same-origin' });
+      if (S.down(res.status)) throw new Error('down');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        sessionStorage.setItem('ghiras-notis', data.message);
+      } else {
+        toast(res.status === 419 ? 'Halaman ini sudah lama dibuka. Salin tulisan kamu, kemudian buka semula halaman.'
+          : data.error || Object.values(data.errors || {})[0]?.[0] || 'Maaf, berlaku ralat. Cuba lagi.', 'danger');
+        buttons.forEach((b) => (b.disabled = false));
+        return;
+      }
+    } catch (err) {
+      try {
+        await keepOffline(rec);
+      } catch (err2) {
+        toast('Tiada internet. Jangan tutup halaman ini; cuba lagi apabila talian pulih.', 'warning');
+        buttons.forEach((b) => (b.disabled = false));
+        return;
+      }
+      sessionStorage.setItem('ghiras-notis', 'Tiada internet. Rekod kamu disimpan dalam telefon dan akan dihantar kemudian.');
+    }
+    location.href = f.dataset.back;
   }));
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) document.querySelectorAll('.g-sticky-actions button').forEach((b) => (b.disabled = false));
@@ -431,6 +627,6 @@
   });
 
   // Status talian
-  window.addEventListener('offline', () => toast('Anda kini luar talian. Rekod akan gagal sehingga talian pulih.', 'warning'));
+  window.addEventListener('offline', () => toast(child ? 'Tiada internet. Kamu masih boleh menanda amalan.' : 'Anda kini luar talian.', 'warning'));
   window.addEventListener('online', () => toast('Talian internet pulih. Alhamdulillah!', 'success'));
 })();

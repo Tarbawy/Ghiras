@@ -16,6 +16,10 @@ final class Settings
         'streak30_bonus'     => '200', // konsisten 30 hari
         'backfill_days'      => '1',   // berapa hari ke belakang anak boleh merekod
         'muhasabah_reminder' => '1',
+        'remind_child'       => '1',   // peringatan malam kepada anak yang belum menanda amalan
+        'remind_child_at'    => '20:30',
+        'remind_parent'      => '1',   // ringkasan malam kepada ibu bapa jika ada yang menunggu
+        'remind_parent_at'   => '21:30',
         'quran_audio_days'   => '30',  // rakaman bacaan al-Quran dipadam selepas disemak; 0 = jangan padam
     ];
 

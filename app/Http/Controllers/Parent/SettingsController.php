@@ -78,6 +78,20 @@ class SettingsController extends Controller
         return back()->with('success', 'Tetapan keluarga disimpan.');
     }
 
+    /** Peringatan malam kepada anak dan ringkasan kepada ibu bapa. */
+    public function reminders(Request $request)
+    {
+        $d = $request->validate(['remind_child_at' => 'required|date_format:H:i|before_or_equal:22:00', 'remind_parent_at' => 'required|date_format:H:i'],
+            ['remind_child_at.before_or_equal' => 'Pilih masa sebelum jam 10 malam supaya tidur anak tidak terganggu.'],
+            ['remind_child_at' => 'masa peringatan anak', 'remind_parent_at' => 'masa ringkasan ibu bapa']);
+        foreach (['remind_child', 'remind_parent'] as $k) {
+            Settings::set(Ctx::familyId(), $k, $request->boolean($k) ? '1' : '0');
+            Settings::set(Ctx::familyId(), "{$k}_at", $d["{$k}_at"]);
+        }
+        Audit::log('settings.reminders');
+        return redirect()->to(route('parent.settings') . '#notifikasi')->with('success', 'Masa peringatan disimpan.');
+    }
+
     public function domains(Request $request)
     {
         $fid = Ctx::familyId();

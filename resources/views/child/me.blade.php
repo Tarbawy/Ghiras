@@ -69,6 +69,8 @@
     <button class="btn btn-primary">Tukar PIN</button>
 </form>
 
+@includeWhen(!\App\Support\Ctx::viewing(), 'partials.notifikasi', ['kids' => true])
+
 <div class="g-card">
     <div class="g-card-title">🧾 Sejarah mata</div>
     @forelse($transactions as $t)
@@ -86,8 +88,8 @@
 
 <div class="d-grid gap-2">
     <button type="button" class="btn btn-light border" data-toggle-theme><i data-theme-icon class="bi bi-moon-stars"></i> Tukar mod cerah / gelap</button>
-    <form method="post" action="{{ route('switch') }}" class="d-grid">@csrf<button class="btn btn-light border"><i class="bi bi-people"></i> Tukar profil</button></form>
-    <form method="post" action="{{ route('logout') }}" class="d-grid">@csrf<button class="btn btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Log keluar</button></form>
+    <form method="post" action="{{ route('switch') }}" class="d-grid" data-leave>@csrf<button class="btn btn-light border"><i class="bi bi-people"></i> Tukar profil</button></form>
+    <form method="post" action="{{ route('logout') }}" class="d-grid" data-leave="keluar">@csrf<button class="btn btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Log keluar</button></form>
 </div>
 @include('partials.parents-can-view')
 @endsection

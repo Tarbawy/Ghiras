@@ -14,6 +14,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if($nav === 'child' && !$viewing && Ctx::isChild())<meta name="ghiras-child" content="{{ $user->id }}">@endif
+    @if($user && Ctx::familyId() && !$viewing)<meta name="ghiras-user" content="{{ $user->id }}">@endif
     <meta name="theme-color" content="{{ $kidsApp ? '#F97316' : '#059669' }}">
     <meta name="description" content="Ghiras — Sistem Tarbiah dan Pembangunan Sahsiah Keluarga">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -73,9 +75,9 @@
                     <li><a class="dropdown-item" href="{{ route('parent.home') }}"><i class="bi bi-house-heart me-2"></i>Keluarga saya</a></li>
                 @endif
                 @if(Ctx::familyId())
-                    <li><form method="post" action="{{ route('switch') }}">@csrf<button class="dropdown-item"><i class="bi bi-people me-2"></i>Tukar profil</button></form></li>
+                    <li><form method="post" action="{{ route('switch') }}" data-leave>@csrf<button class="dropdown-item"><i class="bi bi-people me-2"></i>Tukar profil</button></form></li>
                 @endif
-                <li><form method="post" action="{{ route('logout') }}">@csrf<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log keluar</button></form></li>
+                <li><form method="post" action="{{ route('logout') }}" data-leave="keluar">@csrf<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log keluar</button></form></li>
             </ul>
         </div>
         @endif
@@ -110,7 +112,9 @@
 @endif
 
 <script src="{{ asset_v('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset_v('assets/js/segerak.js') }}"></script>
 <script src="{{ asset_v('assets/js/app.js') }}"></script>
+<script src="{{ asset_v('assets/js/notifikasi.js') }}"></script>
 @stack('scripts')
 </body>
 </html>

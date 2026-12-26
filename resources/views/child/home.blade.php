@@ -16,6 +16,7 @@
     <div class="muted small mt-1">{{ $lvl['next'] ? num($lvl['to_next']) . ' XP lagi untuk menjadi ' . $lvl['next']['icon'] . ' ' . $lvl['next']['name'] : 'MasyaAllah! Kebun kebaikanmu telah lengkap 🌳🍎🌳' }}</div>
 </div>
 
+@includeWhen(!\App\Support\Ctx::viewing(), 'partials.notifikasi-ajak', ['kids' => true])
 @if($badgeNews)
 @php $nb = reset($badgeNews); $act = end($nb['events'])['action']; @endphp
 <a href="{{ route('child.badges') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\FamilyService;
 use App\Services\Messages;
 use App\Services\Muhasabah;
+use App\Services\Notices;
 use App\Support\Audit;
 use App\Support\Ctx;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class MessageController extends Controller
             }
             return back()->withInput()->with('danger', $e->getMessage());
         }
+        Notices::children(Ctx::familyId(), $d['children'], 'message');
         Audit::log('message.send', null, null, ['children' => $n]);
         return redirect()->route('parent.messages')->with('success', $n > 1 ? "Pesanan dihantar kepada $n orang anak." : 'Pesanan dihantar. Anak akan melihatnya dalam app.');
     }
@@ -57,6 +59,7 @@ class MessageController extends Controller
     {
         $d = $request->validate(['reply' => 'required|string|max:500'], [], ['reply' => 'balasan']);
         abort_unless(Muhasabah::reply(Ctx::familyId(), auth()->id(), $child, $reflection, $d['reply']), 404);
+        Notices::children(Ctx::familyId(), [$child], 'reply');
         return back()->with('success', 'Balasan dihantar. Anak akan melihatnya dalam app.');
     }
 }

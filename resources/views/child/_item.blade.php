@@ -27,7 +27,7 @@
     @elseif($useEntry)
         <a href="{{ $entryUrl }}" class="g-check text-decoration-none {{ ['done' => 'done', 'partial' => 'partial', 'pending' => 'pending', 'rejected' => 'rejected'][$st] ?? 'g-check-open' }}" aria-label="{{ $st ? 'Lihat atau ubah' : 'Isi' }} {{ $it['name'] }}">{!! $checkIcon ?: '<i class="bi bi-pencil-fill"></i>' !!}</a>
     @else
-        <form method="post" action="{{ route('child.record') }}" data-ajax data-default-mode="done" class="d-flex align-items-center gap-1">
+        <form method="post" action="{{ route('child.record') }}" data-ajax data-offline="{{ $it['name'] }}" data-once="{{ $it['activity_id'] }}" data-default-mode="done" class="d-flex align-items-center gap-1">
             @csrf
             <input type="hidden" name="activity_id" value="{{ $it['activity_id'] }}">
             <input type="hidden" name="date" value="{{ $date }}">

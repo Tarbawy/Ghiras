@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
 use App\Services\Hadiths;
+use App\Services\Notices;
 use App\Services\QuranTasks;
 use App\Services\Recovery;
 use App\Services\Shop;
@@ -43,6 +44,11 @@ class ApprovalController extends Controller
             } catch (RuntimeException $e) {
                 $errors[] = $e->getMessage();
             }
+        }
+        if ($n && $d['action'] === 'reject') {
+            $marks = implode(',', array_fill(0, count($d['ids']), '?'));
+            Notices::children(Ctx::familyId(), array_column(Sql::all("SELECT DISTINCT child_id FROM activity_logs WHERE family_id = ? AND status = 'rejected' AND id IN ($marks)",
+                [Ctx::familyId(), ...array_values($d['ids'])]), 'child_id'), 'again');
         }
         $msg = $d['action'] === 'approve' ? "$n amalan disahkan. Alhamdulillah!" : "$n amalan dikembalikan kepada anak untuk diperbaiki.";
         if ($request->expectsJson()) {

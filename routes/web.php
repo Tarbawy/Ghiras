@@ -9,6 +9,7 @@ use App\Http\Controllers\Child\QuranController as ChildQuranController;
 use App\Http\Controllers\Child\ReflectionController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\Parent\ActivityController;
 use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\BadgeController;
@@ -52,6 +53,14 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
     Route::post('/tukar-profil', [AuthController::class, 'switchProfile'])->name('switch');
+
+    // Notifikasi pada peranti ini
+    Route::middleware(['nostore', 'throttle:30,1'])->group(function () {
+        Route::get('/notifikasi', [PushController::class, 'key'])->name('push');
+        Route::post('/notifikasi', [PushController::class, 'store']);
+        Route::post('/notifikasi/padam', [PushController::class, 'destroy'])->name('push.delete');
+        Route::post('/notifikasi/uji', [PushController::class, 'test'])->name('push.test');
+    });
 });
 
 // ===== Ibu bapa =====
@@ -222,6 +231,7 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
 
     Route::get('/tetapan', [SettingsController::class, 'index'])->name('settings');
     Route::post('/tetapan/keluarga', [SettingsController::class, 'family'])->name('settings.family');
+    Route::post('/tetapan/peringatan', [SettingsController::class, 'reminders'])->name('settings.reminders');
     Route::post('/tetapan/kod', [SettingsController::class, 'code'])->middleware('throttle:10,1')->name('settings.code');
     Route::post('/tetapan/domain', [SettingsController::class, 'domains'])->name('settings.domains');
     Route::post('/tetapan/ibubapa', [SettingsController::class, 'addParent'])->name('settings.parent');
@@ -233,11 +243,15 @@ Route::get('/anak/masuk', [AuthController::class, 'kidsEntry'])->name('kids.entr
 Route::post('/anak/masuk', [AuthController::class, 'kidsLogin'])->middleware('throttle:20,1');
 Route::post('/anak/masuk/kod', [AuthController::class, 'kidsCode'])->middleware('throttle:20,1')->name('kids.code');
 
+// Skrin rekod tanpa internet: rangka kosong yang disimpan oleh sw.js; isinya datang daripada telefon itu sendiri
+Route::view('/anak/luar-talian', 'kids.offline')->name('kids.offline');
+
 // ===== Anak =====
 Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group(function () {
     Route::get('/', [ChildController::class, 'home'])->name('home');
     Route::get('/amalan', [ChildController::class, 'activities'])->name('activities');
     Route::post('/rekod', [ChildController::class, 'record'])->name('record');
+    Route::get('/segerak', [ChildController::class, 'sync'])->middleware('nostore')->name('sync');
     Route::get('/ganjaran', [ChildController::class, 'rewards'])->name('rewards');
     Route::get('/kebun', [ChildController::class, 'garden'])->name('garden');
     Route::get('/saya', [ChildController::class, 'me'])->name('me');

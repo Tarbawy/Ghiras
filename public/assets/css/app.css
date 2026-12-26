@@ -484,3 +484,10 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
   main { max-width: none !important; padding: 0 !important; }
   .g-card { box-shadow: none; border: 0; border-top: 1px solid #ccc; border-radius: 0; break-inside: avoid; }
 }
+
+/* Rekod tanpa internet: bar rekod yang menunggu dihantar */
+.g-sync { display: flex; align-items: center; gap: .75rem; max-width: 1080px; margin: 0 auto .75rem; padding: .6rem .9rem; border-radius: 1rem; background: #1e3a8a; color: #fff; font-size: .9rem; font-weight: 600; line-height: 1.3; }
+.g-sync span { flex: 1; min-width: 0; }
+.g-sync-bad { background: #991b1b; }
+.no-nav .g-sync { margin: .75rem; }
+#notifikasi { scroll-margin-top: 80px; }

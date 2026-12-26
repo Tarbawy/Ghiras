@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Child;
 
 use App\Http\Controllers\Controller;
+use App\Services\Notices;
 use App\Services\QuranTasks;
 use App\Services\QuranText;
 use App\Services\Recordings;
@@ -50,6 +51,7 @@ class QuranController extends Controller
             }
             return $request->expectsJson() ? response()->json(['ok' => false, 'error' => $e->getMessage()], 422) : back()->with('danger', $e->getMessage());
         }
+        Notices::parents(Ctx::familyId(), Ctx::actorId(), 'quran');
         session()->flash('success', 'MasyaAllah, bacaan kamu sudah dihantar! Ayah atau ibu akan mendengarnya. 📖');
         return $request->expectsJson() ? response()->json(['ok' => true]) : redirect()->route('child.quran');
     }

@@ -1,12 +1,16 @@
-/* Ghiras service worker — Fasa 1: cache aset statik + halaman luar talian.
-   Penyegerakan rekod luar talian (IndexedDB) akan ditambah dalam Fasa 4. */
-const VERSION = 'ghiras-v0.9.0';
+/* Ghiras service worker: cache aset statik, skrin luar talian, penghantaran rekod yang tertangguh dan notifikasi. */
+const VERSION = 'ghiras-v0.10.0';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
+importScripts(BASE + 'assets/js/segerak.js');
+
+/** Halaman anak yang diganti dengan skrin rekod apabila tiada internet; salinannya tidak disimpan. */
+const RECORD_PAGES = ['anak', 'anak/', 'anak/amalan', 'anak/masuk', 'anak/luar-talian'].map((p) => BASE + p);
 
 const PRECACHE = [
   'luar-talian',
+  'anak/luar-talian',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/logo.svg',
@@ -21,6 +25,9 @@ const PRECACHE = [
   'assets/vendor/fonts/nunito-latin-800-normal.woff2',
   'assets/css/app.css',
   'assets/js/app.js',
+  'assets/js/segerak.js',
+  'assets/js/luar-talian.js',
+  'assets/js/notifikasi.js',
   'assets/js/bacaan.js',
   'assets/js/asrama.js',
   'assets/js/omr.js',
@@ -58,18 +65,64 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Halaman: rangkaian dahulu; jika luar talian, papar salinan terakhir atau halaman luar talian
+  // Halaman: rangkaian dahulu; jika luar talian, papar skrin rekod anak, salinan terakhir atau halaman luar talian
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then((res) => {
+        // Pelayan dimatikan atau sedang dikemas kini: anak masih boleh merekod
+        if (GhirasSync.down(res.status) && RECORD_PAGES.includes(url.pathname)) return offlinePage(req, url, res);
         // Halaman peribadi (perasaan, profil, jurnal, gambar) dihantar dengan no-store: jangan simpan pada peranti kongsi
-        const priv = /no-store/.test(res.headers.get('Cache-Control') || '');
+        const priv = /no-store/.test(res.headers.get('Cache-Control') || '') || RECORD_PAGES.includes(url.pathname);
         if (res.ok && res.type === 'basic' && !priv) {
           const copy = res.clone();
           caches.open(PAGES).then((c) => c.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match(req).then((hit) => hit || caches.match(BASE + 'luar-talian')))
+      }).catch(() => offlinePage(req, url))
     );
   }
+});
+
+async function offlinePage(req, url, fallback) {
+  // App keluarga dibuka pada tablet kongsi: terus ke skrin rekod jika anak yang terakhir masuk
+  const kid = RECORD_PAGES.includes(url.pathname) || (url.pathname === BASE && (await GhirasSync.get('pack').catch(() => null)));
+  return (kid && (await caches.match(BASE + 'anak/luar-talian'))) || fallback || (await caches.match(req)) || caches.match(BASE + 'luar-talian');
+}
+
+// ===== Rekod luar talian: Android memanggil ini apabila talian pulih, walaupun app sudah ditutup =====
+self.addEventListener('sync', (event) => {
+  if (event.tag !== 'ghiras-rekod') return;
+  event.waitUntil(GhirasSync.flush(BASE).then((r) => {
+    if (r.state === 'offline') throw new Error('offline'); // pelayar akan mencuba lagi
+  }));
+});
+
+// ===== Notifikasi =====
+self.addEventListener('push', (event) => {
+  let n = {};
+  try { n = event.data.json(); } catch (e) { /* notis tanpa isi */ }
+  event.waitUntil(self.registration.showNotification(n.title || 'Ghiras', {
+    body: n.body || 'Ada sesuatu yang baharu untuk dilihat.',
+    icon: BASE + (n.kids ? 'icons/anak-192.png' : 'icons/icon-192.png'),
+    badge: BASE + 'icons/lencana-96.png',
+    tag: n.tag || 'ghiras',
+    lang: 'ms',
+    silent: !!n.silent,
+    data: { url: n.url || '' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(BASE + (event.notification.data?.url || ''), self.location.origin);
+  const kids = (path) => path === BASE + 'anak' || path.startsWith(BASE + 'anak/');
+  event.waitUntil((async () => {
+    // Guna tetingkap app yang sama (anak atau ibu bapa) jika sudah terbuka
+    const open = (await self.clients.matchAll({ type: 'window' })).find((c) => c.url.startsWith(self.registration.scope) && kids(new URL(c.url).pathname) === kids(url.pathname));
+    if (open) {
+      await open.focus();
+      try { return await open.navigate(url.href); } catch (e) { /* belum dikawal oleh service worker ini */ }
+    }
+    return self.clients.openWindow(url.href);
+  })());
 });
