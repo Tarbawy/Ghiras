@@ -4,6 +4,7 @@
 @else
     <div class="g-card-title justify-content-between"><span>{{ QuranText::ref($passage['surah'], $passage['from'], $passage['to']) }}</span><span class="g-chip">{{ QuranText::sizeLabel($size) }}</span></div>
     <div class="g-quran-scroll" tabindex="0">@include('partials.quran-passage')</div>
+    @include('partials.quran-no-translation')
     @php $over = array_filter($plans, fn ($p) => $p['over']); @endphp
     @if($over)
         <div class="g-principle mt-3">

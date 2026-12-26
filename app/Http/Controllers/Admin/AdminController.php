@@ -138,7 +138,7 @@ class AdminController extends Controller
         } catch (\RuntimeException $e) {
             return back()->with('danger', $e->getMessage());
         }
-        return back()->with('success', 'Terjemahan al-Quran dimuat turun. Anak kini boleh memaparkannya di bawah ayat.');
+        return back()->with('success', 'Terjemahan al-Quran dimuat turun. Maksud kini dipaparkan di bawah setiap ayat.');
     }
 
     public function maintenance()

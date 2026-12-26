@@ -67,6 +67,7 @@ Artisan::command('ghiras:family {email} {--family=} {--name=} {--relation=ayah} 
 
 Artisan::command('ghiras:terjemahan {--jika-tiada : Langkau jika sudah dimuat turun}', function () {
     if ($this->option('jika-tiada') && QuranText::hasTranslation()) {
+        $this->info('Terjemahan al-Quran sudah ada pada pelayan ini.');
         return 0;
     }
     try {

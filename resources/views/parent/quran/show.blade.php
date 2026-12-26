@@ -28,7 +28,11 @@
 <div class="g-card small text-muted">Anak menghantar bacaan ini tanpa rakaman. Minta anak membacanya di hadapan anda.</div>
 @endif
 
-<div class="g-card">@include('partials.quran-passage')</div>
+<div class="g-card">
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-2">@include('partials.quran-tools')</div>
+    @include('partials.quran-passage')
+    @include('partials.quran-no-translation')
+</div>
 
 @unless($done)
 <form method="post" action="{{ route('parent.quran.review', $t['id']) }}" class="g-card">
