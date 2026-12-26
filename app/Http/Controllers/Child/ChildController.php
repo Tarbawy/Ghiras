@@ -11,6 +11,7 @@ use App\Services\Journal;
 use App\Services\Missions;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
+use App\Services\QuranTasks;
 use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Settings;
@@ -54,6 +55,7 @@ class ChildController extends Controller
             'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id']),
             'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
             'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
+            'reading' => QuranTasks::forChild(Ctx::familyId(), (int) $c['id'])['today'],
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
@@ -146,6 +148,7 @@ class ChildController extends Controller
         return view('child.activities', [
             'c' => $c, 'date' => $date, 'dates' => $dates,
             'day' => Progress::day((int) $c['id'], $date),
+            'reading' => QuranTasks::forChild(Ctx::familyId(), (int) $c['id'])['today'],
         ]);
     }
 

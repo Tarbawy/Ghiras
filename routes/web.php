@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Child\ChildController;
+use App\Http\Controllers\Child\QuranController as ChildQuranController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\Parent\ActivityController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
 use App\Http\Controllers\Parent\MissionController;
 use App\Http\Controllers\Parent\PointsController;
+use App\Http\Controllers\Parent\QuranController;
 use App\Http\Controllers\Parent\RecoveryController;
 use App\Http\Controllers\Parent\RewardController;
 use App\Http\Controllers\Parent\SettingsController;
@@ -96,6 +98,21 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
         Route::get('/pemulihan/{tx}', [RecoveryController::class, 'show'])->whereNumber('tx')->name('recovery.show');
         Route::post('/pemulihan/{tx}', [RecoveryController::class, 'assign'])->whereNumber('tx')->name('recovery.assign');
         Route::post('/pemulihan/{tx}/semak', [RecoveryController::class, 'review'])->whereNumber('tx')->name('recovery.review');
+    });
+
+    Route::middleware('nostore')->group(function () {
+        Route::get('/bacaan', [QuranController::class, 'index'])->name('quran');
+        Route::get('/bacaan/baru', [QuranController::class, 'create'])->name('quran.create');
+        Route::post('/bacaan/baru', [QuranController::class, 'store']);
+        Route::get('/bacaan/petikan', [QuranController::class, 'preview'])->name('quran.preview');
+        Route::post('/bacaan/tetapan', [QuranController::class, 'settings'])->name('quran.settings');
+        Route::get('/bacaan/{task}', [QuranController::class, 'show'])->whereNumber('task')->name('quran.show');
+        Route::post('/bacaan/{task}', [QuranController::class, 'review'])->whereNumber('task')->name('quran.review');
+        Route::post('/bacaan/{task}/batal', [QuranController::class, 'reopen'])->whereNumber('task')->name('quran.reopen');
+        Route::post('/bacaan/{task}/padam', [QuranController::class, 'destroy'])->whereNumber('task')->name('quran.delete');
+        Route::get('/bacaan/{task}/rakaman', [QuranController::class, 'audio'])->whereNumber('task')->name('quran.audio');
+        Route::post('/bacaan/{task}/rakaman/simpan', [QuranController::class, 'keep'])->whereNumber('task')->name('quran.keep');
+        Route::post('/bacaan/{task}/rakaman/padam', [QuranController::class, 'deleteAudio'])->whereNumber('task')->name('quran.audio.delete');
     });
 
     Route::get('/ganjaran', [RewardController::class, 'index'])->name('rewards');
@@ -185,6 +202,10 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/pemulihan', [ChildController::class, 'recoveries'])->name('recovery');
         Route::get('/pemulihan/{tx}', [ChildController::class, 'recovery'])->whereNumber('tx')->name('recovery.show');
         Route::post('/pemulihan/{tx}', [ChildController::class, 'submitRecovery'])->whereNumber('tx');
+        Route::get('/bacaan', [ChildQuranController::class, 'index'])->name('quran');
+        Route::get('/bacaan/{task}', [ChildQuranController::class, 'show'])->whereNumber('task')->name('quran.show');
+        Route::post('/bacaan/{task}', [ChildQuranController::class, 'submit'])->whereNumber('task')->middleware('throttle:30,1');
+        Route::get('/bacaan/{task}/rakaman', [ChildQuranController::class, 'audio'])->whereNumber('task')->name('quran.audio');
         Route::get('/kedai', [ChildController::class, 'shop'])->name('shop');
         Route::post('/kedai', [ChildController::class, 'requestReward']);
         Route::post('/kedai/{req}/tarik', [ChildController::class, 'withdrawReward'])->whereNumber('req')->name('shop.withdraw');
@@ -212,4 +233,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/tetapan', [AdminController::class, 'settings'])->name('settings');
     Route::get('/kemaskini', [AdminController::class, 'maintenance'])->name('maintenance');
     Route::post('/kemaskini', [AdminController::class, 'runMaintenance']);
+    Route::post('/terjemahan', [AdminController::class, 'translation'])->middleware('throttle:6,1')->name('translation');
 });

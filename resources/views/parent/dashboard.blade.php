@@ -19,6 +19,7 @@
 </a>
 @endforeach
 
+@include('partials.quran-waiting')
 @include('partials.recovery-waiting')
 @include('partials.shop-waiting')
 
@@ -83,6 +84,11 @@
 @endforelse
 
 <div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <a href="{{ route('parent.quran') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">📖</span><span><span class="fw-bold d-block text-body">Bacaan al-Quran</span><span class="small text-muted">Beri petikan pendek, dengar rakaman anak dan sahkan</span></span>
+        </a>
+    </div>
     <div class="col-md-6">
         <a href="{{ route('parent.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">🎯</span><span><span class="fw-bold d-block text-body">Misi khas</span><span class="small text-muted">Cabaran bertempoh seperti misi Ramadan atau hafazan sebulan</span></span>

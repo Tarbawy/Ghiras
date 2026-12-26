@@ -21,6 +21,8 @@
     </div>
 </div>
 
+@include('partials.reading-today', ['hideEmpty' => false])
+
 <div class="g-card">
     @php $cur = null; @endphp
     <ul class="g-list">

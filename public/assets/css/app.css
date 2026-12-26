@@ -390,3 +390,27 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-ideas a { display: flex; align-items: center; gap: .5rem; padding: .6rem .7rem; border: 1px solid var(--g-border); border-radius: .9rem; background: var(--g-card); color: inherit; text-decoration: none; font-weight: 700; font-size: .85rem; line-height: 1.2; }
 .g-ideas a:hover { border-color: var(--g-purple); }
 .g-ideas span { font-size: 1.5rem; }
+
+/* ===== Bacaan al-Quran ===== */
+@font-face { font-family: 'Amiri Quran'; font-weight: 400; font-display: swap; src: url('../vendor/fonts/amiri-quran-arabic-400-normal.woff2') format('woff2'); }
+.g-quran { --q: 1.75rem; }
+.g-quran [lang="ar"] { font-family: 'Amiri Quran', 'Noto Naskh Arabic', serif; font-weight: 400; font-size: var(--q); line-height: 2.35; }
+.g-bismillah { text-align: center; }
+.g-ayat { text-align: justify; text-align-last: center; }
+.g-waqf { white-space: nowrap; }
+.g-ayah-no { color: var(--g-emerald); white-space: nowrap; }
+.g-ayah-tr { display: none; font-family: var(--bs-body-font-family); font-size: .95rem; line-height: 1.5; color: var(--g-muted); text-align: left; text-align-last: left; }
+.g-quran.with-tr .g-ayat { text-align: right; text-align-last: right; }
+.g-quran.with-tr .g-ayah { display: block; padding-bottom: .8rem; margin-bottom: .4rem; border-bottom: 1px solid var(--g-border); }
+.g-quran.with-tr .g-ayah-tr { display: block; }
+.g-quran-scroll { max-height: 18rem; overflow-y: auto; }
+.g-quran-scroll .g-quran { --q: 1.45rem; }
+.g-preview { border: 1px solid var(--g-border); border-radius: 1rem; padding: .9rem; background: var(--bs-tertiary-bg); }
+.g-recorder { background: var(--g-card); border: 1px solid var(--g-border); border-radius: 1.2rem; padding: .7rem; box-shadow: 0 -2px 18px rgba(30, 41, 59, .14); margin-top: 1rem; }
+.g-rec-dot { width: 14px; height: 14px; border-radius: 50%; background: #dc2626; animation: g-rec 1.2s infinite; flex-shrink: 0; }
+.g-rec-dot.is-paused { animation: none; background: var(--g-muted); }
+.g-rec-time { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; min-width: 3.2rem; }
+.g-rec-level { height: 8px; border-radius: 99px; background: var(--bs-secondary-bg); overflow: hidden; }
+.g-rec-level span { display: block; height: 100%; width: 0; background: var(--g-emerald); transition: width .12s; }
+@keyframes g-rec { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .g-rec-dot { animation: none; } }

@@ -29,4 +29,6 @@ $PHP artisan view:cache
 
 $PHP artisan up
 trap - EXIT
+# Terjemahan al-Quran (pilihan): dimuat turun sekali sahaja; kegagalan tidak menjejaskan kemaskini
+$PHP artisan ghiras:terjemahan --jika-tiada || echo "⚠️  Terjemahan belum dimuat turun. Cuba lagi kemudian: $PHP artisan ghiras:terjemahan"
 echo "✅ Selesai. Jika perlu, muat semula PHP-FPM: sudo systemctl reload php8.6-fpm"

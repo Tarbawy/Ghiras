@@ -7,6 +7,7 @@ use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Missions;
 use App\Services\Progress;
+use App\Services\QuranTasks;
 use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Shop;
@@ -28,6 +29,7 @@ class DashboardController extends Controller
              WHERE l.family_id = ? AND l.status = 'pending' ORDER BY l.log_date DESC, l.id DESC LIMIT 5",
             [$fid]
         );
+        QuranTasks::purge($fid);
         $missions = Missions::board($fid);
         return view('parent.dashboard', [
             'missionsWaiting' => count($missions['waiting']),
@@ -39,6 +41,7 @@ class DashboardController extends Controller
             'recoveryWaiting' => Recovery::waitingCount($fid),
             'waitingTalk' => Feelings::waitingForTalk($fid),
             'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
+            'quranWaiting' => QuranTasks::waitingCount($fid),
             'shopWaiting' => Shop::waiting($fid),
             'family' => Ctx::family(),
         ]);

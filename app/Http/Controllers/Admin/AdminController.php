@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\ActivityForms;
 use App\Services\FamilyService;
+use App\Services\QuranText;
 use App\Services\Settings;
 use App\Support\Audit;
 use App\Support\Sql;
@@ -129,6 +130,17 @@ class AdminController extends Controller
         return back()->with('success', 'Tetapan sistem disimpan.');
     }
 
+    /** Muat turun terjemahan al-Quran ke pelayan ini (tiada SSH diperlukan). */
+    public function translation()
+    {
+        try {
+            QuranText::downloadTranslation();
+        } catch (\RuntimeException $e) {
+            return back()->with('danger', $e->getMessage());
+        }
+        return back()->with('success', 'Terjemahan al-Quran dimuat turun. Anak kini boleh memaparkannya di bawah ayat.');
+    }
+
     public function maintenance()
     {
         Artisan::call('migrate:status', ['--pending' => true, '--no-ansi' => true]);
@@ -137,6 +149,7 @@ class AdminController extends Controller
             'php' => PHP_VERSION,
             'laravel' => app()->version(),
             'version' => config('ghiras.version'),
+            'translation' => QuranText::hasTranslation(),
         ]);
     }
 
