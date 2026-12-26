@@ -16,6 +16,7 @@ final class Settings
         'streak30_bonus'     => '200', // konsisten 30 hari
         'backfill_days'      => '1',   // berapa hari ke belakang anak boleh merekod
         'muhasabah_reminder' => '1',
+        'quran_audio_days'   => '30',  // rakaman bacaan al-Quran dipadam selepas disemak; 0 = jangan padam
     ];
 
     private static array $cache = [];

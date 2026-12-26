@@ -9,3 +9,5 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+resources/data/quran/*.xml -text
+public/assets/vendor/fonts/*.woff2 binary

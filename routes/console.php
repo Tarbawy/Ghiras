@@ -4,6 +4,8 @@ use App\Services\Badges;
 use App\Services\FamilyService;
 use App\Services\Growth;
 use App\Services\Missions;
+use App\Services\QuranTasks;
+use App\Services\QuranText;
 use App\Services\Rewards;
 use App\Services\Shop;
 use App\Services\Tracker;
@@ -62,6 +64,20 @@ Artisan::command('ghiras:family {email} {--family=} {--name=} {--relation=ayah} 
     $code = DB::table('families')->where('id', $r['family_id'])->value('code');
     $this->info("Keluarga \"$family\" dicipta. Kod keluarga: $code. Log masuk ibu bapa: $email");
 })->purpose('Cipta keluarga baharu beserta akaun ibu/bapa (apabila pendaftaran awam ditutup)');
+
+Artisan::command('ghiras:terjemahan {--jika-tiada : Langkau jika sudah dimuat turun}', function () {
+    if ($this->option('jika-tiada') && QuranText::hasTranslation()) {
+        return 0;
+    }
+    try {
+        QuranText::downloadTranslation();
+    } catch (RuntimeException $e) {
+        $this->error($e->getMessage());
+        return 1;
+    }
+    $this->info('Terjemahan al-Quran (Basmeih) dimuat turun daripada tanzil.net.');
+    return 0;
+})->purpose('Muat turun terjemahan al-Quran Bahasa Melayu ke pelayan ini');
 
 Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}', function () {
     $email = $this->option('email');
@@ -127,6 +143,14 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     $shop('⛺', 'Berkhemah di ruang tamu', 20000, ['limit_per' => 'once'], [$ids[0], $ids[1]]);
     Shop::decide($fid, $pid, Shop::request($fid, $ids[1], $menu, null), true, 'Syabas, kamu rajin mengumpulnya!');
     Shop::request($fid, $ids[0], $ice, 'Boleh tak hari Sabtu ini?');
+    // Bacaan al-Quran: satu untuk hari ini, satu dibahagikan kepada beberapa hari, dan satu telah disahkan
+    $read = fn (array $kids, int $s, int $a, int $b, array $o = []) => QuranTasks::assign($fid, $pid, $o + ['surah' => $s, 'from_ayah' => $a, 'to_ayah' => $b,
+        'read_on' => today_str(), 'record_mode' => 'required', 'points' => 10, 'split' => true, 'note' => null], $kids);
+    $read([$ids[0]], 31, 12, 19, ['note' => 'Baca dengan tenang. Selepas ini kita bincang nasihat Luqman.']);
+    $read([$ids[1]], 18, 1, 10);
+    $read([$ids[2], $ids[3]], 112, 1, 4, ['record_mode' => 'optional']);
+    $read([$ids[0]], 2, 255, 255);
+    QuranTasks::review($fid, $pid, (int) DB::table('quran_tasks')->where('family_id', $fid)->max('id'), true, 'MasyaAllah, lancar dan jelas.');
     // Misi: satu hampir cukup, satu berjumlah, satu dijayakan bersama dan misi Ramadan akan datang
     $ago = fn (int $n) => date('Y-m-d', strtotime("-$n days"));
     $task = fn (string $name, string $icon, string $measure, ?int $target = null, ?string $unit = null, ?int $act = null) => ['activity_id' => $act, 'name' => $name, 'icon' => $icon, 'measure' => $measure, 'target' => $target, 'unit' => $unit];

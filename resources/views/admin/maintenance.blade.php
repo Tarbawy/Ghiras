@@ -15,4 +15,9 @@
     <form method="post" action="{{ route('admin.maintenance') }}" data-confirm="Jalankan kemaskini sistem sekarang?">@csrf<button class="btn btn-primary">Jalankan kemaskini</button></form>
     @if(session('output'))<pre class="small bg-body-tertiary p-2 rounded-3 mt-3" style="white-space:pre-wrap">{{ session('output') }}</pre>@endif
 </div>
+<div class="g-card">
+    <div class="g-card-title">Terjemahan al-Quran (Basmeih)</div>
+    <p class="small text-muted">{{ $translation ? 'Terjemahan sudah ada pada pelayan ini.' : 'Terjemahan belum dimuat turun, jadi halaman bacaan anak hanya memaparkan teks Arab.' }} Ia dimuat turun terus daripada <a href="https://tanzil.net/trans/" rel="noopener" target="_blank">tanzil.net</a> untuk kegunaan bukan komersial dan tidak disertakan dalam kod sumber awam.</p>
+    <form method="post" action="{{ route('admin.translation') }}">@csrf<button class="btn btn-outline-primary">{{ $translation ? 'Muat turun semula' : 'Muat turun' }}</button></form>
+</div>
 @endsection
