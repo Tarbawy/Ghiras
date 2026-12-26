@@ -3,6 +3,7 @@
     <div class="alert alert-warning mb-0">{{ $error }}</div>
 @else
     <div class="g-card-title justify-content-between"><span>{{ QuranText::ref($passage['surah'], $passage['from'], $passage['to']) }}</span><span class="g-chip">{{ QuranText::sizeLabel($size) }}</span></div>
+    @if($translation)<div class="mb-2">@include('partials.quran-tr-button')</div>@endif
     <div class="g-quran-scroll" tabindex="0">@include('partials.quran-passage')</div>
     @include('partials.quran-no-translation')
     @php $over = array_filter($plans, fn ($p) => $p['over']); @endphp
