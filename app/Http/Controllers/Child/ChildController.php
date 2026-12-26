@@ -7,6 +7,7 @@ use App\Services\ActivityForms;
 use App\Services\Badges;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
+use App\Services\Hadiths;
 use App\Services\Journal;
 use App\Services\Missions;
 use App\Services\Progress;
@@ -56,6 +57,7 @@ class ChildController extends Controller
             'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
             'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
             'reading' => QuranTasks::forChild(Ctx::familyId(), (int) $c['id'])['today'],
+            'hadiths' => Hadiths::forChild(Ctx::familyId(), (int) $c['id'])['now'],
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
@@ -149,6 +151,7 @@ class ChildController extends Controller
             'c' => $c, 'date' => $date, 'dates' => $dates,
             'day' => Progress::day((int) $c['id'], $date),
             'reading' => QuranTasks::forChild(Ctx::familyId(), (int) $c['id'])['today'],
+            'hadiths' => Hadiths::forChild(Ctx::familyId(), (int) $c['id'])['now'],
         ]);
     }
 

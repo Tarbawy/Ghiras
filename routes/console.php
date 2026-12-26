@@ -3,6 +3,7 @@
 use App\Services\Badges;
 use App\Services\FamilyService;
 use App\Services\Growth;
+use App\Services\Hadiths;
 use App\Services\Missions;
 use App\Services\QuranTasks;
 use App\Services\QuranText;
@@ -152,6 +153,24 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     $read([$ids[2], $ids[3]], 112, 1, 4, ['record_mode' => 'optional']);
     $read([$ids[0]], 2, 255, 255);
     QuranTasks::review($fid, $pid, (int) DB::table('quran_tasks')->where('family_id', $fid)->max('id'), true, 'MasyaAllah, lancar dan jelas.');
+    // Hadith: sebahagian set permulaan diluluskan; satu baru bermula, satu sedang dihafal dan satu sudah dihafal
+    Hadiths::ensureStarter($fid);
+    $had = [];
+    foreach (['jangan-marah', 'penyayang', 'kebersihan', 'lidah-tangan'] as $code) {
+        $h = Sql::one('SELECT * FROM hadiths WHERE family_id = ? AND code = ?', [$fid, $code]);
+        $had[$code] = Hadiths::save($fid, $pid, (int) $h['id'], $h, true);
+    }
+    $learn = function (string $code, int $child, int $done) use ($fid, $pid, $had) {
+        Hadiths::assign($fid, $pid, $had[$code], ['start_on' => today_str(), 'record_mode' => 'required', 'points' => array_map(fn ($s) => $s[2], Hadiths::STAGES)], [$child]);
+        $tid = (int) DB::table('hadith_tasks')->max('id');
+        for ($i = 0; $i < $done; $i++) {
+            Hadiths::review($fid, $pid, (int) Hadiths::find($fid, $tid)['current']['id'], true, 'Alhamdulillah, bagus!');
+        }
+    };
+    $learn('penyayang', $ids[0], 3);
+    $learn('lidah-tangan', $ids[0], 2);
+    $learn('jangan-marah', $ids[1], 1);
+    $learn('kebersihan', $ids[2], 0);
     // Misi: satu hampir cukup, satu berjumlah, satu dijayakan bersama dan misi Ramadan akan datang
     $ago = fn (int $n) => date('Y-m-d', strtotime("-$n days"));
     $task = fn (string $name, string $icon, string $measure, ?int $target = null, ?string $unit = null, ?int $act = null) => ['activity_id' => $act, 'name' => $name, 'icon' => $icon, 'measure' => $measure, 'target' => $target, 'unit' => $unit];

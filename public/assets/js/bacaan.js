@@ -1,4 +1,4 @@
-/* Ghiras — bacaan al-Quran: saiz tulisan, borang petikan ibu bapa dan perakam suara anak */
+/* Ghiras — bacaan al-Quran dan hadith: saiz tulisan, latihan hafazan, borang petikan ibu bapa dan perakam suara anak */
 (function () {
   'use strict';
   const toast = window.ghirasToast;
@@ -102,6 +102,37 @@
     load();
   }
 
+  // ===== Latihan hafazan hadith: perkataan disembunyikan sedikit demi sedikit =====
+  const bar = document.querySelector('[data-hafal-bar]');
+  if (bar) {
+    const words = [...document.querySelectorAll('[data-hafal-text] .g-w')];
+    const names = ['Semua teks', 'Sedikit hilang', 'Separuh hilang', 'Hampir semua hilang', 'Tanpa teks'];
+    const order = [2, 0, 3, 1]; // perkataan yang disembunyikan pada setiap tahap, supaya ruang kosong berselang-seli
+    let level = Number(bar.dataset.start);
+    let locked = false; // semasa merakam, teks tidak boleh dibuka
+    const draw = () => {
+      const n = locked ? 4 : level;
+      const hide = order.slice(0, n);
+      words.forEach((w, i) => {
+        const off = hide.includes(i % 4);
+        w.classList.toggle('is-off', off);
+        w.classList.remove('is-peek');
+        if (off) w.setAttribute('aria-hidden', 'true'); else w.removeAttribute('aria-hidden');
+      });
+      bar.querySelector('[data-hafal-level]').textContent = locked ? 'Sedang merakam' : names[n];
+      bar.querySelector('[data-hafal="-1"]').disabled = locked || n === 0;
+      bar.querySelector('[data-hafal="1"]').disabled = locked || n === 4;
+    };
+    bar.querySelectorAll('[data-hafal]').forEach((b) => b.addEventListener('click', () => {
+      level = Math.min(4, Math.max(0, level + Number(b.dataset.hafal)));
+      draw();
+    }));
+    words.forEach((w) => w.addEventListener('click', () => { if (!locked && w.classList.contains('is-off')) w.classList.toggle('is-peek'); }));
+    document.addEventListener('ghiras:rakam', (e) => { locked = e.detail === 'live'; draw(); });
+    bar.hidden = false;
+    draw();
+  }
+
   // ===== Perakam suara anak =====
   const rec = document.querySelector('[data-recorder]');
   if (!rec || !rec.querySelector('[data-rec]')) return;
@@ -110,6 +141,7 @@
     rec.querySelectorAll('[data-rec]').forEach((p) => (p.hidden = p.dataset.rec !== name));
     const skip = $('skip');
     if (skip) skip.hidden = name !== 'idle' && name !== 'file';
+    document.dispatchEvent(new CustomEvent('ghiras:rakam', { detail: name }));
   };
   const time = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 

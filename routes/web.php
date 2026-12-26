@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Child\ChildController;
+use App\Http\Controllers\Child\HadithController as ChildHadithController;
 use App\Http\Controllers\Child\QuranController as ChildQuranController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\BadgeController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
+use App\Http\Controllers\Parent\HadithController;
 use App\Http\Controllers\Parent\MissionController;
 use App\Http\Controllers\Parent\PointsController;
 use App\Http\Controllers\Parent\QuranController;
@@ -115,6 +117,26 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
         Route::post('/bacaan/{task}/rakaman/padam', [QuranController::class, 'deleteAudio'])->whereNumber('task')->name('quran.audio.delete');
     });
 
+    Route::middleware('nostore')->group(function () {
+        Route::get('/hadith', [HadithController::class, 'index'])->name('hadith');
+        Route::get('/hadith/koleksi', [HadithController::class, 'library'])->name('hadith.library');
+        Route::get('/hadith/koleksi/baru', [HadithController::class, 'create'])->name('hadith.create');
+        Route::post('/hadith/koleksi/baru', [HadithController::class, 'save']);
+        Route::get('/hadith/koleksi/{hadith}', [HadithController::class, 'edit'])->whereNumber('hadith')->name('hadith.edit');
+        Route::post('/hadith/koleksi/{hadith}', [HadithController::class, 'save'])->whereNumber('hadith');
+        Route::post('/hadith/koleksi/{hadith}/arkib', [HadithController::class, 'archive'])->whereNumber('hadith')->name('hadith.archive');
+        Route::get('/hadith/beri', [HadithController::class, 'assignForm'])->name('hadith.assign');
+        Route::post('/hadith/beri', [HadithController::class, 'assign']);
+        Route::get('/hadith/{task}', [HadithController::class, 'show'])->whereNumber('task')->name('hadith.show');
+        Route::post('/hadith/{task}/henti', [HadithController::class, 'stop'])->whereNumber('task')->name('hadith.stop');
+        Route::post('/hadith/{task}/padam', [HadithController::class, 'destroy'])->whereNumber('task')->name('hadith.delete');
+        Route::post('/hadith/peringkat/{step}', [HadithController::class, 'review'])->whereNumber('step')->name('hadith.review');
+        Route::post('/hadith/peringkat/{step}/batal', [HadithController::class, 'reopen'])->whereNumber('step')->name('hadith.reopen');
+        Route::get('/hadith/peringkat/{step}/rakaman', [HadithController::class, 'audio'])->whereNumber('step')->name('hadith.audio');
+        Route::post('/hadith/peringkat/{step}/rakaman/simpan', [HadithController::class, 'keep'])->whereNumber('step')->name('hadith.keep');
+        Route::post('/hadith/peringkat/{step}/rakaman/padam', [HadithController::class, 'deleteAudio'])->whereNumber('step')->name('hadith.audio.delete');
+    });
+
     Route::get('/ganjaran', [RewardController::class, 'index'])->name('rewards');
     Route::get('/ganjaran/baru', [RewardController::class, 'create'])->name('rewards.create');
     Route::post('/ganjaran/baru', [RewardController::class, 'store']);
@@ -206,6 +228,10 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/bacaan/{task}', [ChildQuranController::class, 'show'])->whereNumber('task')->name('quran.show');
         Route::post('/bacaan/{task}', [ChildQuranController::class, 'submit'])->whereNumber('task')->middleware('throttle:30,1');
         Route::get('/bacaan/{task}/rakaman', [ChildQuranController::class, 'audio'])->whereNumber('task')->name('quran.audio');
+        Route::get('/hadith', [ChildHadithController::class, 'index'])->name('hadith');
+        Route::get('/hadith/{task}', [ChildHadithController::class, 'show'])->whereNumber('task')->name('hadith.show');
+        Route::post('/hadith/peringkat/{step}', [ChildHadithController::class, 'submit'])->whereNumber('step')->middleware('throttle:30,1')->name('hadith.submit');
+        Route::get('/hadith/peringkat/{step}/rakaman', [ChildHadithController::class, 'audio'])->whereNumber('step')->name('hadith.audio');
         Route::get('/kedai', [ChildController::class, 'shop'])->name('shop');
         Route::post('/kedai', [ChildController::class, 'requestReward']);
         Route::post('/kedai/{req}/tarik', [ChildController::class, 'withdrawReward'])->whereNumber('req')->name('shop.withdraw');

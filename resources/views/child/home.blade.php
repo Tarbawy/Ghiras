@@ -58,6 +58,7 @@
 </a>
 
 @include('partials.reading-today', ['hideEmpty' => true])
+@include('partials.hadith-today', ['hideEmpty' => true])
 
 @php $quests = array_merge($missions['running'], $missions['waiting']); @endphp
 @if($quests)

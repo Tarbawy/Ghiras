@@ -24,6 +24,7 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Kedai ganjaran 🛍️: ibu bapa menetapkan harga GP, anak memohon, GP ditolak hanya selepas kelulusan dan boleh dikembalikan; XP dan tahap pokok tidak berkurang | ✅ |
 | Misi khas 🎯: cabaran bertempoh perseorangan atau bersama, dengan tugasan harian, berturut-turut, berjumlah atau sekali siap; dikira daripada rekod amalan atau ditanda sendiri, dan disahkan sekali oleh ibu bapa | ✅ |
 | Bacaan al-Quran 📖: ibu bapa memilih petikan pendek daripada mana-mana surah, anak membaca dan merakam suara, ibu bapa mendengar, mengulas dan mengesahkan; rakaman dipadam automatik | ✅ |
+| Hadith Nabawi 📜: ibu bapa menyemak dan meluluskan hadith pendek, anak membaca, memahami dan menghafalnya secara berperingkat dengan rakaman suara, kemudian mengulangnya sekali-sekala | ✅ |
 | Lencana 🏅: sahsiah (diberi ibu bapa, boleh naik tahap, malap dan bersinar semula), ciptaan keluarga, dan automatik daripada rekod amalan; tidak mengubah XP atau GP | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
@@ -67,6 +68,7 @@ Mata aplikasi tidak disamakan dengan pahala; anak dibandingkan dengan dirinya se
 - Teks al-Quran (`resources/data/quran/quran-uthmani.xml`): Tanzil Quran Text, Uthmani, versi 1.1, © Tanzil Project, Creative Commons Attribution 3.0, <https://tanzil.net>. Salinan asal tanpa ubahan; **teks ini tidak boleh diubah**.
 - Fon Amiri Quran: SIL Open Font License 1.1 (`public/assets/vendor/fonts/amiri-quran-OFL.txt`).
 - Terjemahan Abdullah Muhammad Basmeih tidak disertakan dalam repositori ini. Pelayan memuat turunnya terus daripada Tanzil dengan `php artisan ghiras:terjemahan`, untuk kegunaan bukan komersial sahaja.
+- Matan hadith (`resources/data/hadith/starter.php`) disalin daripada Sahih al-Bukhari (ط السلطانية) dan Sahih Muslim (ط التركية) di Maktabah Syamilah; pautan halaman disertakan bagi setiap hadith. Terjemahan dan pengajarannya ialah draf yang ditulis dengan bantuan AI untuk aplikasi ini, bukan salinan terjemahan terbitan.
 
 Hak cipta © 2026 Ahmad (Tarbawy). Semua hak terpelihara melainkan dinyatakan sebaliknya.
 
@@ -89,4 +91,5 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 - **Misi khas** (`App\Services\Missions`): kemajuan dikira terus daripada rekod amalan atau tanda anak (`mission_ticks`); hanya pengesahan disimpan (`mission_awards`). Misi Ramadan yang disahkan memberi lencana Wira Ramadan.
 - **Kedai ganjaran** (`App\Services\Shop`): harga dikunci semasa anak memohon, permohonan yang menunggu menempah GP, dan kelulusan menolak GP dalam lejar (`redeem:{permohonan}`).
 - **Bacaan al-Quran** (`App\Services\QuranTasks`): panjang satu sesi diukur mengikut bilangan huruf (`QuranText::size`), dan petikan yang melebihi had anak boleh dibahagikan mengikut hari. Rakaman disimpan di `storage/app/private/rakaman` dan dipadam 30 hari selepas disemak (boleh diubah). Mikrofon memerlukan HTTPS.
+- **Hadith Nabawi** (`App\Services\Hadiths`): set permulaan 20 hadith (`resources/data/hadith/starter.php`) disalin ke koleksi setiap keluarga sebagai draf, dan anak hanya melihat hadith yang diluluskan. Peringkat: baca (5), faham (10), hafal (20), kemudian ulang (5) selepas 7, 30, 90 dan setiap 180 hari. Rakaman mengikut tetapan simpanan al-Quran.
 - **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.

@@ -22,6 +22,7 @@
 </div>
 
 @include('partials.reading-today', ['hideEmpty' => false])
+@include('partials.hadith-today', ['hideEmpty' => false])
 
 <div class="g-card">
     @php $cur = null; @endphp
