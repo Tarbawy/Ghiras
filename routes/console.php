@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Badges;
+use App\Services\Boarding;
 use App\Services\FamilyService;
 use App\Services\Growth;
 use App\Services\Hadiths;
@@ -199,6 +200,10 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Badges::change($fid, $pid, $ids[0], 'sabar', 'dim', 'Minggu ini kerap marah kepada adik. Ayah yakin kamu boleh tenang semula');
     $own = Badges::saveCustom($fid, $pid, ['icon' => '🍳', 'name' => 'Chef Cilik', 'description' => 'Rajin membantu di dapur']);
     Badges::give($fid, $pid, [$ids[0], $ids[1]], "k$own", 'Menyediakan sarapan untuk semua');
+    // Mod Asrama: anak sulung baru pulang selepas dua minggu; borangnya menunggu untuk diimbas
+    $modes = array_map(fn ($a) => $a['suggest'], array_filter(Boarding::choices($ids[0]), fn ($a) => preg_match('/^Solat|Membaca al-Quran|Membantu orang/u', $a['name'])));
+    DB::table('activity_logs')->where('child_id', $ids[0])->whereBetween('log_date', [$ago(14), $ago(1)])->delete();
+    Boarding::savePeriod($fid, $pid, $ids[0], ['starts_on' => $ago(14), 'ends_on' => $ago(1), 'with_lines' => 1], array_slice($modes, 0, 8, true));
     // Muhasabah (satu dikongsi, satu untuk diri sendiri) dan pesanan ibu bapa
     Muhasabah::save($fid, $ids[0], $ago(2), ['grateful' => 'Dapat solat Maghrib berjemaah dengan ayah', 'improve' => 'Saya lambat bangun Subuh', 'resolve' => 'Tidur sebelum jam 10'], true);
     Muhasabah::save($fid, $ids[0], $ago(1), ['grateful' => 'Kawan memaafkan saya', 'resolve' => 'Minta maaf dahulu jika bergaduh', 'kept' => 'sedikit'], false);

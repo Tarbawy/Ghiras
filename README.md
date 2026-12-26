@@ -6,7 +6,7 @@
 
 Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemantauan amalan, pembentukan sahsiah, motivasi, muhasabah dan penghargaan ibu bapa melalui gamifikasi. Setiap anak mempunyai pokok maya yang membesar daripada 🌰 Benih hingga 🌳🍎🌳 Kebun Kebaikan mengikut usaha dan istiqamahnya.
 
-## Status: Fasa 1 (MVP), Fasa 2 (Motivasi) dan Fasa 3 (Pemantauan)
+## Status: Fasa 1 (MVP), Fasa 2 (Motivasi) dan Fasa 3 (Pemantauan); Fasa 4 sedang dibina
 
 | Modul | Status |
 |---|---|
@@ -29,6 +29,7 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Laporan & carta 📊: mingguan, bulanan dan tahunan bagi setiap anak (carta kemajuan, kalendar istiqamah, keseimbangan domain, setiap amalan), dibandingkan dengan tempoh lalu anak itu sendiri; eksport PDF dan Excel | ✅ |
 | Muhasabah malam 🌙: tiga soalan pendek dan azam esok; anak memilih sama ada berkongsi atau menyimpannya untuk diri sendiri; tiada mata | ✅ |
 | Pesanan ibu bapa 💌: penghargaan, semangat, nasihat dan doa; anak membalas dengan satu sentuhan | ✅ |
+| Mod Asrama 🏫: tempoh asrama setiap anak, borang OMR mingguan (PDF A4) yang diimbas dengan kamera telefon, skrin semakan sebelum disimpan dan grid isian manual; gambar dibaca dalam telefon dan tidak dihantar | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
 | Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |

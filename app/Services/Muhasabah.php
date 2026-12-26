@@ -118,6 +118,6 @@ final class Muhasabah
         if ($new) {
             return 'reply';
         }
-        return Settings::int($familyId, 'muhasabah_reminder') && now()->hour >= self::EVENING && !self::on($childId, today_str()) ? 'write' : null;
+        return Settings::int($familyId, 'muhasabah_reminder') && now()->hour >= self::EVENING && !self::on($childId, today_str()) && !Boarding::current($childId) ? 'write' : null;
     }
 }

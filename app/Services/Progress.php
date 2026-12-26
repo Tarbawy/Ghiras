@@ -12,6 +12,7 @@ use App\Support\Sql as DB;
  *  - Hanya amalan "scheduled" yang dijadualkan pada hari itu dikira dalam peratus.
  *  - Status 'excused' (uzur) dan 'na' (tidak berkenaan) dikeluarkan daripada pengiraan ('Adalah).
  *  - 'partial' dikira separuh (atau kuantiti/sasaran bagi amalan berunit).
+ *  - Hari di asrama: hanya amalan yang dipilih untuk asrama dikira, dan hari yang belum diisi langsung tidak dikira (Boarding).
  *  - Peratus akhir ialah purata berwajaran mengikut domain; domain tanpa amalan berkenaan diabaikan.
  *  - Anak dibandingkan dengan dirinya sendiri.
  */
@@ -41,6 +42,7 @@ final class Progress
         ) as $l) {
             $logs[$l['activity_id']][] = $l;
         }
+        $boarding = Boarding::days($childId, $date, $date)[$date] ?? null;
         $scheduled = [];
         $repeatable = [];
         foreach ($items as $it) {
@@ -51,14 +53,20 @@ final class Progress
                 $repeatable[] = $it;
                 continue;
             }
-            if (!((int) $it['days_mask'] & $bit)) {
+            if (!((int) $it['days_mask'] & $bit) || ($boarding !== null && !$it['logs'] && !isset($boarding[$it['activity_id']]))) {
                 continue;
             }
             $it['log'] = $it['logs'] ? end($it['logs']) : null;
             $it['status'] = $it['log']['status'] ?? null;
             $scheduled[] = $it;
         }
-        return ['scheduled' => $scheduled, 'repeatable' => $repeatable];
+        return ['scheduled' => $scheduled, 'repeatable' => $repeatable, 'boarding' => $boarding !== null];
+    }
+
+    /** Amalan yang dikira pada satu hari: hari di asrama yang belum diisi langsung tidak dikira. */
+    private static function counted(array $scheduled, bool $boarding): array
+    {
+        return $boarding && !array_filter($scheduled, fn ($it) => $it['status'] !== null) ? [] : $scheduled;
     }
 
     /** Skor satu item (0..1) atau null jika dikecualikan. */
@@ -125,7 +133,7 @@ final class Progress
     public static function day(int $childId, string $date): array
     {
         $items = self::dayItems($childId, $date);
-        return self::summarize($items['scheduled']) + ['items' => $items];
+        return self::summarize(self::counted($items['scheduled'], $items['boarding'])) + ['items' => $items];
     }
 
     /**
@@ -151,6 +159,7 @@ final class Progress
         ) as $l) {
             $logs[$l['log_date']][$l['activity_id']] = $l;
         }
+        $boarding = Boarding::days($childId, $from, $to);
         for ($t = strtotime($from); $t <= strtotime($to); $t += 86400) {
             $date = date('Y-m-d', $t);
             $bit = day_bit($date);
@@ -160,11 +169,14 @@ final class Progress
                     continue;
                 }
                 $l = $logs[$date][$a['activity_id']] ?? null;
+                if (!$l && isset($boarding[$date]) && !isset($boarding[$date][$a['activity_id']])) {
+                    continue;
+                }
                 $a['log'] = $l;
                 $a['status'] = $l['status'] ?? null;
                 $sched[] = $a;
             }
-            $fn($date, $sched);
+            $fn($date, self::counted($sched, isset($boarding[$date])));
         }
     }
 
@@ -187,7 +199,14 @@ final class Progress
         $until ??= today_str();
         $threshold = Settings::int($familyId, 'streak_threshold');
         $from = date('Y-m-d', strtotime($until . " -$lookback days"));
-        $days = self::range($childId, $from, $until);
+        return self::streakIn(self::range($childId, $from, $until), $until, $threshold, $lookback);
+    }
+
+    /** Rantaian yang berakhir pada $until, daripada hasil range() yang mungkin lebih panjang. */
+    public static function streakIn(array $days, string $until, int $threshold, int $lookback = 120): int
+    {
+        $from = date('Y-m-d', strtotime($until . " -$lookback days"));
+        $days = array_filter($days, fn ($d) => $d >= $from && $d <= $until, ARRAY_FILTER_USE_KEY);
         krsort($days);
         $streak = 0;
         $first = true;
@@ -253,6 +272,7 @@ final class Progress
             'lvl' => $lvl,
             'threat' => TreeThreat::from(Recovery::noticesFor($familyId, $cid), $lvl['level']),
             'streak' => self::streak($cid, $familyId),
+            'boarding' => Boarding::current($cid),
         ];
     }
 }

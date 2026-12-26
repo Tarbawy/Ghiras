@@ -28,6 +28,7 @@
 </div>
 @endif
 
+@include('partials.boarding-waiting')
 @include('partials.quran-waiting')
 @include('partials.hadith-waiting')
 @include('partials.recovery-waiting')
@@ -112,6 +113,11 @@
     <div class="col-md-6">
         <a href="{{ route('parent.hadith') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">📜</span><span><span class="fw-bold d-block text-body">Hadith Nabawi</span><span class="small text-muted">Luluskan hadith pendek, kemudian latih anak membaca, memahami dan menghafalnya</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{{ route('parent.boarding') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🏫</span><span><span class="fw-bold d-block text-body">Mod Asrama</span><span class="small text-muted">Borang bercetak untuk anak di asrama, diimbas dengan kamera semasa pulang</span></span>
         </a>
     </div>
     <div class="col-md-6">

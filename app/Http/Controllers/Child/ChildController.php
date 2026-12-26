@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Child;
 use App\Http\Controllers\Controller;
 use App\Services\ActivityForms;
 use App\Services\Badges;
+use App\Services\Boarding;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
 use App\Services\Hadiths;
@@ -55,6 +56,7 @@ class ChildController extends Controller
         $card = Progress::card($c, Ctx::familyId());
         $week = Progress::range((int) $c['id'], date('Y-m-d', strtotime('-6 days')), today_str());
         return view('child.home', ['c' => $c, 'card' => $card, 'week' => $week,
+            'boarding' => Boarding::notice(Ctx::familyId(), (int) $c['id']),
             'recoveries' => Recovery::noticesFor(Ctx::familyId(), (int) $c['id']),
             'rewards' => Rewards::board(Ctx::familyId(), (int) $c['id']),
             'missions' => Missions::board(Ctx::familyId(), (int) $c['id']),
@@ -381,6 +383,7 @@ class ChildController extends Controller
             'c' => $c, 'tot' => $tot, 'lvl' => Progress::level($tot['xp']),
             'transactions' => Sql::all('SELECT * FROM point_transactions WHERE child_id = ? AND (xp <> 0 OR gp <> 0) ORDER BY id DESC LIMIT 30', [$c['id']]),
             'avatars' => avatar_options(),
+            'boards' => Boarding::openSheets(Ctx::familyId(), (int) $c['id']),
         ]);
     }
 

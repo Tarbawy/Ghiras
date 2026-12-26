@@ -38,6 +38,11 @@
 <a href="{{ route('parent.reports.show', $child['id']) }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mt-3">
     <span style="font-size:2rem">📊</span><span class="flex-grow-1"><span class="fw-bold d-block">Laporan perkembangan</span><span class="small text-muted">Carta mingguan, bulanan dan tahunan, PDF dan Excel</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
+@if($card['boarding'])
+<a href="{{ route('parent.boarding.show', $card['boarding']['id']) }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mt-3">
+    <span style="font-size:2rem">🏫</span><span class="flex-grow-1"><span class="fw-bold d-block">Di asrama sehingga {{ tarikh($card['boarding']['ends_on'], false) }}</span><span class="small text-muted">Hanya amalan pada borang dikira. Hari yang belum diisi tidak dikira tertinggal</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
 <div class="g-tiles g-tiles-6 my-3">
     <a href="{{ route('parent.children.feelings', $child['id']) }}"><span>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][0] : '💗' }}</span>Perasaan<small>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][1] : 'Belum dicatat' }}</small></a>
     <a href="{{ route('parent.children.reflections', $child['id']) }}"><span>🌙</span>Muhasabah<small>Syukur dan azam</small></a>
