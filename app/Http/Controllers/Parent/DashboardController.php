@@ -7,6 +7,7 @@ use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Hadiths;
 use App\Services\Missions;
+use App\Services\Muhasabah;
 use App\Services\Progress;
 use App\Services\QuranTasks;
 use App\Services\Recovery;
@@ -42,6 +43,7 @@ class DashboardController extends Controller
             'pending' => $pending,
             'recoveryWaiting' => Recovery::waitingCount($fid),
             'waitingTalk' => Feelings::waitingForTalk($fid),
+            'reflectionsWaiting' => Muhasabah::waiting($fid),
             'rewardsWaiting' => count(Rewards::board($fid)['waiting']),
             'quranWaiting' => QuranTasks::waitingCount($fid),
             'hadithWaiting' => Hadiths::waitingCount($fid),

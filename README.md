@@ -6,7 +6,7 @@
 
 Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemantauan amalan, pembentukan sahsiah, motivasi, muhasabah dan penghargaan ibu bapa melalui gamifikasi. Setiap anak mempunyai pokok maya yang membesar daripada 🌰 Benih hingga 🌳🍎🌳 Kebun Kebaikan mengikut usaha dan istiqamahnya.
 
-## Status: Fasa 1 (MVP) dan Fasa 2 (Motivasi)
+## Status: Fasa 1 (MVP), Fasa 2 (Motivasi) dan Fasa 3 (Pemantauan)
 
 | Modul | Status |
 |---|---|
@@ -26,11 +26,14 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Bacaan al-Quran 📖: ibu bapa memilih petikan pendek daripada mana-mana surah, anak membaca dan merakam suara, ibu bapa mendengar, mengulas dan mengesahkan; rakaman dipadam automatik | ✅ |
 | Hadith Nabawi 📜: ibu bapa menyemak dan meluluskan hadith pendek, anak membaca, memahami dan menghafalnya secara berperingkat dengan rakaman suara, kemudian mengulangnya sekali-sekala | ✅ |
 | Lencana 🏅: sahsiah (diberi ibu bapa, boleh naik tahap, malap dan bersinar semula), ciptaan keluarga, dan automatik daripada rekod amalan; tidak mengubah XP atau GP | ✅ |
+| Laporan & carta 📊: mingguan, bulanan dan tahunan bagi setiap anak (carta kemajuan, kalendar istiqamah, keseimbangan domain, setiap amalan), dibandingkan dengan tempoh lalu anak itu sendiri; eksport PDF dan Excel | ✅ |
+| Muhasabah malam 🌙: tiga soalan pendek dan azam esok; anak memilih sama ada berkongsi atau menyimpannya untuk diri sendiri; tiada mata | ✅ |
+| Pesanan ibu bapa 💌: penghargaan, semangat, nasihat dan doa; anak membalas dengan satu sentuhan | ✅ |
 | Papan pemuka ibu bapa & anak, tahap pokok, jalur 7 hari | ✅ |
 | Asas PWA: manifest, service worker, ikon, halaman luar talian, mod gelap | ✅ |
 | Pentadbir sistem: keluarga, templat, kemaskini skema melalui pelayar | ✅ |
 
-Fasa seterusnya: 3 — carta, laporan, muhasabah, pesanan, eksport · 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
+Fasa seterusnya: 4 — luar talian penuh & notifikasi · 5 — kebun maya lanjutan · 6 — AI.
 
 ## Teknologi
 
@@ -67,6 +70,8 @@ Mata aplikasi tidak disamakan dengan pahala; anak dibandingkan dengan dirinya se
 
 - Teks al-Quran (`resources/data/quran/quran-uthmani.xml`): Tanzil Quran Text, Uthmani, versi 1.1, © Tanzil Project, Creative Commons Attribution 3.0, <https://tanzil.net>. Salinan asal tanpa ubahan; **teks ini tidak boleh diubah**.
 - Fon Amiri Quran: SIL Open Font License 1.1 (`public/assets/vendor/fonts/amiri-quran-OFL.txt`).
+- Fon Nunito (`resources/fonts/*.ttf`, untuk PDF): SIL Open Font License 1.1.
+- PDF dihasilkan dengan [Dompdf](https://github.com/dompdf/dompdf) (LGPL 2.1).
 - Terjemahan Abdullah Muhammad Basmeih tidak disertakan dalam repositori ini. Pelayan memuat turunnya terus daripada Tanzil dengan `php artisan ghiras:terjemahan`, untuk kegunaan bukan komersial sahaja.
 - Matan hadith (`resources/data/hadith/starter.php`) disalin daripada Sahih al-Bukhari (ط السلطانية) dan Sahih Muslim (ط التركية) di Maktabah Syamilah; pautan halaman disertakan bagi setiap hadith. Terjemahan dan pengajarannya ialah draf yang ditulis dengan bantuan AI untuk aplikasi ini, bukan salinan terjemahan terbitan.
 

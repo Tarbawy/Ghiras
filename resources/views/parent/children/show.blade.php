@@ -35,8 +35,13 @@
 </div>
 
 @php $feel = $card['feeling']; @endphp
-<div class="g-tiles my-3">
+<a href="{{ route('parent.reports.show', $child['id']) }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mt-3">
+    <span style="font-size:2rem">📊</span><span class="flex-grow-1"><span class="fw-bold d-block">Laporan perkembangan</span><span class="small text-muted">Carta mingguan, bulanan dan tahunan, PDF dan Excel</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+<div class="g-tiles g-tiles-6 my-3">
     <a href="{{ route('parent.children.feelings', $child['id']) }}"><span>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][0] : '💗' }}</span>Perasaan<small>{{ $feel ? \App\Services\Feelings::MOODS[$feel['mood']][1] : 'Belum dicatat' }}</small></a>
+    <a href="{{ route('parent.children.reflections', $child['id']) }}"><span>🌙</span>Muhasabah<small>Syukur dan azam</small></a>
+    <a href="{{ route('parent.messages', ['anak' => $child['id']]) }}"><span>💌</span>Pesanan<small>Hantar kata-kata</small></a>
     <a href="{{ route('parent.children.about', $child['id']) }}"><span>🪪</span>Profil diri<small>Cita-cita, hobi</small></a>
     <a href="{{ route('parent.children.journal', $child['id']) }}"><span>📔</span>Jurnal<small>Kosa kata, bacaan</small></a>
     <a href="{{ route('parent.children.growth', $child['id']) }}"><span>📏</span>Tumbesaran<small>Umur, tinggi, berat</small></a>

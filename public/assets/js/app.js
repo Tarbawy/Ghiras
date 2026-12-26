@@ -393,6 +393,17 @@
     };
     ['pointerover', 'click', 'focusin'].forEach((ev) => c.addEventListener(ev, show));
   });
+  // Pesanan ibu bapa: idea ayat mengikut jenis; tekan untuk menambahnya ke dalam kotak pesanan
+  document.querySelector('[data-letter]')?.addEventListener('change', (e) => {
+    if (e.target.name === 'kind') document.querySelectorAll('[data-starters]').forEach((s) => (s.hidden = s.dataset.starters !== e.target.value));
+  });
+  document.querySelector('[data-letter]')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-starter]');
+    if (!b) return;
+    const t = document.getElementById('body');
+    t.value = (t.value.trim() ? t.value.trim() + ' ' : '') + b.textContent;
+    t.focus();
+  });
   document.querySelector('[data-calendar]')?.addEventListener('change', (e) => {
     if (e.target.name !== 'calendar') return;
     document.querySelectorAll('[data-calendar-fields]').forEach((f) => (f.hidden = f.dataset.calendarFields !== e.target.value));

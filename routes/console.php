@@ -4,7 +4,9 @@ use App\Services\Badges;
 use App\Services\FamilyService;
 use App\Services\Growth;
 use App\Services\Hadiths;
+use App\Services\Messages;
 use App\Services\Missions;
+use App\Services\Muhasabah;
 use App\Services\QuranTasks;
 use App\Services\QuranText;
 use App\Services\Rewards;
@@ -197,6 +199,10 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Badges::change($fid, $pid, $ids[0], 'sabar', 'dim', 'Minggu ini kerap marah kepada adik. Ayah yakin kamu boleh tenang semula');
     $own = Badges::saveCustom($fid, $pid, ['icon' => '🍳', 'name' => 'Chef Cilik', 'description' => 'Rajin membantu di dapur']);
     Badges::give($fid, $pid, [$ids[0], $ids[1]], "k$own", 'Menyediakan sarapan untuk semua');
+    // Muhasabah (satu dikongsi, satu untuk diri sendiri) dan pesanan ibu bapa
+    Muhasabah::save($fid, $ids[0], $ago(2), ['grateful' => 'Dapat solat Maghrib berjemaah dengan ayah', 'improve' => 'Saya lambat bangun Subuh', 'resolve' => 'Tidur sebelum jam 10'], true);
+    Muhasabah::save($fid, $ids[0], $ago(1), ['grateful' => 'Kawan memaafkan saya', 'resolve' => 'Minta maaf dahulu jika bergaduh', 'kept' => 'sedikit'], false);
+    Messages::send($fid, $pid, [$ids[0], $ids[1]], 'hargai', 'Alhamdulillah, ayah gembira melihat {nama} semakin konsisten membaca al-Quran. Teruskan usaha walaupun sedikit setiap hari.');
     $this->info('Keluarga demo dicipta.');
     $code = DB::table('families')->where('id', $fid)->value('code');
     $this->line("Ibu bapa : $email / {$this->option('password')}");
