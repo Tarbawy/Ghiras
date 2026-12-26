@@ -28,6 +28,14 @@
 </a>
 @endif
 
+@if($boarding)
+<a href="{{ route('child.boarding') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🏫</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $boarding['waiting'] ? 'Ada ' . $boarding['waiting'] . ' borang asrama untuk diimbas' : 'Borang asrama' }}</span><span class="small text-muted">{{ $boarding['waiting'] ? 'Rekod usaha kamu di asrama' : 'Sehingga ' . tarikh($boarding['period']['ends_on'], false) }}</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($letters)
 <a href="{{ route('child.messages') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">💌</span>

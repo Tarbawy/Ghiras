@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BoardingController;
 use App\Http\Controllers\Child\ChildController;
 use App\Http\Controllers\Child\HadithController as ChildHadithController;
 use App\Http\Controllers\Child\QuranController as ChildQuranController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\InstallController;
 use App\Http\Controllers\Parent\ActivityController;
 use App\Http\Controllers\Parent\ApprovalController;
 use App\Http\Controllers\Parent\BadgeController;
+use App\Http\Controllers\Parent\BoardingPeriodController;
 use App\Http\Controllers\Parent\ChildrenController;
 use App\Http\Controllers\Parent\DashboardController;
 use App\Http\Controllers\Parent\HadithController;
@@ -91,6 +93,23 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
         Route::post('/anak/{child}/baligh/padam', [GrowthController::class, 'clearBaligh'])->whereNumber('child')->name('children.baligh.clear');
         Route::get('/gambar/{log}', [ChildrenController::class, 'photo'])->whereNumber('log')->name('photo');
         Route::post('/gambar/{log}/padam', [ChildrenController::class, 'deletePhoto'])->whereNumber('log')->name('photo.delete');
+    });
+
+    // Mod Asrama: tempoh, borang bercetak, imbasan dan isian
+    Route::middleware('nostore')->group(function () {
+        Route::get('/asrama', [BoardingPeriodController::class, 'index'])->name('boarding');
+        Route::get('/asrama/baru', [BoardingPeriodController::class, 'create'])->name('boarding.create');
+        Route::post('/asrama/baru', [BoardingPeriodController::class, 'store']);
+        Route::get('/asrama/imbas', [BoardingController::class, 'scan'])->name('boarding.scan');
+        Route::get('/asrama/kod/{code}', [BoardingController::class, 'lookup'])->where('code', '[A-Z0-9]{12}')->name('boarding.lookup');
+        Route::get('/asrama/borang/{sheet}', [BoardingController::class, 'sheet'])->whereNumber('sheet')->name('boarding.sheet');
+        Route::post('/asrama/borang/{sheet}', [BoardingController::class, 'save'])->whereNumber('sheet');
+        Route::get('/asrama/{period}', [BoardingPeriodController::class, 'show'])->whereNumber('period')->name('boarding.show');
+        Route::get('/asrama/{period}/edit', [BoardingPeriodController::class, 'edit'])->whereNumber('period')->name('boarding.edit');
+        Route::post('/asrama/{period}/edit', [BoardingPeriodController::class, 'update'])->whereNumber('period');
+        Route::post('/asrama/{period}/padam', [BoardingPeriodController::class, 'destroy'])->whereNumber('period')->name('boarding.delete');
+        Route::get('/asrama/{period}/borang', [BoardingPeriodController::class, 'pdf'])->whereNumber('period')->middleware('throttle:30,1')->name('boarding.pdf');
+        Route::get('/asrama/{period}/hafazan', [BoardingPeriodController::class, 'texts'])->whereNumber('period')->name('boarding.texts');
     });
 
     Route::get('/amalan', [ActivityController::class, 'index'])->name('activities');
@@ -249,6 +268,11 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::get('/hadith/{task}', [ChildHadithController::class, 'show'])->whereNumber('task')->name('hadith.show');
         Route::post('/hadith/peringkat/{step}', [ChildHadithController::class, 'submit'])->whereNumber('step')->middleware('throttle:30,1')->name('hadith.submit');
         Route::get('/hadith/peringkat/{step}/rakaman', [ChildHadithController::class, 'audio'])->whereNumber('step')->name('hadith.audio');
+        Route::get('/asrama', [BoardingController::class, 'index'])->name('boarding');
+        Route::get('/asrama/imbas', [BoardingController::class, 'scan'])->name('boarding.scan');
+        Route::get('/asrama/kod/{code}', [BoardingController::class, 'lookup'])->where('code', '[A-Z0-9]{12}')->name('boarding.lookup');
+        Route::get('/asrama/borang/{sheet}', [BoardingController::class, 'sheet'])->whereNumber('sheet')->name('boarding.sheet');
+        Route::post('/asrama/borang/{sheet}', [BoardingController::class, 'save'])->whereNumber('sheet');
         Route::get('/kedai', [ChildController::class, 'shop'])->name('shop');
         Route::post('/kedai', [ChildController::class, 'requestReward']);
         Route::post('/kedai/{req}/tarik', [ChildController::class, 'withdrawReward'])->whereNumber('req')->name('shop.withdraw');

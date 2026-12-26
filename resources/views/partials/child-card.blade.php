@@ -14,6 +14,7 @@
         <span class="g-chip g-chip-gold">🪙 {{ num($c['gp']) }} GP</span>
         <span class="g-chip g-chip-fire">🔥 {{ $c['streak'] }} hari</span>
         <span class="g-chip">✅ {{ $c['today']['done'] }}/{{ $c['today']['applicable'] }}</span>
+        @if($c['boarding'] ?? null)<span class="g-chip g-chip-emerald">🏫 Di asrama</span>@endif
         @if($c['feeling'] ?? null)@php $m = \App\Services\Feelings::MOODS[$c['feeling']['mood']]; @endphp<span class="g-chip">{{ $m[0] }} {{ $m[1] }}</span>@endif
         @if(in_array($c['threat']['state'] ?? null, ['near', 'leaving'], true))<span class="g-chip g-chip-fire">{{ $c['threat']['icon'] }} {{ $c['threat']['state'] === 'near' ? 'Pokok diganggu ' . $c['threat']['name'] : ucfirst($c['threat']['name']) . ' mula beredar' }}</span>@endif
         @if($c['today']['pending'])<span class="g-chip g-chip-gold">⏳ {{ $c['today']['pending'] }}</span>@endif

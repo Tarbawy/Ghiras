@@ -19,6 +19,11 @@
 <a href="{{ route('child.messages') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">💌</span><span class="flex-grow-1"><span class="fw-bold d-block">Pesanan</span><span class="small text-muted">Kata-kata daripada ayah dan ibu</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
+@if($boards)
+<a href="{{ route('child.boarding') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🏫</span><span class="flex-grow-1"><span class="fw-bold d-block">Borang asrama</span><span class="small text-muted">Imbas atau isi rekod semasa kamu di asrama</span></span><i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
 <a href="{{ route('child.missions') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🎯</span><span class="flex-grow-1"><span class="fw-bold d-block">Misi saya</span><span class="small text-muted">Cabaran sekarang dan misi yang telah kamu jayakan</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>

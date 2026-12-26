@@ -455,3 +455,32 @@ bdi { font-family: 'Nunito', 'Noto Kufi Arabic', sans-serif; }
 .g-ask .g-moods span { background: var(--g-card); }
 .g-starter { display: block; width: 100%; text-align: start; border: 1px dashed var(--g-border); border-radius: .8rem; background: none; color: inherit; font-size: .88rem; padding: .5rem .7rem; margin-bottom: .35rem; }
 .g-starter:hover { border-color: var(--g-emerald); }
+
+/* Mod Asrama: imbas borang dan grid semakan (susunan sama dengan kertas) */
+.g-omr-scan .btn { position: relative; overflow: hidden; }
+.g-omr-scan .btn input { position: absolute; inset: 0; opacity: 0; font-size: 100px; cursor: pointer; }
+.g-omr-scan.is-busy .btn { opacity: .5; pointer-events: none; }
+.g-omr { overflow-x: auto; margin: 0 -.5rem; }
+.g-omr table { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 21rem; }
+.g-omr th { font-size: .72rem; font-weight: 700; text-align: center; line-height: 1.15; padding: .2rem 0; }
+.g-omr th small { display: block; font-weight: 400; color: var(--g-muted); }
+.g-omr tbody th { text-align: left; font-size: .8rem; width: 27%; min-width: 5.4rem; padding-right: .3rem; position: sticky; left: 0; background: var(--g-card); z-index: 1; overflow-wrap: anywhere; }
+.g-omr td { text-align: center; padding: 0; }
+.g-omr-cell { width: 100%; height: 40px; min-width: 32px; border-radius: .7rem; border: 1.5px solid var(--bs-border-color); background: transparent; color: var(--g-navy); font-weight: 800; padding: 0; display: grid; place-items: center; }
+.g-omr-cell.on { background: var(--g-emerald); border-color: var(--g-emerald); color: #fff; }
+.g-omr-cell.ask { background: #fef3c7; border: 2.5px dashed #d97706; color: #78350f; }
+.g-omr-cell:disabled { opacity: .55; }
+.g-omr-off { height: 40px; border-radius: .7rem; background: var(--bs-secondary-bg); opacity: .5; }
+.g-omr-day { display: grid; place-items: center; height: 40px; margin: 0; cursor: pointer; }
+.g-omr-day input { width: 1.3rem; height: 1.3rem; margin: 0; }
+.g-omr-ask { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--g-border); }
+.g-omr-ask img { width: 84px; max-height: 64px; object-fit: contain; border-radius: .5rem; border: 1px solid var(--g-border); background: #fff; }
+.g-omr-ask.is-done { opacity: .5; }
+.g-steps { padding-left: 1.2rem; margin: 0; } .g-steps li { margin-bottom: .3rem; }
+.g-print-page { background: #fff; color: #111; }
+@media print {
+  .g-topbar, .g-bottom-nav, .g-viewing, .alert, .no-print, .g-toast-wrap { display: none !important; }
+  body { padding: 0 !important; background: #fff !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .g-card { box-shadow: none; border: 0; border-top: 1px solid #ccc; border-radius: 0; break-inside: avoid; }
+}

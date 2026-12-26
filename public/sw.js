@@ -1,6 +1,6 @@
 /* Ghiras service worker — Fasa 1: cache aset statik + halaman luar talian.
    Penyegerakan rekod luar talian (IndexedDB) akan ditambah dalam Fasa 4. */
-const VERSION = 'ghiras-v0.8.0';
+const VERSION = 'ghiras-v0.9.0';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
@@ -22,6 +22,9 @@ const PRECACHE = [
   'assets/css/app.css',
   'assets/js/app.js',
   'assets/js/bacaan.js',
+  'assets/js/asrama.js',
+  'assets/js/omr.js',
+  'assets/vendor/jsqr/jsqr.min.js',
   'assets/vendor/fonts/amiri-quran-arabic-400-normal.woff2',
 ].map((p) => BASE + p);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\Boarding;
 use App\Services\FamilyService;
 use App\Services\Feelings;
 use App\Services\Hadiths;
@@ -39,6 +40,7 @@ class DashboardController extends Controller
             // Misi yang belum cukup dan tamat hari ini atau esok
             'missionsEnding' => array_filter($missions['running'], fn ($u) => $u['days_left'] <= 1),
             'cards' => $cards,
+            'boarding' => array_filter(array_map(fn ($c) => [$c, Boarding::notice($fid, (int) $c['id'])], array_values($children)), fn ($x) => $x[1]),
             'pendingCount' => Tracker::pendingCount($fid),
             'pending' => $pending,
             'recoveryWaiting' => Recovery::waitingCount($fid),

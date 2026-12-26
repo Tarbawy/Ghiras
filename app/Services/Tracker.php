@@ -63,7 +63,7 @@ final class Tracker
     }
 
     /** Bonus automatik: semua amalan sasaran harian selesai, dan konsisten 7/30 hari. */
-    public static function refreshDay(int $familyId, int $childId, string $date, ?int $by): void
+    public static function refreshDay(int $familyId, int $childId, string $date, ?int $by, bool $badges = true): void
     {
         $sum = Progress::day($childId, $date);
         $full = $sum['applicable'] > 0 && $sum['done'] === $sum['applicable'];
@@ -76,7 +76,31 @@ final class Tracker
         $b30 = ($streak > 0 && $streak % 30 === 0) ? Settings::int($familyId, 'streak30_bonus') : 0;
         self::settle($familyId, $childId, "streak7:$childId:$date", $b7, $b7, 'bonus', "Bonus istiqamah $streak hari", $by);
         self::settle($familyId, $childId, "streak30:$childId:$date", $b30, $b30, 'bonus', "Bonus istiqamah $streak hari", $by);
-        Badges::sync($familyId, $childId);
+        if ($badges) {
+            Badges::sync($familyId, $childId);
+        }
+    }
+
+    /**
+     * Rekod lama baru dimasukkan (cth. borang asrama), jadi rantaian hari selepasnya mungkin memanjang.
+     * Beri bonus istiqamah yang kini layak. Bonus yang telah diberi tidak ditarik balik: anak yang jujur mengisi rekod lama tidak dihukum.
+     */
+    public static function raiseStreaks(int $familyId, int $childId, string $after, ?int $by): void
+    {
+        $threshold = Settings::int($familyId, 'streak_threshold');
+        $days = Progress::range($childId, date('Y-m-d', strtotime("$after -120 days")), today_str());
+        foreach ($days as $date => $pct) {
+            if ($date <= $after || $pct === null || $pct < $threshold) {
+                continue;
+            }
+            $n = Progress::streakIn($days, $date, $threshold);
+            foreach ([7, 30] as $len) {
+                $bonus = Settings::int($familyId, "streak{$len}_bonus");
+                if ($n && $n % $len === 0 && $bonus > (int) DB::value('SELECT COALESCE(SUM(gp),0) FROM point_transactions WHERE child_id = ? AND ref_key = ?', [$childId, "streak$len:$childId:$date"])) {
+                    self::settle($familyId, $childId, "streak$len:$childId:$date", $bonus, $bonus, 'bonus', "Bonus istiqamah $n hari", $by);
+                }
+            }
+        }
     }
 
     // ================== Rekod amalan ==================
