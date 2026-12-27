@@ -608,7 +608,7 @@
   // ===== PWA: daftar service worker & butang pasang =====
   if ('serviceWorker' in navigator && window.GHIRAS_BASE !== undefined) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(window.GHIRAS_BASE + 'sw.js', { scope: window.GHIRAS_BASE }).catch(() => {});
+      navigator.serviceWorker.register(window.GHIRAS_BASE + 'sw.js', { scope: window.GHIRAS_BASE, updateViaCache: 'none' }).catch(() => {});
     });
   }
   let deferredPrompt = null;
