@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Parent;
 use App\Http\Controllers\Controller;
 use App\Rules\Emoji;
 use App\Services\FamilyService;
+use App\Services\Games;
 use App\Services\Notices;
 use App\Services\Progress;
 use App\Services\Rewards;
@@ -31,6 +32,7 @@ class ShopController extends Controller
         return view('parent.shop.index', [
             'items' => Shop::items($fid), 'pending' => $pending, 'gp' => $gp, 'owed' => $pick('approved'),
             'history' => $pick('given', 'rejected', 'cancelled'),
+            'gamesOn' => Games::settings($fid)['on'],
             'names' => array_column(FamilyService::children($fid), 'name', 'id'),
         ]);
     }

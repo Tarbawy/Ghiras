@@ -2,7 +2,10 @@
 @section('content')
 <h1 class="h4 mb-1">🛍️ Kedai ganjaran</h1>
 <p class="small text-muted">Anak memohon ganjaran dengan GP yang dikumpulnya. GP hanya ditolak selepas anda meluluskan. XP dan tahap pokok tidak berkurang.</p>
-<a href="{{ route('parent.shop.create') }}" class="btn btn-primary mb-3"><i class="bi bi-plus-lg"></i> Tambah ganjaran</a>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ route('parent.shop.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tambah ganjaran</a>
+    <a href="{{ route('parent.games') }}" class="btn btn-outline-primary">🎮 Permainan{{ $gamesOn ? '' : ' (ditutup)' }}</a>
+</div>
 
 @if($pending)
 <div class="g-section-title">⏳ Menunggu kelulusan ({{ count($pending) }})</div>

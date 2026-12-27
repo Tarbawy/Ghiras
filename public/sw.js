@@ -1,5 +1,5 @@
 /* Ghiras service worker: cache aset statik, skrin luar talian, penghantaran rekod yang tertangguh dan notifikasi. */
-const VERSION = 'ghiras-v0.11.0';
+const VERSION = 'ghiras-v0.12.0';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
@@ -30,6 +30,11 @@ const PRECACHE = [
   'assets/js/notifikasi.js',
   'assets/js/bacaan.js',
   'assets/js/kebun.js',
+  'assets/js/permainan/teras.js',
+  'assets/js/permainan/ular.js',
+  'assets/js/permainan/kad.js',
+  'assets/js/permainan/2048.js',
+  'assets/js/permainan/sudoku.js',
   'assets/js/asrama.js',
   'assets/js/omr.js',
   'assets/vendor/jsqr/jsqr.min.js',

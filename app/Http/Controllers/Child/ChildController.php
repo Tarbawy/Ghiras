@@ -8,6 +8,7 @@ use App\Services\Badges;
 use App\Services\Boarding;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
+use App\Services\Games;
 use App\Services\Garden;
 use App\Services\Hadiths;
 use App\Services\Journal;
@@ -67,6 +68,7 @@ class ChildController extends Controller
             'letters' => count(Messages::unread(Ctx::familyId(), (int) $c['id'])),
             'muhasabah' => Muhasabah::notice(Ctx::familyId(), (int) $c['id']),
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
+            'games' => Games::forChild(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
 
@@ -118,7 +120,8 @@ class ChildController extends Controller
     public function shop()
     {
         $c = $this->profile();
-        return view('child.shop', ['c' => $c, 'shop' => Shop::forChild(Ctx::familyId(), (int) $c['id'])]);
+        return view('child.shop', ['c' => $c, 'shop' => Shop::forChild(Ctx::familyId(), (int) $c['id']),
+            'games' => Games::forChild(Ctx::familyId(), (int) $c['id'])]);
     }
 
     public function requestReward(Request $request)
