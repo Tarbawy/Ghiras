@@ -8,7 +8,7 @@
             <h1 class="h4 mb-0">Assalamualaikum, {{ $c['name'] }}!</h1>
             <div class="muted">Jom lakukan kebaikan hari ini 🌱</div>
         </div>
-        <a href="{{ route('child.garden') }}" class="g-scene-sm text-decoration-none" aria-label="Kebunku">@include('partials.tree', ['icon' => $lvl['icon'], 'threat' => $card['threat']])</a>
+        <a href="{{ route('child.garden') }}" class="g-home-garden" aria-label="Kebunku">@include('partials.garden-scene', ['lvl' => $lvl, 'bloom' => $card['bloom'], 'threat' => $card['threat'], 'small' => true])</a>
     </div>
     <div class="mt-3 fw-bold">Tahap {{ $lvl['level'] }} — {{ $lvl['name'] }}</div>
     <div class="d-flex gap-3 fw-bold my-1"><span>⭐ <span data-xp>{{ num($card['xp']) }}</span> XP</span><span>🪙 <span data-gp>{{ num($card['gp']) }}</span> GP</span><span>🔥 {{ $card['streak'] }} hari</span></div>

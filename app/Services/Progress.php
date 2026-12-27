@@ -264,6 +264,9 @@ final class Progress
         $today = self::day($cid, today_str());
         $tot = self::totals($cid);
         $lvl = self::level($tot['xp']);
+        $threshold = Settings::int($familyId, 'streak_threshold');
+        $days = self::range($cid, date('Y-m-d', strtotime('-120 days')), today_str());
+        $streak = self::streakIn($days, today_str(), $threshold);
         return $child + [
             'today' => $today,
             'feeling' => Feelings::on($cid, today_str()),
@@ -271,7 +274,8 @@ final class Progress
             'gp' => $tot['gp'],
             'lvl' => $lvl,
             'threat' => TreeThreat::from(Recovery::noticesFor($familyId, $cid), $lvl['level']),
-            'streak' => self::streak($cid, $familyId),
+            'streak' => $streak,
+            'bloom' => Garden::bloom($days, $threshold, $streak),
             'boarding' => Boarding::current($cid),
         ];
     }

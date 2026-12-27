@@ -8,6 +8,7 @@ use App\Services\Badges;
 use App\Services\Boarding;
 use App\Services\ChildAbout;
 use App\Services\Feelings;
+use App\Services\Garden;
 use App\Services\Hadiths;
 use App\Services\Journal;
 use App\Services\Messages;
@@ -23,7 +24,6 @@ use App\Services\Rewards;
 use App\Services\Settings;
 use App\Services\Shop;
 use App\Services\Tracker;
-use App\Services\TreeThreat;
 use App\Support\Audit;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -429,11 +429,13 @@ class ChildController extends Controller
     public function garden()
     {
         $c = $this->profile();
-        $tot = Progress::totals((int) $c['id']);
-        $lvl = Progress::level($tot['xp']);
-        return view('child.garden', ['c' => $c, 'tot' => $tot, 'lvl' => $lvl,
-            'threat' => TreeThreat::from(Recovery::noticesFor(Ctx::familyId(), (int) $c['id']), $lvl['level']),
-            'streak' => Progress::streak((int) $c['id'], Ctx::familyId())]);
+        return view('child.garden', ['c' => $c] + Garden::forChild(Ctx::familyId(), (int) $c['id']));
+    }
+
+    public function familyGarden()
+    {
+        $this->profile();
+        return view('child.family-garden', ['garden' => Garden::family(Ctx::familyId())]);
     }
 
     public function me()
