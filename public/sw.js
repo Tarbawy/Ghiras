@@ -1,5 +1,5 @@
 /* Ghiras service worker: cache aset statik, skrin luar talian, penghantaran rekod yang tertangguh dan notifikasi. */
-const VERSION = 'ghiras-v0.12.0';
+const VERSION = 'ghiras-v0.12.1';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
@@ -42,7 +42,8 @@ const PRECACHE = [
 ].map((p) => BASE + p);
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // 'reload' melangkau cache pelayar: nginx menyimpan CSS/JS selama 30 hari, jadi tanpanya fail lama disimpan sebagai versi baharu
+  event.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE.map((p) => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -61,13 +62,7 @@ self.addEventListener('fetch', (event) => {
 
   // Aset statik: cache dahulu, kemudian rangkaian
   if (url.pathname.startsWith(BASE + 'assets/') || url.pathname.startsWith(BASE + 'icons/')) {
-    event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(STATIC).then((c) => c.put(req, copy));
-        return res;
-      }))
-    );
+    event.respondWith(asset(req, url));
     return;
   }
 
@@ -88,6 +83,31 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+/**
+ * ?v= berubah apabila fail berubah (asset_v), jadi hanya salinan dengan v yang sama boleh digunakan.
+ * Salinan versi lain hanya untuk waktu tiada internet, supaya halaman baharu tidak bercampur dengan CSS/JS lama.
+ */
+async function asset(req, url) {
+  const cache = await caches.open(STATIC);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok) {
+      const copy = res.clone();
+      // Simpan satu salinan sahaja bagi setiap fail
+      if (url.search) await cache.delete(req, { ignoreSearch: true });
+      cache.put(req, copy).catch(() => { /* storan penuh */ });
+      return res;
+    }
+    return (await cache.match(req, { ignoreSearch: true })) || res;
+  } catch (e) {
+    const old = await cache.match(req, { ignoreSearch: true });
+    if (old) return old;
+    throw e;
+  }
+}
 
 async function offlinePage(req, url, fallback) {
   // App keluarga dibuka pada tablet kongsi: terus ke skrin rekod jika anak yang terakhir masuk

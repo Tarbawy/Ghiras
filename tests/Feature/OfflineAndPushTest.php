@@ -326,4 +326,16 @@ class OfflineAndPushTest extends TestCase
         $this->assertSame([], $this->push->sent);
         $this->assertSame(null, Progress::day($this->ali, today_str())['pct']);
     }
+
+    /** Pramuat melalui cache pelayar menyimpan CSS lama sebagai versi baharu, dan satu fail yang hilang menggagalkan pemasangan. */
+    public function test_service_worker_precaches_existing_files_past_the_browser_cache(): void
+    {
+        $sw = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("cache: 'reload'", $sw);
+        preg_match_all("#^  '((?:assets|icons)/[^']+)',#m", $sw, $m);
+        $this->assertNotEmpty($m[1]);
+        foreach ($m[1] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+    }
 }
