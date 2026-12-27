@@ -50,6 +50,19 @@ function umur(array $ym): string
     return $ym[0] . ' tahun' . ($ym[1] ? ' ' . $ym[1] . ' bulan' : '');
 }
 
+/** "21:30" kepada "9:30 malam". */
+function jam(string $time): string
+{
+    [$h, $m] = array_map('intval', explode(':', $time));
+    $part = match (true) {
+        $h < 12 => 'pagi',
+        $h < 14 => 'tengah hari',
+        $h < 19 => 'petang',
+        default => 'malam',
+    };
+    return ($h % 12 ?: 12) . ($m ? sprintf(':%02d', $m) : '') . ' ' . $part;
+}
+
 function greeting_time(): string
 {
     $h = (int) date('G');

@@ -193,7 +193,7 @@ final class Shop
     // ================== Permohonan ==================
 
     /** Kunci baris anak supaya dua permohonan atau kelulusan serentak tidak menggunakan GP yang sama. */
-    private static function lockChild(int $childId): void
+    public static function lockChild(int $childId): void
     {
         DB::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$childId]);
     }

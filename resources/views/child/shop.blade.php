@@ -29,6 +29,18 @@
 @endforeach
 @endif
 
+@if($games)
+<a href="{{ route('child.games') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🎮</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Permainan</span><span class="small text-muted">
+        @if($games['left'] > 0)Baki masa kamu {{ (int) ceil($games['left'] / 60) }} minit
+        @elseif($games['state'] === 'limit')Cukup untuk hari ini. Jumpa lagi esok
+        @else{{ $games['minutes'] }} minit bermain dengan {{ num($games['price']) }} GP @endif
+    </span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 <div class="g-section-title">🎁 Pilih ganjaran</div>
 @forelse($shop['items'] as $i)
 <div class="g-card" id="ganjaran-{{ $i['id'] }}">
