@@ -15,6 +15,7 @@ use RuntimeException;
  *  - Permohonan yang menunggu "menempah" GP supaya anak tidak memohon melebihi bakinya.
  *  - Harga dikunci semasa memohon: janji kepada anak tidak diubah di tengah jalan.
  *  - Ganjaran yang diluluskan kekal dalam senarai ibu bapa sehingga ditanda telah diserahkan.
+ *  - Item permainan ('game' berisi) tidak dimohon: ia ditebus terus melalui Games::buy().
  *  - Lejar: source 'redeem', ref_key 'redeem:{permohonan}'; pembatalan mengembalikan GP melalui transaksi delta.
  */
 final class Shop
@@ -82,12 +83,15 @@ final class Shop
             }
         }
         $all = !array_diff($active, $children);
-        $data = ['name' => $d['name'], 'icon' => ($d['icon'] ?? null) ?: '🎁', 'note' => $d['note'] ?? null, 'price' => (int) $d['price'],
-            'limit_per' => ($d['limit_per'] ?? null) ?: null, 'for_all' => $all ? 1 : 0];
+        $data = (isset($d['game']) ? Games::itemData($d) : ['name' => $d['name'], 'icon' => ($d['icon'] ?? null) ?: '🎁', 'limit_per' => ($d['limit_per'] ?? null) ?: null])
+            + ['note' => $d['note'] ?? null, 'price' => (int) $d['price'], 'for_all' => $all ? 1 : 0];
         return DB::transaction(function () use ($familyId, $parentId, $data, $children, $all, $item) {
             if ($item) {
                 $id = (int) $item['id'];
                 DB::update('shop_items', $data, 'id = :id', ['id' => $id]);
+                if (isset($data['game'])) {
+                    Games::syncHours($id, $data);
+                }
                 DB::run('DELETE FROM shop_item_children WHERE item_id = ?', [$id]);
             } else {
                 $id = DB::insert('shop_items', $data + ['family_id' => $familyId, 'created_by' => $parentId]);
@@ -149,20 +153,23 @@ final class Shop
     }
 
     /**
-     * Ganjaran yang boleh dilihat anak ini. state: open | short (GP belum cukup) | pending (sedang dimohon) | limit (had telah digunakan)
+     * Ganjaran yang boleh dilihat anak ini. state: open | short (GP belum cukup) | pending (sedang dimohon) | limit (had telah digunakan);
+     * keadaan item permainan dalam Games::itemState()
      */
     public static function forChild(int $familyId, int $childId): array
     {
         $bal = self::balance($childId);
         $used = DB::all("SELECT item_id, status, DATE(created_at) AS d FROM shop_requests WHERE child_id = ? AND status IN ('pending','approved')", [$childId]);
+        $games = Games::forChild($familyId, $childId);
         $items = [];
         foreach (self::items($familyId, true) as $i) {
-            if (!$i['for_all'] && !in_array($childId, $i['children'], true)) {
+            if ((!$i['for_all'] && !in_array($childId, $i['children'], true)) || ($i['game'] && !$games)) {
                 continue;
             }
             $mine = array_filter($used, fn ($r) => (int) $r['item_id'] === (int) $i['id']);
             $limit = $i['limit_per'];
             $i['state'] = match (true) {
+                $i['game'] !== null => Games::itemState($games, $i, $bal['free']),
                 in_array('pending', array_column($mine, 'status'), true) => 'pending',
                 $limit && array_filter($mine, fn ($r) => $r['d'] >= self::limitFrom($limit)) !== [] => 'limit',
                 $bal['free'] < (int) $i['price'] => 'short',
@@ -203,6 +210,9 @@ final class Shop
         return DB::transaction(function () use ($familyId, $childId, $itemId, $note) {
             self::lockChild($childId);
             $i = self::forChild($familyId, $childId)['items'][$itemId] ?? throw new RuntimeException('Ganjaran ini tiada dalam kedai kamu.');
+            if ($i['game']) {
+                throw new RuntimeException('Permainan ditebus terus, tanpa permohonan.');
+            }
             match ($i['state']) {
                 'pending' => throw new RuntimeException('Kamu sudah memohon ganjaran ini. Tunggu jawapan ayah atau ibu.'),
                 'limit' => throw new RuntimeException('Ganjaran ini sudah kamu tebus. ' . ($i['again_on'] ? 'Boleh dimohon lagi mulai ' . tarikh($i['again_on']) . '.' : 'Ia hanya boleh ditebus sekali.')),

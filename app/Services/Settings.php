@@ -21,10 +21,7 @@ final class Settings
         'remind_parent'      => '1',   // ringkasan malam kepada ibu bapa jika ada yang menunggu
         'remind_parent_at'   => '21:30',
         'quran_audio_days'   => '30',  // rakaman bacaan al-Quran dipadam selepas disemak; 0 = jangan padam
-        'games_on'           => '0',   // permainan dalam kedai (Games); ditutup sehingga ibu bapa membukanya
-        'games_minutes'      => '10',
-        'games_from'         => '08:00',
-        'games_until'        => '21:00',
+        'games_on'           => '1',   // 0 = ibu bapa menutup semua permainan dalam kedai (Games) buat sementara
     ];
 
     private static array $cache = [];

@@ -32,27 +32,28 @@ class ShopController extends Controller
         return view('parent.shop.index', [
             'items' => Shop::items($fid), 'pending' => $pending, 'gp' => $gp, 'owed' => $pick('approved'),
             'history' => $pick('given', 'rejected', 'cancelled'),
-            'gamesOn' => Games::settings($fid)['on'],
+            'gamesOn' => Games::isOn($fid), 'limits' => Games::limits($fid),
             'names' => array_column(FamilyService::children($fid), 'name', 'id'),
         ]);
     }
 
     public function create()
     {
-        return $this->form(null);
+        return $this->form(null, request('jenis') === 'permainan');
     }
 
     public function edit(int $item)
     {
-        return $this->form($this->item($item));
+        $i = $this->item($item);
+        return $this->form($i, $i['game'] !== null);
     }
 
-    private function form(?array $i)
+    private function form(?array $i, bool $isGame)
     {
         $fid = Ctx::familyId();
         $average = Rewards::weeklyAverage($fid);
         return view('parent.shop.form', [
-            'i' => $i, 'average' => $average, 'ideas' => Shop::ideas($average),
+            'i' => $i, 'isGame' => $isGame, 'average' => $average, 'ideas' => Shop::ideas($average),
             'children' => array_values(array_filter(FamilyService::children($fid), fn ($c) => $c['is_active'] || in_array((int) $c['id'], $i['children'] ?? [], true))),
         ]);
     }
@@ -74,18 +75,30 @@ class ShopController extends Controller
 
     private function save(Request $request, ?array $i)
     {
-        $d = $request->validate([
+        // Jenis item tidak boleh ditukar selepas disimpan
+        $own = ($i ? $i['game'] !== null : $request->input('type') === 'game') ? [
+            'game' => ['required', Rule::in(array_keys(Games::LIST))],
+            'minutes' => ['required', Rule::in(Games::MINUTES)],
+            'opens_at' => 'required|date_format:H:i', 'closes_at' => 'required|date_format:H:i',
+        ] : [
             'name' => 'required|string|max:120',
             'icon' => ['nullable', 'string', 'max:16', new Emoji],
+            'limit_per' => ['nullable', Rule::in(array_keys(Shop::LIMITS))],
+        ];
+        $d = $request->validate($own + [
             'note' => 'nullable|string|max:255',
             'price' => 'required|integer|min:1|max:100000',
-            'limit_per' => ['nullable', Rule::in(array_keys(Shop::LIMITS))],
             'children' => 'required|array|min:1', 'children.*' => 'integer',
         ], ['children.required' => 'Sila pilih sekurang-kurangnya seorang anak.'],
-            ['name' => 'nama ganjaran', 'icon' => 'ikon', 'note' => 'penerangan', 'price' => 'harga GP', 'limit_per' => 'had', 'children' => 'anak']);
+            ['name' => 'nama ganjaran', 'icon' => 'ikon', 'note' => 'penerangan', 'price' => 'harga GP', 'limit_per' => 'had', 'children' => 'anak',
+                'game' => 'permainan', 'minutes' => 'tempoh', 'opens_at' => 'waktu mula', 'closes_at' => 'waktu tamat']);
         return $this->attempt(function () use ($d, $i) {
             Shop::save(Ctx::familyId(), auth()->id(), $d, $d['children'], $i);
-            return $i ? 'Ganjaran dikemas kini. Permohonan yang sedang menunggu kekal dengan harga asal.' : 'Ganjaran ditambah ke dalam kedai.';
+            return match (true) {
+                !$i => 'Item ditambah ke dalam kedai.',
+                $i['game'] !== null => 'Permainan dikemas kini. Masa yang sudah ditebus tidak berubah.',
+                default => 'Ganjaran dikemas kini. Permohonan yang sedang menunggu kekal dengan harga asal.',
+            };
         });
     }
 

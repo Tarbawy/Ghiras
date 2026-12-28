@@ -150,9 +150,11 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     $shop('⛺', 'Berkhemah di ruang tamu', 20000, ['limit_per' => 'once'], [$ids[0], $ids[1]]);
     Shop::decide($fid, $pid, Shop::request($fid, $ids[1], $menu, null), true, 'Syabas, kamu rajin mengumpulnya!');
     Shop::request($fid, $ids[0], $ice, 'Boleh tak hari Sabtu ini?');
-    // Permainan: dibuka dengan cadangan mengikut umur; anak sulung sudah menebus satu sesi
-    Games::saveSettings($fid, ['on' => true, 'minutes' => 10, 'from' => '00:00', 'until' => '23:59'], array_map(fn ($r) => ['price' => 20, 'per_day' => 2] + $r, Games::rules($fid)));
-    Games::buy($fid, $ids[0]);
+    // Permainan sebagai item kedai; anak sulung sudah menebus Sudoku
+    $play = fn (string $game, int $minutes, int $price, array $kids) => Shop::save($fid, $pid, ['game' => $game, 'minutes' => $minutes, 'opens_at' => '00:00', 'closes_at' => '23:59', 'price' => $price], $kids);
+    $play('ular', 10, 50, $ids);
+    $play('kad', 10, 30, [$ids[2], $ids[3]]);
+    Games::buy($fid, $ids[0], $play('sudoku', 20, 60, [$ids[0], $ids[1]]));
     // Bacaan al-Quran: satu untuk hari ini, satu dibahagikan kepada beberapa hari, dan satu telah disahkan
     $read = fn (array $kids, int $s, int $a, int $b, array $o = []) => QuranTasks::assign($fid, $pid, $o + ['surah' => $s, 'from_ayah' => $a, 'to_ayah' => $b,
         'read_on' => today_str(), 'record_mode' => 'required', 'points' => 10, 'split' => true, 'note' => null], $kids);

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
-/** Permainan: masa bermain ditebus dengan GP secara automatik dalam had ibu bapa. */
+/** Permainan: item kedai yang ditebus terus dengan GP, dalam had minit sehari yang ditetapkan ibu bapa. */
 class GamesTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,10 +56,31 @@ class GamesTest extends TestCase
         return $this->actingAs(User::find($id))->withSession(['fid' => $this->fid, 'role' => 'child']);
     }
 
-    private function open(array $rule = [], array $settings = []): void
+    private function game(array $o = [], ?array $children = null, ?int $id = null): int
     {
-        Games::saveSettings($this->fid, $settings + ['on' => true, 'minutes' => 10, 'from' => '08:00', 'until' => '21:00'],
-            [$this->ali => $rule + ['games' => ['ular', 'kad'], 'price' => 30, 'per_day' => 1]]);
+        return Shop::save($this->fid, $this->pid, $o + ['game' => 'ular', 'minutes' => 10, 'opens_at' => '08:00', 'closes_at' => '21:00', 'price' => 30],
+            $children ?? [$this->ali], $id ? Shop::item($this->fid, $id) : null);
+    }
+
+    private function limit(int $minutes, bool $on = true): void
+    {
+        Games::saveSettings($this->fid, $on, [$this->ali => $minutes]);
+    }
+
+    private function buy(int $item): int
+    {
+        Games::buy($this->fid, $this->ali, $item);
+        return (int) DB::table('game_sessions')->max('id');
+    }
+
+    /** Main tanpa henti sehingga masa habis. */
+    private function playOut(): array
+    {
+        $this->clock('start');
+        for ($i = 0; $i < 200 && ($r = $this->clock('beat'))['state'] === 'run'; $i++) {
+            $this->travel(15)->seconds();
+        }
+        return $r;
     }
 
     private function clock(string $action): array
@@ -72,15 +93,15 @@ class GamesTest extends TestCase
         return Progress::totals($this->ali)['gp'];
     }
 
-    private function state(): ?string
+    private function state(int $item): ?string
     {
-        return Games::forChild($this->fid, $this->ali)['state'] ?? null;
+        return Shop::forChild($this->fid, $this->ali)['items'][$item]['state'] ?? null;
     }
 
-    private function refused(string $contains): void
+    private function refused(int $item, string $contains): void
     {
         try {
-            Games::buy($this->fid, $this->ali);
+            Games::buy($this->fid, $this->ali, $item);
         } catch (RuntimeException $e) {
             $this->assertStringContainsString($contains, $e->getMessage());
             return;
@@ -88,53 +109,60 @@ class GamesTest extends TestCase
         $this->fail("Dijangka ditolak: $contains");
     }
 
-    public function test_closed_until_parent_opens_it_with_age_suggestions(): void
+    public function test_parent_adds_games_as_shop_items_with_own_price_time_and_children(): void
     {
-        $this->asChild($this->ali)->get('/anak/permainan')->assertRedirect('/anak/kedai');
-        $this->get('/anak/kedai')->assertOk()->assertDontSee('minit bermain');
-        $rules = Games::rules($this->fid);
-        $this->assertSame([['ular', 'kad'], ['2048', 'sudoku']], [$rules[$this->ali]['games'], $rules[$this->siti]['games']]);
+        $this->asParent()->get('/ibubapa/kedai/baru?jenis=permainan')->assertOk()->assertSee('Tempoh bermain')->assertDontSee('Had setiap anak');
+        $form = ['type' => 'game', 'game' => 'sudoku', 'minutes' => 20, 'opens_at' => '17:00', 'closes_at' => '21:00', 'price' => 60, 'children' => [$this->ali]];
+        $this->post('/ibubapa/kedai/baru', $form)->assertRedirect('/ibubapa/kedai')->assertSessionHas('success');
+        $this->post('/ibubapa/kedai/baru', ['closes_at' => '16:00'] + $form)->assertSessionHas('danger');
+        $this->post('/ibubapa/kedai/baru', ['minutes' => 500, 'game' => 'lain'] + $form)->assertSessionHasErrors(['minutes', 'game']);
+        $this->assertSame(1, DB::table('shop_items')->count());
+        $id = (int) DB::table('shop_items')->value('id');
+        $this->get('/ibubapa/kedai')->assertSee('Sudoku')->assertSee('20 minit · 5 petang hingga 9 malam');
+        $this->get("/ibubapa/kedai/$id/edit")->assertOk()->assertSee('Tempoh bermain');
+        // Jenis kekal walaupun borang tidak menghantarnya
+        $this->post("/ibubapa/kedai/$id/edit", ['type' => null, 'game' => '2048', 'price' => 20] + $form)->assertSessionHas('success');
+        $item = Shop::item($this->fid, $id);
+        $this->assertSame(['2048', '2048', 20], [$item['game'], $item['name'], (int) $item['price']]);
 
-        $this->asParent()->get('/ibubapa/kedai')->assertSee('Permainan (ditutup)');
-        $this->get('/ibubapa/kedai/permainan')->assertOk()->assertSee('Buka permainan');
-        $form = ['on' => 1, 'minutes' => 15, 'from' => '09:00', 'until' => '20:30', 'rules' => [
-            $this->ali => ['games' => ['ular', '2048'], 'price' => 25, 'per_day' => 2], $this->siti => ['price' => 25, 'per_day' => 1]]];
-        $this->post('/ibubapa/kedai/permainan', $form)->assertSessionHas('success');
-        $this->assertSame(['ular', '2048'], Games::forChild($this->fid, $this->ali)['games']);
-        $this->assertNull(Games::forChild($this->fid, $this->siti)); // tiada permainan dipilih
-        $this->post('/ibubapa/kedai/permainan', ['until' => '08:00'] + $form)->assertSessionHas('danger');
-        $this->post('/ibubapa/kedai/permainan', ['minutes' => 500] + $form)->assertSessionHasErrors('minutes');
-        $this->post('/ibubapa/kedai/permainan', ['on' => null] + $form)->assertSessionHas('success');
-        $this->assertNull($this->state());
+        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('20 minit bermain')->assertSee('Dibuka dari 5 petang');
+        $this->assertSame('closed', $this->state($id)); // 4 petang
+        $this->asChild($this->siti)->get('/anak/kedai')->assertDontSee('20 minit bermain');
     }
 
     public function test_buying_takes_gp_at_once_but_not_xp_goals_or_reserved_gp(): void
     {
-        $this->open();
+        $ular = $this->game();
+        $kad = $this->game(['game' => 'kad', 'price' => 10]);
         Rewards::save($this->fid, $this->pid, ['scope' => 'individual', 'title' => 'S', 'reward' => 'R', 'icon' => '🎁', 'target_gp' => 100,
             'period' => 'week', 'starts_on' => date('Y-m-d'), 'count_deductions' => 1], [$this->ali => null]);
-        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('10 minit bermain dengan 30 GP');
+        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('Tebus dan main');
+        $this->get('/anak/permainan')->assertRedirect('/anak/kedai');
         $this->get('/anak/permainan/ular')->assertRedirect('/anak/permainan'); // belum menebus
-        $this->post('/anak/permainan')->assertSessionHas('success');
+        $this->post('/anak/kedai', ['item' => $ular])->assertSessionHas('danger'); // permainan tidak dimohon
+        $this->post('/anak/permainan', ['item' => $ular])->assertRedirect('/anak/permainan/ular');
         $this->assertSame(['xp' => 100, 'gp' => 70], Progress::totals($this->ali));
         $this->assertCount(1, Rewards::board($this->fid)['waiting']);
         $this->get('/anak/permainan')->assertSee('10:00');
         $this->get('/anak')->assertSee('Baki masa kamu 10 minit');
+        $this->get('/anak/kedai')->assertSee('Main sekarang')->assertSee('Habiskan baki masa');
         $this->get('/anak/permainan/ular')->assertOk()->assertSee('data-left="600"', false);
-        $this->get('/anak/permainan/sudoku')->assertRedirect('/anak/permainan'); // tidak dipilih ibu bapa
-        $this->post('/anak/permainan')->assertSessionHas('danger'); // baki belum habis
+        $this->get('/anak/permainan/kad')->assertRedirect('/anak/permainan'); // bukan permainan yang ditebus
+        $this->post('/anak/permainan', ['item' => $kad])->assertSessionHas('danger'); // baki belum habis
         $this->assertSame(70, $this->gp());
 
         // GP yang ditempah oleh permohonan kedai tidak boleh digunakan
         DB::table('game_sessions')->delete();
-        Shop::request($this->fid, $this->ali, Shop::save($this->fid, $this->pid, ['name' => 'Buku', 'price' => 50], [$this->ali]), null);
-        $this->refused('10 GP lagi');
+        $book = Shop::save($this->fid, $this->pid, ['name' => 'Buku', 'price' => 50], [$this->ali]);
+        Shop::request($this->fid, $this->ali, $book, null);
+        $this->refused($ular, '10 GP lagi');
+        $this->refused($book, 'tiada dalam kedai');
     }
 
     public function test_time_runs_only_while_playing_and_stops_at_zero(): void
     {
-        $this->open();
-        Games::buy($this->fid, $this->ali);
+        $id = $this->game();
+        $this->buy($id);
         $this->travel(2)->minutes();
         $this->assertSame(['state' => 'paused', 'left' => 600], $this->clock('beat')); // belum mula
         $this->asChild($this->ali)->postJson('/anak/permainan/masa', ['action' => 'start'])->assertOk()->assertJson(['state' => 'run', 'left' => 600]);
@@ -148,39 +176,46 @@ class GamesTest extends TestCase
         $this->travel(1)->hours();
         $this->assertSame(580 - Games::GRACE, Games::forChild($this->fid, $this->ali)['left']);
         $this->assertSame(580 - Games::GRACE, $this->clock('start')['left']);
-        for ($i = 0; $i < 40 && ($r = $this->clock('beat'))['state'] === 'run'; $i++) {
-            $this->travel(15)->seconds();
-        }
-        $this->assertSame(['state' => 'over', 'left' => 0], $r);
-        $this->assertSame('limit', $this->state());
+        $this->assertSame(['state' => 'over', 'left' => 0], $this->playOut());
         $this->assertSame(['state' => 'over', 'left' => 0], $this->clock('start'));
+        $this->assertSame(600, (int) DB::table('game_days')->value('seconds'));
         $this->assertSame(70, $this->gp()); // bermain tidak memberi atau menolak mata
     }
 
-    public function test_daily_limit_and_leftover_from_yesterday(): void
+    public function test_daily_limit_covers_all_games_and_counts_time_really_played(): void
     {
-        $this->open(['per_day' => 1]);
-        $id = Games::buy($this->fid, $this->ali);
-        $left = fn (int $s) => DB::table('game_sessions')->where('id', $id)->update(['left_sec' => $s]);
-        $left(0);
-        $this->refused('Cukup untuk hari ini');
+        $ular = $this->game(['price' => 5]);
+        $sudoku = $this->game(['game' => 'sudoku', 'minutes' => 15, 'price' => 5]);
+        $this->limit(20);
+        $this->buy($ular);
+        $this->playOut();
+        $this->assertSame(['open', 'daily'], [$this->state($ular), $this->state($sudoku)]);
+        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('hari ini tinggal 10 minit');
+        $this->refused($sudoku, 'Jumpa lagi esok');
+        $this->buy($ular);
+        $this->playOut();
+        $this->assertSame('daily', $this->state($ular));
+
+        // Baki semalam yang dimainkan hari ini mengurangkan had hari ini
         $this->travel(1)->days();
-        $this->assertSame('open', $this->state());
-        // Baki kecil semalam tidak menggunakan had hari ini, baki besar menggunakannya
-        $left(100);
-        $this->clock('start');
-        $left(0);
-        $this->assertSame('open', $this->state());
-        $left(500);
-        $this->clock('start');
-        $left(0);
-        $this->assertSame('limit', $this->state());
+        $this->buy($ular);
+        $this->travel(1)->days();
+        $this->assertSame('busy', $this->state($sudoku));
+        $this->playOut();
+        $this->assertSame(['open', 'daily'], [$this->state($ular), $this->state($sudoku)]);
+
+        // Had yang lebih pendek daripada tempoh: ibu bapa diberitahu, anak tidak boleh menebus
+        $this->limit(5);
+        $this->asParent()->get('/ibubapa/kedai')->assertSee('Melebihi had sehari Ali');
+        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('Beritahu ayah atau ibu');
+        $this->limit(0);
+        $this->assertNull($this->state($ular));
     }
 
     public function test_allowed_hours_are_enforced_even_mid_game(): void
     {
-        $this->open([], ['until' => '16:01']);
-        Games::buy($this->fid, $this->ali);
+        $id = $this->game(['closes_at' => '16:01']);
+        $this->buy($id);
         $this->assertSame(60, $this->clock('start')['closes']);
         $this->travel(50)->seconds();
         $this->clock('beat');
@@ -190,23 +225,36 @@ class GamesTest extends TestCase
         $this->assertSame('closed', $this->clock('start')['state']);
         $this->asChild($this->ali)->get('/anak/permainan/ular')->assertRedirect('/anak/permainan');
         $this->get('/anak/permainan')->assertSee('Masa ini disimpan')->assertSee('4:01 petang');
+        $this->assertSame('saved', $this->state($id));
+        // Waktu baharu terpakai pada baki; harga dan tempoh yang sudah ditebus tidak berubah
+        $this->game(['minutes' => 30, 'price' => 90], null, $id);
+        $this->assertSame('play', $this->state($id));
+        $this->assertSame([10, 30], array_map('intval', array_values((array) DB::table('game_sessions')->first(['minutes', 'price']))));
+        $this->game(['closes_at' => '16:01'], null, $id);
         DB::table('game_sessions')->delete();
-        $this->refused('bukan waktu bermain');
+        $this->refused($id, 'bukan waktu bermain');
     }
 
     public function test_parent_can_close_mid_game_refund_once_and_try_for_free(): void
     {
-        $this->open();
-        $id = Games::buy($this->fid, $this->ali);
+        $item = $this->game();
+        $id = $this->buy($item);
         $this->clock('start');
-        $this->open(['games' => []]);
+        $this->limit(30, false);
         $this->assertSame('off', $this->clock('beat')['state']);
-        $this->open();
-        $this->asParent()->get('/ibubapa/kedai/permainan')->assertSee('Rekod masa bermain');
+        $this->asChild($this->ali)->get('/anak/kedai')->assertOk()->assertDontSee('minit bermain');
+        $this->asParent()->post('/ibubapa/kedai/permainan', ['on' => 1, 'limits' => [$this->ali => 45]])->assertSessionHas('success');
+        $this->assertSame(45, Games::limits($this->fid)[$this->ali]);
+        $this->post('/ibubapa/kedai/permainan', ['on' => 1, 'limits' => [$this->ali => 999]])->assertSessionHasErrors('limits.' . $this->ali);
+        // Item yang disembunyikan atau dipadam tidak membatalkan masa yang sudah ditebus
+        Shop::delete(Shop::item($this->fid, $item));
+        $this->assertSame('play', Games::forChild($this->fid, $this->ali)['state']);
+        $item = $this->game();
+        $this->get('/ibubapa/kedai/permainan')->assertSee('Rekod masa bermain')->assertSee('Ular · 10 minit');
         $this->post("/ibubapa/kedai/permainan/sesi/$id/batal")->assertSessionHas('success');
         $this->post("/ibubapa/kedai/permainan/sesi/$id/batal")->assertSessionHas('danger');
         $this->assertSame(['xp' => 100, 'gp' => 100], Progress::totals($this->ali));
-        $this->assertSame('open', $this->state());
+        $this->assertSame('open', $this->state($item));
         foreach (array_keys(Games::LIST) as $code) {
             $this->get("/ibubapa/kedai/permainan/cuba/$code")->assertOk()->assertSee('data-left=""', false);
             $this->assertFileExists(public_path("assets/js/permainan/$code.js"));
@@ -217,8 +265,8 @@ class GamesTest extends TestCase
 
     public function test_view_only_mode_and_other_families_cannot_touch_sessions(): void
     {
-        $this->open();
-        $id = Games::buy($this->fid, $this->ali);
+        $item = $this->game();
+        $id = $this->buy($item);
         $this->asParent()->withSession(['view_child' => $this->ali])->get('/anak/permainan')->assertOk()->assertSee('10:00');
         $this->get('/anak/permainan/ular')->assertRedirect('/anak/permainan');
         $this->postJson('/anak/permainan/masa', ['action' => 'start'])->assertForbidden();
@@ -226,11 +274,11 @@ class GamesTest extends TestCase
 
         $o = FamilyService::create('Keluarga Lain', 'Ibu', 'ibu@contoh.my', 'rahsia123', 'ibu');
         $umar = $this->child($o['family_id'], 'Umar', 9);
-        $this->asParent()->withSession(['view_child' => null])->post('/ibubapa/kedai/permainan', ['on' => 1, 'minutes' => 10, 'from' => '09:00', 'until' => '20:00',
-            'rules' => [$umar => ['games' => ['ular'], 'price' => 1, 'per_day' => 1]]])->assertSessionHas('danger');
+        $this->asParent()->withSession(['view_child' => null])->post('/ibubapa/kedai/permainan', ['on' => 1, 'limits' => [$umar => 60]])->assertSessionHas('danger');
         $this->assertSame(0, DB::table('game_rules')->where('child_id', $umar)->count());
         $this->actingAs(User::find($o['user_id']))->withSession(['fid' => $o['family_id'], 'role' => 'parent'])
             ->post("/ibubapa/kedai/permainan/sesi/$id/batal")->assertSessionHas('danger');
+        $this->actingAs(User::find($umar))->withSession(['fid' => $o['family_id'], 'role' => 'child'])->post('/anak/permainan', ['item' => $item])->assertSessionHas('danger');
         $this->assertSame(70, $this->gp());
         $this->asChild($this->ali)->post("/ibubapa/kedai/permainan/sesi/$id/batal")->assertRedirect('/anak');
     }
