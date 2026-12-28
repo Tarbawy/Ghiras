@@ -12,6 +12,7 @@ use RuntimeException;
  *
  * Prinsip:
  *  - Permainan ialah ganjaran selepas amalan: bermain tidak sekali-kali memberi XP, GP atau lencana.
+ *    (Permainan bersama adik-beradik berasingan: ia percuma dan memberi GP dalam had sehari. Lihat Together.)
  *  - Setiap item kedai (shop_items.game) ialah satu permainan dengan harga, tempoh dan waktunya sendiri.
  *  - Lulus secara automatik, tetapi dalam had minit sehari bagi setiap anak, untuk semua permainan.
  *  - Masa dikira oleh pelayan dan boleh dijeda, supaya anak tidak rugi apabila dipanggil solat atau membantu di rumah.
@@ -194,15 +195,20 @@ final class Games
         return $left > 2 ? $left : 0; // baki sesaat dua akibat pembundaran bukan masa bermain
     }
 
+    /** Tambah masa yang dimainkan pada hari itu; permainan bersama (Together) berkongsi had sehari yang sama. */
+    public static function addPlayed(int $childId, string $day, int $seconds): void
+    {
+        DB::run('INSERT INTO game_days (child_id, day, seconds, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE seconds = seconds + VALUES(seconds), updated_at = VALUES(updated_at)', [$childId, $day, $seconds, now(), now()]);
+    }
+
     /** Simpan baki terkini dan tambah masa yang dimainkan pada hari itu. */
     private static function tally(array $row, bool $running): int
     {
         $left = self::left($row);
         $spent = (int) $row['left_sec'] - $left;
         if ($spent > 0) {
-            DB::run('INSERT INTO game_days (child_id, day, seconds, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE seconds = seconds + VALUES(seconds), updated_at = VALUES(updated_at)',
-                [$row['child_id'], substr($row['ticked_at'], 0, 10), $spent, now(), now()]);
+            self::addPlayed((int) $row['child_id'], substr($row['ticked_at'], 0, 10), $spent);
         }
         DB::update('game_sessions', ['left_sec' => $left, 'ticked_at' => $running && $left > 0 ? now() : null], 'id = :id', ['id' => $row['id']]);
         return $left;

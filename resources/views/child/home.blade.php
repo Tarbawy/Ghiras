@@ -37,6 +37,14 @@
 </a>
 @endif
 
+@if($invite)
+<a href="{{ route('child.together') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🎮</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $invite }} mengajak kamu bermain!</span><span class="small text-muted">Sertai sebelum permainan bermula</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($letters)
 <a href="{{ route('child.messages') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">💌</span>

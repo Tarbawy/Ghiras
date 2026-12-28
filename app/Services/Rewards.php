@@ -89,6 +89,7 @@ final class Rewards
      */
     public static function dailyGp(int $familyId, string $from): array
     {
+        // GP daripada permainan bersama tidak dikira: sasaran ganjaran dicapai melalui amalan.
         // Tarikh amalan tidak pernah lewat daripada tarikh transaksi, jadi created_at >= $from sudah memadai.
         // Transaksi bagi log yang telah dipadam atau misi yang dibatalkan berjumlah sifar dan diabaikan (tarikh NULL).
         $rows = DB::all(
@@ -109,7 +110,7 @@ final class Rewards
                      AND o.id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(t.ref_key, ':', 2), ':', -1) AS UNSIGNED)
                 LEFT JOIN mission_awards w ON t.ref_key LIKE 'mission:%' AND w.child_id = t.child_id
                      AND w.mission_id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(t.ref_key, ':', 2), ':', -1) AS UNSIGNED)
-                WHERE t.family_id = ? AND t.created_at >= ? AND t.source <> 'redeem'
+                WHERE t.family_id = ? AND t.created_at >= ? AND t.source NOT IN ('redeem', 'game')
              ) x
              WHERE d IS NOT NULL AND d >= ? GROUP BY child_id, d",
             [$familyId, $from . ' 00:00:00', $from]

@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Support\Sql as DB;
+
+/**
+ * Bank soalan bagi permainan bersama (Together). Setiap soalan mengikut umur anak supaya adik ada peluang yang sama.
+ *
+ * Soalan: ['k' => kunci, 'ask' => arahan, 'q' => soalan, 'ar' => soalan dalam tulisan Arab, 'oar' => pilihan dalam tulisan Arab,
+ *          'o' => empat pilihan, 'a' => indeks jawapan]. 'a' tidak boleh dihantar ke telefon sebelum anak menjawab.
+ */
+final class QuizBank
+{
+    /** kod => [ikon, nama] */
+    public const TOPICS = [
+        'campur' => ['🎲', 'Campur'],
+        'sifir' => ['✖️', 'Sifir dan kira'],
+        'arab' => ['🌙', 'Bahasa Arab'],
+        'inggeris' => ['🔤', 'Bahasa Inggeris'],
+        'sirah' => ['🕌', 'Sirah'],
+    ];
+
+    /** Giliran topik bagi "Campur". */
+    private const MIX = ['sifir', 'arab', 'sirah', 'inggeris', 'sifir', 'inggeris', 'arab', 'sifir', 'sirah', 'sifir'];
+
+    /** @return array<string,array{0:int,1:string,2:string,3:string[]}> */
+    public static function sirah(): array
+    {
+        static $data = null;
+        return $data ??= require resource_path('data/kuiz/sirah.php');
+    }
+
+    /** @return array<string,string> perkataan => makna */
+    public static function words(string $language, int $level): array
+    {
+        static $data = null;
+        $data ??= require resource_path('data/kuiz/perkataan.php');
+        return $data[$language][$level];
+    }
+
+    public static function level(?int $age): int
+    {
+        return match (true) {
+            $age === null => 2,
+            $age <= 9 => 1,
+            $age <= 12 => 2,
+            default => 3,
+        };
+    }
+
+    /** @return string[] kod soalan sirah yang ditutup oleh ibu bapa */
+    public static function closedSirah(int $familyId): array
+    {
+        return array_values(array_filter(explode(',', (string) Settings::get($familyId, 'quiz_sirah_off'))));
+    }
+
+    /**
+     * Soalan seterusnya bagi seorang anak.
+     * @param int $n nombor giliran (0, 1, 2 …), menentukan topik bagi "Campur"
+     * @param string[] $used kunci soalan yang sudah ditanya dalam permainan ini
+     */
+    public static function make(int $familyId, int $childId, ?int $age, string $topic, int $n, array $used): array
+    {
+        $kind = $topic === 'campur' ? self::MIX[$n % count(self::MIX)] : $topic;
+        return match ($kind) {
+            'sirah' => self::sirahQuestion($familyId, self::level($age), $used),
+            'arab', 'inggeris' => self::wordQuestion($childId, $kind, self::level($age), $used),
+            default => null,
+        } ?? self::sum($age, $used);
+    }
+
+    /** Pilih kunci yang belum digunakan; jika semuanya sudah, ulang yang paling lama. */
+    private static function pick(array $keys, array $used): string
+    {
+        $fresh = array_values(array_diff($keys, $used));
+        return $fresh ? $fresh[random_int(0, count($fresh) - 1)] : array_values(array_intersect($used, $keys))[0];
+    }
+
+    private static function build(string $key, string $ask, string $q, string $right, array $others, bool $ar = false, bool $oar = false): array
+    {
+        $o = [$right, ...array_values($others)];
+        shuffle($o);
+        return ['k' => $key, 'ask' => $ask, 'q' => $q, 'ar' => $ar, 'oar' => $oar, 'o' => $o, 'a' => array_search($right, $o, true)];
+    }
+
+    private static function sirahQuestion(int $familyId, int $level, array $used): ?array
+    {
+        $off = self::closedSirah($familyId);
+        // Tahap sebelumnya turut disertakan supaya soalan tidak cepat berulang
+        $pool = array_filter(self::sirah(), fn ($s, $k) => $s[0] <= $level && $s[0] >= $level - 1 && !in_array($k, $off, true), ARRAY_FILTER_USE_BOTH);
+        if (!$pool) {
+            return null;
+        }
+        $k = self::pick(array_map(fn ($k) => "s:$k", array_keys($pool)), $used);
+        [, $q, $right, $others] = $pool[substr($k, 2)];
+        return self::build($k, 'Sirah', $q, $right, $others);
+    }
+
+    /** Perkataan yang anak ini sendiri catat dalam borang kosa kata dan telah diterima. */
+    public static function ownWords(int $childId, string $language): array
+    {
+        $out = [];
+        foreach (DB::all("SELECT details FROM activity_logs WHERE child_id = ? AND status IN ('done', 'partial') AND JSON_VALUE(details, '$.type') = 'vocab'
+                          ORDER BY id DESC LIMIT 60", [$childId]) as $r) {
+            $d = ActivityForms::decode($r['details']);
+            if (mb_strtolower($d['fields']['bahasa'] ?? '') !== $language) {
+                continue;
+            }
+            foreach ($d['rows'] ?? [] as $w) {
+                [$word, $meaning] = [trim((string) ($w['perkataan'] ?? '')), trim((string) ($w['makna'] ?? ''))];
+                if ($word !== '' && $meaning !== '' && mb_strlen($word) <= 40 && mb_strlen($meaning) <= 40) {
+                    $out[$word] ??= $meaning;
+                }
+            }
+        }
+        return $out;
+    }
+
+    private static function wordQuestion(int $childId, string $language, int $level, array $used): array
+    {
+        $bank = self::words($language, $level);
+        $own = self::ownWords($childId, $language);
+        $keys = array_map(fn ($w) => 'w:' . $w, array_keys($bank));
+        $mine = array_map(fn ($w) => 'w:' . $w, array_keys($own));
+        // Separuh daripada soalan ialah perkataan anak sendiri, selagi masih ada yang belum ditanya
+        $fresh = array_diff($mine, $used);
+        $k = $fresh && random_int(0, 1) ? self::pick($mine, $used) : self::pick($keys, $used);
+        $word = substr($k, 2);
+        $isOwn = in_array($k, $mine, true);
+        $right = $own[$word] ?? $bank[$word];
+
+        $same = fn (string $a, string $b) => mb_strtolower($a) === mb_strtolower($b);
+        $others = array_filter($bank, fn ($m, $w) => !$same((string) $w, $word) && !$same($m, $right), ARRAY_FILTER_USE_BOTH);
+        $picked = array_map('strval', (array) array_rand($others, 3));
+        $ar = $language === 'arab';
+        $name = self::TOPICS[$language][1];
+        // Tahap 2 dan 3: kadangkala makna diberi dan anak memilih perkataannya
+        if ($level > 1 && !$isOwn && random_int(0, 1)) {
+            return self::build($k, "Yang manakah perkataan $name bagi", $right, $word, $picked, false, $ar);
+        }
+        return self::build($k, $isOwn ? 'Perkataan yang kamu catat. Apakah maknanya?' : 'Apakah maknanya?', $word, $right, array_map(fn ($w) => $others[$w], $picked), $ar);
+    }
+
+    /** Soalan kira-kira yang dijana mengikut umur. */
+    private static function sum(?int $age, array $used): array
+    {
+        $r = fn (int $a, int $b) => random_int($a, $b);
+        for ($try = 0; ; $try++) {
+            [$q, $ans, $step] = match (true) {
+                $age !== null && $age <= 7 => $r(0, 1) ? self::plus($r(2, 10), $r(1, 10)) : self::minus($r(6, 20), $r(1, 6)),
+                $age !== null && $age <= 9 => $r(0, 3) ? self::times($r(2, 6), $r(2, 9)) : ($r(0, 1) ? self::plus($r(11, 60), $r(5, 39)) : self::minus($r(30, 99), $r(5, 29))),
+                $age === null || $age <= 12 => $r(0, 2) ? self::times($r(3, 12), $r(3, 12)) : self::divide($r(3, 12), $r(3, 12)),
+                default => match ($r(0, 3)) {
+                    0 => self::times($r(6, 15), $r(6, 15)),
+                    1 => self::divide($r(6, 15), $r(6, 12)),
+                    2 => self::percent($r(1, 9) * 10, $r(2, 20) * 10),
+                    3 => self::unknown($r(2, 9), $r(2, 12), $r(1, 20)),
+                },
+            };
+            if (!in_array("m:$q", $used, true) || $try > 30) {
+                break;
+            }
+        }
+        // Pilihan lain yang munasabah: hampir dengan jawapan, tidak negatif dan tidak berulang
+        $others = [];
+        foreach (self::shuffled([$step, -$step, 1, -1, 2, -2, 3, 4]) as $d) {
+            if ($d && $ans + $d >= 0 && !in_array((string) ($ans + $d), $others, true)) {
+                $others[] = (string) ($ans + $d);
+            }
+            if (count($others) === 3) {
+                break;
+            }
+        }
+        return self::build("m:$q", str_contains($q, 'y') ? 'Berapakah nilai y?' : 'Berapakah jawapannya?', $q, (string) $ans, $others);
+    }
+
+    private static function shuffled(array $a): array
+    {
+        shuffle($a);
+        return $a;
+    }
+
+    private static function plus(int $a, int $b): array { return ["$a + $b", $a + $b, 10]; }
+    private static function minus(int $a, int $b): array { return ["$a − $b", $a - $b, 10]; }
+    private static function times(int $a, int $b): array { return ["$a × $b", $a * $b, $a]; }
+    private static function divide(int $a, int $b): array { return [$a * $b . " ÷ $a", $b, 1]; }
+    private static function percent(int $p, int $n): array { return ["$p% daripada $n", intdiv($p * $n, 100), 10]; }
+    private static function unknown(int $a, int $y, int $c): array { return ["{$a}y + $c = " . ($a * $y + $c), $y, 1]; }
+}

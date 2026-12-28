@@ -20,6 +20,8 @@ final class Notices
     private const NIGHT = [22, 6];
     /** Amalan yang ditanda berturut-turut digabungkan: satu notis bagi setiap anak dalam tempoh ini (minit). */
     private const APPROVAL_GAP = 30;
+    /** Ajakan bermain bersama: paling kerap satu notis bagi setiap anak dalam tempoh ini (minit). */
+    private const INVITE_GAP = 15;
     /** Peringatan yang terlepas (cth. pelayan dimatikan) tidak dihantar selepas sekian jam. */
     private const LATE_HOURS = 2;
 
@@ -66,6 +68,7 @@ final class Notices
         'approved' => ['tugasan kamu sudah disahkan. Alhamdulillah! 🎉', 'child.home'],
         'mission_done' => ['misi kamu disahkan. Tahniah! 🎯', 'child.missions'],
         'shop' => ['permohonan ganjaran kamu sudah dijawab 🛍️', 'child.shop'],
+        'together' => ['adik-beradik kamu mengajak bermain bersama 🎮', 'child.together'],
     ];
 
     /** @param int[] $childIds */
@@ -76,7 +79,8 @@ final class Notices
             [$text, $route] = self::CHILD_EVENTS[$event];
             $hour = now()->hour;
             foreach (self::subscribed('child', $familyId) as $u) {
-                if (in_array((int) $u['id'], $childIds, true) && !Boarding::current((int) $u['id'])) {
+                if (in_array((int) $u['id'], $childIds, true) && !Boarding::current((int) $u['id'])
+                    && ($event !== 'together' || self::claim((int) $u['id'], 'together', now()->subMinutes(self::INVITE_GAP)))) {
                     Push::deliver((int) $u['id'], self::note('Ghiras Anak', "{$u['name']}, $text", $route, "$event-{$u['id']}", true)
                         + ['silent' => $hour >= self::NIGHT[0] || $hour < self::NIGHT[1]], 86400);
                 }

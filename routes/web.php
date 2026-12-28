@@ -8,6 +8,7 @@ use App\Http\Controllers\Child\GameController as ChildGameController;
 use App\Http\Controllers\Child\HadithController as ChildHadithController;
 use App\Http\Controllers\Child\QuranController as ChildQuranController;
 use App\Http\Controllers\Child\ReflectionController;
+use App\Http\Controllers\Child\TogetherController as ChildTogetherController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\PasswordController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Parent\ReportController;
 use App\Http\Controllers\Parent\RewardController;
 use App\Http\Controllers\Parent\SettingsController;
 use App\Http\Controllers\Parent\ShopController;
+use App\Http\Controllers\Parent\TogetherController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -203,6 +205,9 @@ Route::middleware(['auth', 'role:parent'])->prefix('ibubapa')->name('parent.')->
         Route::post('/kedai/permainan', [GameController::class, 'save']);
         Route::get('/kedai/permainan/cuba/{game}', [GameController::class, 'tryOut'])->name('games.try');
         Route::post('/kedai/permainan/sesi/{session}/batal', [GameController::class, 'refund'])->whereNumber('session')->name('games.refund');
+        Route::get('/kedai/bersama', [TogetherController::class, 'index'])->name('together');
+        Route::post('/kedai/bersama', [TogetherController::class, 'save']);
+        Route::post('/kedai/bersama/sirah', [TogetherController::class, 'sirah'])->name('together.sirah');
         Route::get('/kedai/{item}/edit', [ShopController::class, 'edit'])->whereNumber('item')->name('shop.edit');
         Route::post('/kedai/{item}/edit', [ShopController::class, 'update'])->whereNumber('item');
         Route::post('/kedai/{item}/papar', [ShopController::class, 'toggle'])->whereNumber('item')->name('shop.toggle');
@@ -307,6 +312,13 @@ Route::middleware(['auth', 'role:child'])->prefix('anak')->name('child.')->group
         Route::post('/permainan', [ChildGameController::class, 'buy'])->middleware('throttle:20,1');
         Route::post('/permainan/masa', [ChildGameController::class, 'clock'])->name('games.clock');
         Route::get('/permainan/{game}', [ChildGameController::class, 'play'])->name('games.play');
+        Route::get('/bersama', [ChildTogetherController::class, 'index'])->name('together');
+        Route::post('/bersama', [ChildTogetherController::class, 'create'])->middleware('throttle:20,1');
+        Route::post('/bersama/senarai', [ChildTogetherController::class, 'rooms'])->name('together.rooms');
+        Route::get('/bersama/{room}', [ChildTogetherController::class, 'room'])->whereNumber('room')->name('together.room');
+        Route::post('/bersama/{room}', [ChildTogetherController::class, 'act'])->whereNumber('room');
+        Route::post('/bersama/{room}/sertai', [ChildTogetherController::class, 'join'])->whereNumber('room')->middleware('throttle:20,1')->name('together.join');
+        Route::post('/bersama/{room}/kongsi', [ChildTogetherController::class, 'share'])->whereNumber('room')->middleware('throttle:20,1')->name('together.share');
         Route::get('/misi', [ChildController::class, 'missions'])->name('missions');
         Route::post('/misi', [ChildController::class, 'tickMission']);
         Route::get('/lencana', [ChildController::class, 'badges'])->name('badges');
