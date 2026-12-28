@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Boards\Checkers;
+use App\Services\Duel;
 use App\Services\FamilyService;
 use App\Services\Games;
 use App\Services\Progress;
@@ -228,7 +230,7 @@ class TogetherTest extends TestCase
         $this->asChild($this->ali)->get('/anak')->assertSee('Main bersama');
         $this->get('/anak/kedai')->assertDontSee('Main bersama');
         $this->get('/anak/bersama')->assertOk()->assertSee('Bina Masjid')->assertSee('Kuiz Pantas');
-        $this->post('/anak/bersama', ['game' => 'catur', 'topic' => 'campur'])->assertSessionHasErrors('game');
+        $this->post('/anak/bersama', ['game' => 'ludo', 'topic' => 'campur'])->assertSessionHasErrors('game');
         $res = $this->post('/anak/bersama', ['game' => 'kuiz', 'topic' => 'campur']);
         $room = (int) DB::table('party_rooms')->value('id');
         $res->assertRedirect("/anak/bersama/$room");
@@ -357,5 +359,140 @@ class TogetherTest extends TestCase
             $seen[$q['q']] = $q['o'][$q['a']];
         }
         $this->assertSame('gajah', $seen['فِيل'] ?? null);
+    }
+
+    // ================== Dam dan Catur ==================
+
+    private function board(int $room): array
+    {
+        return json_decode(DB::table('party_rooms')->where('id', $room)->value('board'), true);
+    }
+
+    /** Buat langkah bagi anak yang mendapat giliran, cth. e2e4. */
+    private function play(int $room, string $move, int $seconds = 1, ?int $by = null): array
+    {
+        $sq = fn (string $s) => (8 - (int) $s[1]) * 8 + ord($s[0]) - 97;
+        $this->travel($seconds)->seconds();
+        $b = $this->board($room);
+        $who = $b['sides'][$b['turn']];
+        return $this->act($by ?? $who, $room, 'move', ['player' => $who, 'n' => $b['n'], 'from' => $sq(substr($move, 0, 2)), 'to' => $sq(substr($move, 2, 2))]);
+    }
+
+    private function line(int $room, string $moves): array
+    {
+        foreach (explode(' ', $moves) as $m) {
+            $r = $this->play($room, $m);
+        }
+        return $r;
+    }
+
+    public function test_chess_mate_pays_winner_and_loser(): void
+    {
+        $room = $this->started('catur', 'm5');
+        $r = $this->line($room, 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7'); // syahmat dalam empat langkah
+        ['w' => $white, 'b' => $black] = $this->board($room)['sides'];
+        $this->assertSame(['done', ['by' => 'mate', 'win' => 'w']], [$r['status'], $r['board']['over']]);
+        $this->assertSame([['xp' => 0, 'gp' => 8], ['xp' => 0, 'gp' => 3]], [$this->gp($white), $this->gp($black)]);
+        $this->assertSame([], Rewards::dailyGp($this->fid, today_str())[$white] ?? []);
+        $this->assertSame(7, (int) DB::table('game_days')->where('child_id', $white)->value('seconds'));
+        $this->act($white, $room, 'poll');
+        $this->play($room, 'a7a6'); // permainan sudah tamat
+        $this->assertSame(8, $this->gp($white)['gp']);
+        $this->asParent()->get('/ibubapa/kedai/bersama')->assertSee('Catur')->assertSee('4 langkah');
+    }
+
+    public function test_board_moves_are_checked_by_the_server(): void
+    {
+        $room = $this->started('catur', 'm5');
+        ['w' => $white, 'b' => $black] = $this->board($room)['sides'];
+        $this->assertCount(20, $this->act($white, $room, 'poll')['board']['moves']);
+        $this->assertSame([], $this->act($black, $room, 'poll')['board']['moves']);
+        $this->refused(fn () => $this->play($room, 'e2e5'), 'tidak dibenarkan');
+        $this->refused(fn () => $this->act($black, $room, 'move', ['player' => $white, 'n' => 0, 'from' => 52, 'to' => 36]), 'tidak dijumpai pada peranti');
+        $this->play($room, 'e2e4');
+        // Langkah yang sama dihantar semula selepas talian terputus, dan langkah semasa giliran lawan, tidak dikira
+        $this->assertSame(1, $this->act($white, $room, 'move', ['player' => $white, 'n' => 0, 'from' => 52, 'to' => 36])['board']['n']);
+        $this->assertSame(1, $this->act($white, $room, 'move', ['player' => $white, 'n' => 1, 'from' => 51, 'to' => 35])['board']['n']);
+        $this->assertArrayNotHasKey('question', $this->act($black, $room, 'next', ['player' => $black]));
+        $this->asChild($black)->postJson("/anak/bersama/$room", ['action' => 'move', 'player' => $black, 'n' => 1, 'from' => 12, 'to' => 64])->assertStatus(422);
+        $this->postJson("/anak/bersama/$room", ['action' => 'move', 'player' => $black, 'n' => 1, 'from' => 12, 'to' => 28])->assertOk()->assertJsonPath('board.n', 2);
+    }
+
+    public function test_board_clock_runs_only_on_own_turn_and_ends_the_game(): void
+    {
+        $room = $this->started('catur', 'm3');
+        ['w' => $white, 'b' => $black] = $this->board($room)['sides'];
+        $r = $this->play($room, 'e2e4', 20);
+        $this->assertSame(['w' => 160000, 'b' => 180000], $r['board']['clock']);
+        $this->travel(170)->seconds();
+        $this->assertSame(['playing', 10000], [$this->act($white, $room, 'poll')['status'], $this->act($white, $room, 'poll')['board']['clock']['b']]);
+        $this->travel(11)->seconds();
+        $r = $this->act($white, $room, 'poll');
+        $this->assertSame(['done', ['by' => 'time', 'win' => 'w'], 0], [$r['status'], $r['board']['over'], $r['board']['clock']['b']]);
+        // Terlalu sedikit langkah: menang, tetapi tiada GP
+        $this->assertSame([true, false], [$r['me'] !== [] && array_column($r['players'], 'winner', 'id')[$white], array_column($r['players'], 'winner', 'id')[$black]]);
+        $this->assertSame([0, 0], [$this->gp($white)['gp'], $this->gp($black)['gp']]);
+    }
+
+    public function test_resign_draw_offer_and_minimum_effort(): void
+    {
+        $moves = 'a2a3 a7a6 b2b3 b7b6 c2c3 c7c6 d2d3 d7d6 e2e3 e7e6 f2f3 f7f6 g2g3 g7g6 h2h3 h7h6';
+        $room = $this->started('catur', 'm5');
+        $this->line($room, $moves);
+        ['w' => $white, 'b' => $black] = $this->board($room)['sides'];
+        $this->act($white, $room, 'draw', ['player' => $white]);
+        $this->play($room, 'a3a4');
+        $this->assertSame('w', $this->board($room)['offer']);
+        $this->play($room, 'a6a5'); // lawan membuat langkah: tawaran gugur
+        $this->assertNull($this->board($room)['offer']);
+        $this->act($black, $room, 'draw', ['player' => $black]);
+        $r = $this->act($white, $room, 'draw', ['player' => $white]);
+        $this->assertSame(['by' => 'agreed', 'win' => null], $r['board']['over']);
+        $this->assertSame([5, 5], [$this->gp($white)['gp'], $this->gp($black)['gp']]);
+
+        // Mengaku kalah terlalu awal tidak memberi GP kepada sesiapa
+        $room = $this->started('dam', 'm3');
+        $r = $this->act($this->siti, $room, 'resign', ['player' => $this->siti]);
+        $this->assertSame(['done', true], [$r['status'], array_column($r['players'], 'winner', 'id')[$this->ali]]);
+        $this->assertSame([5, 5], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+    }
+
+    public function test_checkers_on_one_shared_device_until_the_end(): void
+    {
+        $room = Together::create($this->fid, $this->ali, 'dam', 'm10');
+        Together::join($this->fid, $room, $this->siti, $this->ali);
+        $omar = $this->child($this->fid, 'Omar', 11);
+        $this->refused(fn () => Together::join($this->fid, $room, $omar), 'penuh');
+        $this->assertNull(Together::invitation($this->fid, $omar));
+        $this->asChild($omar)->post('/anak/bersama/senarai')->assertSee('Penuh')->assertDontSee('Sertai');
+        $this->act($this->ali, $room, 'start');
+        $this->travel(Together::COUNTDOWN)->seconds();
+        mt_srand(7);
+        for ($i = 0; $i < 400; $i++) {
+            $b = $this->board($room);
+            $moves = Checkers::moves($b);
+            [$from, $to] = $moves[mt_rand(0, count($moves) - 1)];
+            $this->travel(1)->seconds();
+            $r = $this->act($this->ali, $room, 'move', ['player' => $b['sides'][$b['turn']], 'n' => $b['n'], 'from' => $from, 'to' => $to]);
+            if ($r['status'] === 'done') {
+                break;
+            }
+            $this->assertNotSame([], $r['board']['moves']); // peranti ini memegang kedua-dua pihak
+        }
+        $this->assertSame('done', $r['status']);
+        $win = $r['board']['over']['win'];
+        $this->assertSame($win ? [3, 8] : [5, 5], collect([$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']])->sort()->values()->all());
+    }
+
+    public function test_board_games_need_enough_time_left_today(): void
+    {
+        Games::saveSettings($this->fid, true, [$this->siti => 15]);
+        $this->asChild($this->siti)->get('/anak/bersama')->assertOk()->assertSee('Masa hari ini tidak cukup');
+        $this->post('/anak/bersama', ['game' => 'catur', 'minutes' => 10])->assertSessionHas('danger');
+        $this->post('/anak/bersama', ['game' => 'catur', 'minutes' => 7])->assertSessionHasErrors('minutes');
+        $this->post('/anak/bersama', ['game' => 'catur', 'minutes' => 5])->assertSessionMissing('danger');
+        $room = (int) DB::table('party_rooms')->max('id');
+        $this->get("/anak/bersama/$room")->assertOk()->assertSee('5 minit seorang')->assertSee('papan.js');
+        $this->assertSame(600, Duel::length('m5'));
     }
 }

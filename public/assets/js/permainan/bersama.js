@@ -1,4 +1,4 @@
-/* Permainan bersama: lobi, bilik menunggu, Kuiz Pantas dan Bina Masjid.
+/* Permainan bersama: lobi, bilik menunggu, Kuiz Pantas dan Bina Masjid. Dam dan Catur dilukis oleh papan.js.
    Pelayan memegang soalan, masa dan markah; fail ini hanya bertanya keadaan secara berkala (tiada websocket) dan melukisnya. */
 (function () {
   'use strict';
@@ -27,6 +27,7 @@
   const stage = box.querySelector('[data-stage]');
   const clock = box.querySelector('.g-play-time');
   const TEAM = box.dataset.game === 'masjid';
+  const DUEL = ['dam', 'catur'].includes(box.dataset.game);
   const TOTAL_Q = Number(box.dataset.questions);
 
   function el(tag, props = {}, ...kids) {
@@ -75,7 +76,7 @@
     if (document.hidden || ended()) return;
     try { await call({ action: 'poll' }); } catch (e) { if (!e.told) lost(); }
     clearTimeout(pollTimer);
-    if (!ended()) pollTimer = setTimeout(poll, 1500);
+    if (!ended()) pollTimer = setTimeout(poll, DUEL && state?.status === 'playing' ? 1000 : 1500);
   }
   // Skrin tidak padam semasa menunggu atau bermain (jika telefon menyokongnya)
   const awake = () => { if (!document.hidden && !ended()) navigator.wakeLock?.request('screen').catch(() => {}); };
@@ -151,6 +152,7 @@
 
   // ===== Bermain =====
   function playing() {
+    if (DUEL) { duel(); return; }
     if (view?.kind !== 'playing') {
       const hud = el('div', { class: 'g-hud' });
       const count = el('div', { class: 'g-count', role: 'status' });
@@ -163,16 +165,27 @@
     hud();
     state.me.forEach((m) => view.panels.find((p) => p.id === m.id)?.sync(m));
   }
+  function duel() {
+    if (view?.kind !== 'playing') {
+      const count = el('div', { class: 'g-count', role: 'status' });
+      const papan = window.GhirasPapan.create(el, insist);
+      stage.replaceChildren(papan.node, count);
+      view = { kind: 'playing', count, papan, panels: [], tick: setInterval(tick, 200) };
+    }
+    view.papan.update(state);
+    tick();
+  }
   function tick() {
     if (state.status !== 'playing') { clearInterval(view.tick); return; }
     const wait = startsAt - performance.now();
+    if (DUEL) view.papan.tick();
     const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000));
     const shown = Math.min(left, 240);
     clock.lastElementChild.textContent = `${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, '0')}`;
     clock.lastElementChild.classList.toggle('is-low', left <= 30);
     view.count.hidden = wait <= 0;
     if (wait > 0) view.count.textContent = Math.ceil(wait / 1000);
-    else if (!view.begun) { view.begun = true; view.panels.forEach((p) => p.ask()); }
+    else if (!view.begun) { view.begun = true; view.panels.forEach((p) => p.ask()); view.papan?.begin(); }
   }
   function hud() {
     if (TEAM) { view.mosque(state.bricks, state.total); return; }
@@ -291,7 +304,7 @@
     clearTimeout(pollTimer);
     if (view?.kind === 'playing') {
       clearInterval(view.tick);
-      hud();
+      if (DUEL) view.papan.update(state); else hud();
       await sleep(1300); // beri masa melihat jawapan atau bata terakhir
     }
     clock.hidden = true;
@@ -302,6 +315,13 @@
       const pic = el('div', { class: 'g-hud' });
       mosque(pic)(state.bricks, state.total);
       parts.push(note(state.won ? '🎉' : '🧱', state.won ? 'Alhamdulillah, masjid siap!' : 'Masa tamat. Hampir siap!', state.won ? 'Kamu semua berjaya kerana saling membantu.' : `${state.bricks} daripada ${state.total} bata sudah diletakkan. Jom cuba sekali lagi bersama.`), el('div', { class: 'g-card g-table is-team' }, pic));
+    } else if (DUEL) {
+      const won = wins.some((p) => p.mine);
+      parts.push(note(!wins.length ? '🤝' : won ? '🏆' : '🌱', wins.length ? `${wins[0].name} menang!` : 'Seri! Sama-sama hebat', window.GhirasPapan.reason(state)));
+      if (wins.length && !won) parts[0].append(el('p', { class: 'mb-0 mt-1 text-muted', textContent: 'Ucapkan tahniah kepada pemenang. Cuba lagi nanti!' }));
+      const papan = window.GhirasPapan.create(el, insist);
+      papan.update(state);
+      parts.push(papan.node);
     } else {
       const happy = mine.some((p) => p.winner);
       parts.push(note(happy ? '🏆' : '🌱', !wins.length ? 'Permainan tamat' : wins.length > 1 ? 'Seri! Sama-sama hebat' : `${wins[0].name} menang!`, happy || !wins.length ? 'Alhamdulillah, usaha yang baik.' : 'Ucapkan tahniah kepada pemenang. Cuba lagi nanti!'),
@@ -309,7 +329,7 @@
     }
     if (Number(box.dataset.cap)) {
       parts.push(el('div', { class: 'g-card' }, ...mine.map((p) => el('div', { class: 'd-flex align-items-center gap-2 py-1' }, el('span', { class: 'fs-4', textContent: p.avatar }), el('span', { class: 'flex-grow-1 small', textContent: p.gp ? p.name
-        : p.effort ? `${p.name}: GP permainan untuk hari ini sudah penuh` : `${p.name}: jawab sekurang-kurangnya ${box.dataset.effort} soalan dengan betul untuk mendapat GP` }), p.gp ? el('b', { class: 'text-gold g-pop', textContent: `🪙 +${p.gp} GP` }) : null))));
+        : p.effort ? `${p.name}: GP permainan untuk hari ini sudah penuh` : `${p.name}: ${DUEL ? `main sekurang-kurangnya ${box.dataset.effort} langkah` : `jawab sekurang-kurangnya ${box.dataset.effort} soalan dengan betul`} untuk mendapat GP` }), p.gp ? el('b', { class: 'text-gold g-pop', textContent: `🪙 +${p.gp} GP` }) : null))));
     }
     stage.replaceChildren(...parts, el('div', { class: 'd-grid gap-2 mt-3' }, el('button', { type: 'button', class: 'btn btn-gold btn-lg', textContent: 'Main sekali lagi', onclick: () => box.querySelector('[data-again]').submit() }), back()));
     view = { kind: 'done' };

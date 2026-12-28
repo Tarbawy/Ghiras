@@ -1,11 +1,12 @@
 @extends('layouts.app', ['title' => $game[1], 'bodyClass' => 'g-playing'])
 @section('content')
+@php use App\Services\Duel; use App\Services\Together; $duel = Duel::is($r['game']); @endphp
 {{-- Semua isi bilik dilukis oleh bersama.js daripada keadaan yang dihantar pelayan --}}
 <div id="g-room" class="g-room" data-url="{{ rel_route('child.together.room', $r['id']) }}" data-share="{{ rel_route('child.together.share', $r['id']) }}" data-back="{{ rel_route('child.together') }}"
-    data-game="{{ $r['game'] }}" data-questions="{{ \App\Services\Together::QUESTIONS }}" data-max="{{ \App\Services\Together::MAX_PLAYERS }}" data-cap="{{ $prizes['cap'] }}" data-effort="{{ \App\Services\Together::EFFORT }}">
+    data-game="{{ $r['game'] }}" data-questions="{{ Together::QUESTIONS }}" data-max="{{ Together::seats($r['game']) }}" data-cap="{{ $prizes['cap'] }}" data-effort="{{ $duel ? Duel::EFFORT : Together::EFFORT }}">
     <div class="g-play-bar">
         <a href="{{ route('child.together') }}" class="btn btn-light border btn-sm" data-exit><i class="bi bi-arrow-left"></i> Keluar</a>
-        <h1 class="h6 mb-0 flex-grow-1 text-center text-truncate">{{ $game[0] }} {{ $game[1] }} · {{ $topic[1] }}</h1>
+        <h1 class="h6 mb-0 flex-grow-1 text-center text-truncate">{{ $game[0] }} {{ $game[1] }} · {{ $topic }}</h1>
         <span class="g-play-time" role="timer" aria-label="Baki masa" hidden><i class="bi bi-stopwatch"></i> <span data-time></span></span>
     </div>
     <div data-stage><p class="text-center text-muted py-5">Sebentar…</p></div>
@@ -23,9 +24,10 @@
             </form>
         </details>
     </template>
-    <form method="post" action="{{ route('child.together') }}" data-again hidden>@csrf<input type="hidden" name="game" value="{{ $r['game'] }}"><input type="hidden" name="topic" value="{{ $r['topic'] }}"></form>
+    <form method="post" action="{{ route('child.together') }}" data-again hidden>@csrf<input type="hidden" name="game" value="{{ $r['game'] }}"><input type="hidden" name="{{ $duel ? 'minutes' : 'topic' }}" value="{{ $duel ? Duel::minutes($r['topic']) : $r['topic'] }}"></form>
 </div>
 @endsection
 @push('scripts')
+@if(\App\Services\Duel::is($r['game']))<script src="{{ asset_v('assets/js/permainan/papan.js') }}"></script>@endif
 <script src="{{ asset_v('assets/js/permainan/bersama.js') }}"></script>
 @endpush
