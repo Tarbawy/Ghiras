@@ -153,6 +153,35 @@ class GhirasFlowTest extends TestCase
         $this->assertSame($day['done'], $day['applicable']);
     }
 
+    public function test_parent_decides_one_item_from_the_full_approval_list(): void
+    {
+        $f = $this->registerFamily();
+        $cid = $this->addChild();
+        $acts = [$this->activityId($f['fid'], 'Menghafaz al-Quran'), $this->activityId($f['fid'], 'Membaca al-Quran')];
+        DB::table('activities')->whereIn('id', $acts)->update(['details_required' => 0, 'verification' => 'approval']);
+        $this->actingAsChild($cid, $f['fid']);
+        foreach ($acts as $a) {
+            $this->postJson('/anak/rekod', ['activity_id' => $a, 'date' => date('Y-m-d'), 'mode' => 'done', 'qty' => 1])->assertJson(['status' => 'pending']);
+        }
+        [$one, $two] = DB::table('activity_logs')->where('child_id', $cid)->where('status', 'pending')->orderBy('id')->pluck('id')->all();
+
+        $this->actingAsParent($f['fid']);
+        $this->get('/ibubapa/pengesahan')->assertOk()
+            ->assertSee('id="amalan-' . $one . '"', false)
+            ->assertSee('<input type="hidden" name="ids[]" value="' . $one . '">', false)
+            ->assertSee('<input type="hidden" name="next" value="' . $two . '">', false)
+            ->assertDontSee('g-sticky-actions', false);
+
+        // Hanya item yang ditekan berubah, dan skrin kembali ke item berikutnya
+        $this->from('/ibubapa/pengesahan')->post('/ibubapa/pengesahan', ['ids' => [$one], 'action' => 'approve', 'next' => $two])
+            ->assertSessionHas('success')->assertRedirect('/ibubapa/pengesahan#amalan-' . $two);
+        $this->assertSame('pending', DB::table('activity_logs')->where('id', $two)->value('status'));
+        $this->assertNotSame('pending', DB::table('activity_logs')->where('id', $one)->value('status'));
+
+        $this->from('/ibubapa/pengesahan')->post('/ibubapa/pengesahan', ['ids' => [$two], 'action' => 'reject'])->assertRedirect('/ibubapa/pengesahan');
+        $this->assertSame('rejected', DB::table('activity_logs')->where('id', $two)->value('status'));
+    }
+
     public function test_deductions_disabled_by_default_and_never_negative_with_restore(): void
     {
         $f = $this->registerFamily();

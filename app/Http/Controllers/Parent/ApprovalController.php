@@ -34,6 +34,7 @@ class ApprovalController extends Controller
             'ids' => 'required|array|min:1', 'ids.*' => 'integer',
             'action' => 'required|in:approve,reject',
             'comment' => 'nullable|string|max:255',
+            'next' => 'nullable|integer',
         ], ['ids.required' => 'Sila pilih sekurang-kurangnya satu rekod.']);
         $n = 0;
         $errors = [];
@@ -54,6 +55,8 @@ class ApprovalController extends Controller
         if ($request->expectsJson()) {
             return response()->json(['ok' => $n > 0, 'message' => $msg, 'pending' => Tracker::pendingCount(Ctx::familyId())]);
         }
-        return back()->with($n ? 'success' : 'danger', $n ? $msg : ($errors[0] ?? 'Tiada perubahan.'));
+        $back = back()->with($n ? 'success' : 'danger', $n ? $msg : ($errors[0] ?? 'Tiada perubahan.'));
+        // Selepas satu item disahkan, kembali ke item berikutnya dan bukan ke atas senarai
+        return empty($d['next']) ? $back : $back->withFragment('amalan-' . (int) $d['next']);
     }
 }
