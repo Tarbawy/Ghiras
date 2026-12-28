@@ -113,6 +113,14 @@
 </div>
 @endif
 
+@if($together && !$invite)
+<a href="{{ route('child.together') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">🤝</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Main bersama</span><span class="small text-muted">Bina masjid atau berlawan kuiz dengan adik-beradik</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
+
 @if($shop)
 <a href="{{ route('child.shop') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🛍️</span>

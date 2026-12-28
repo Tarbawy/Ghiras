@@ -37,14 +37,6 @@
 </a>
 @endif
 
-@if($together)
-<a href="{{ route('child.together') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
-    <span style="font-size:2rem">🤝</span>
-    <span class="flex-grow-1"><span class="fw-bold d-block">Main bersama adik-beradik</span><span class="small text-muted">Percuma. Bina masjid bersama atau berlawan kuiz</span></span>
-    <i class="bi bi-chevron-right text-muted"></i>
-</a>
-@endif
-
 <div class="g-section-title">🎁 Pilih ganjaran</div>
 @forelse($shop['items'] as $i)
 <div class="g-card" id="ganjaran-{{ $i['id'] }}">

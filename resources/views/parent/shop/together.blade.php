@@ -34,7 +34,7 @@
         @endforeach
     </div>
     @empty
-    <p class="small text-muted mb-0">Belum ada permainan. Anak membukanya melalui Kedai GP, kemudian adik-beradiknya menyertai pada peranti lain atau peranti yang sama.</p>
+    <p class="small text-muted mb-0">Belum ada permainan. Anak membukanya melalui kad Main bersama di skrin Utama, kemudian adik-beradiknya menyertai pada peranti lain atau peranti yang sama.</p>
     @endforelse
 </div>
 

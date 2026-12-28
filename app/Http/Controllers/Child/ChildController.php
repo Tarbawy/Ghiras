@@ -70,6 +70,7 @@ class ChildController extends Controller
             'muhasabah' => Muhasabah::notice(Ctx::familyId(), (int) $c['id']),
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'games' => Games::forChild(Ctx::familyId(), (int) $c['id']),
+            'together' => Together::available(Ctx::familyId(), (int) $c['id']),
             'invite' => Together::invitation(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
@@ -123,8 +124,7 @@ class ChildController extends Controller
     {
         $c = $this->profile();
         return view('child.shop', ['c' => $c, 'shop' => Shop::forChild(Ctx::familyId(), (int) $c['id']),
-            'games' => Games::forChild(Ctx::familyId(), (int) $c['id']),
-            'together' => Together::available(Ctx::familyId(), (int) $c['id'])]);
+            'games' => Games::forChild(Ctx::familyId(), (int) $c['id'])]);
     }
 
     public function requestReward(Request $request)

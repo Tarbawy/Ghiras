@@ -23,7 +23,7 @@ class TogetherController extends Controller
     {
         [$fid, $cid] = [Ctx::familyId(), Ctx::actorId()];
         if (!Together::available($fid, $cid)) {
-            return redirect()->route('child.shop');
+            return redirect()->route('child.home');
         }
         $topics = QuizBank::TOPICS;
         if (count(QuizBank::closedSirah($fid)) >= count(QuizBank::sirah())) {

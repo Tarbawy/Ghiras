@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Main Bersama'])
 @section('content')
 @php $full = $prizes['cap'] > 0 && $prizes['today'] >= $prizes['cap']; @endphp
-<a href="{{ route('child.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
+<a href="{{ route('child.home') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Utama</a>
 <h1 class="h4 my-2">🤝 Main bersama</h1>
 
 <div id="g-lobby" @unless($why) data-url="{{ rel_route('child.together.rooms') }}" @endunless>@include('child.together._rooms')</div>

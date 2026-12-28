@@ -215,7 +215,8 @@ class TogetherTest extends TestCase
         $this->assertSame('daily', Together::blocked($this->fid, $this->ali));
         $this->refused(fn () => Together::create($this->fid, $this->ali, 'kuiz', 'campur'), 'esok');
         Games::saveSettings($this->fid, false, []);
-        $this->asChild($this->siti)->get('/anak/bersama')->assertRedirect('/anak/kedai');
+        $this->asChild($this->siti)->get('/anak/bersama')->assertRedirect('/anak');
+        $this->get('/anak')->assertDontSee('Main bersama');
         Games::saveSettings($this->fid, true, []);
         $this->travelTo(now()->setTime(22, 0));
         $this->assertSame('hours', Together::blocked($this->fid, $this->siti));
@@ -224,7 +225,8 @@ class TogetherTest extends TestCase
 
     public function test_children_meet_through_the_lobby(): void
     {
-        $this->asChild($this->ali)->get('/anak/kedai')->assertSee('Main bersama adik-beradik');
+        $this->asChild($this->ali)->get('/anak')->assertSee('Main bersama');
+        $this->get('/anak/kedai')->assertDontSee('Main bersama');
         $this->get('/anak/bersama')->assertOk()->assertSee('Bina Masjid')->assertSee('Kuiz Pantas');
         $this->post('/anak/bersama', ['game' => 'catur', 'topic' => 'campur'])->assertSessionHasErrors('game');
         $res = $this->post('/anak/bersama', ['game' => 'kuiz', 'topic' => 'campur']);
