@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Tetapan permainan dalam kedai ganjaran, rekod sesi dan cubaan percuma untuk ibu bapa. */
+/** Tetapan permainan dalam Kedai GP, rekod sesi dan cubaan percuma untuk ibu bapa. */
 class GameController extends Controller
 {
     public function index()

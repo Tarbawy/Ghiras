@@ -34,7 +34,7 @@
     <span style="font-size:2rem">🎁</span><span class="flex-grow-1"><span class="fw-bold d-block">Ganjaran saya</span><span class="small text-muted">Sasaran sekarang dan ganjaran yang telah diterima</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
 <a href="{{ route('child.shop') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
-    <span style="font-size:2rem">🛍️</span><span class="flex-grow-1"><span class="fw-bold d-block">Kedai ganjaran</span><span class="small text-muted">Tebus GP kamu dengan ganjaran daripada ayah dan ibu</span></span><i class="bi bi-chevron-right text-muted"></i>
+    <span style="font-size:2rem">🛍️</span><span class="flex-grow-1"><span class="fw-bold d-block">Kedai GP</span><span class="small text-muted">Tebus GP kamu dengan ganjaran daripada ayah dan ibu</span></span><i class="bi bi-chevron-right text-muted"></i>
 </a>
 <a href="{{ route('child.growth') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">📏</span><span class="flex-grow-1"><span class="fw-bold d-block">Jejak Tumbesaran</span><span class="small text-muted">Umur, tinggi, berat dan saiz kamu dari semasa ke semasa</span></span><i class="bi bi-chevron-right text-muted"></i>

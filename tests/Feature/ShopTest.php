@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
-/** Kedai ganjaran: tebus GP dengan kelulusan ibu bapa. */
+/** Kedai GP: tebus GP dengan kelulusan ibu bapa. */
 class ShopTest extends TestCase
 {
     use RefreshDatabase;
@@ -95,8 +95,8 @@ class ShopTest extends TestCase
         $this->get('/anak')->assertSee('1 permohonan menunggu jawapan');
         $req = (int) DB::table('shop_requests')->value('id');
 
-        $this->asParent()->get('/ibubapa')->assertSee('1 permohonan kedai ganjaran');
-        $this->get('/ibubapa/pengesahan')->assertSee('1 permohonan kedai ganjaran');
+        $this->asParent()->get('/ibubapa')->assertSee('1 permohonan Kedai GP');
+        $this->get('/ibubapa/pengesahan')->assertSee('1 permohonan Kedai GP');
         $this->get('/ibubapa/kedai')->assertSee('Nasi lemak!')->assertSee('tinggal 50 GP selepas ini');
         $this->post("/ibubapa/kedai/permohonan/$req", ['action' => 'approve', 'message' => 'Syabas'])->assertSessionHas('success');
         $this->assertSame(['xp' => 150, 'gp' => 50], Progress::totals($this->ali));

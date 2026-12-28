@@ -1,9 +1,9 @@
-@extends('layouts.app', ['title' => 'Kedai ganjaran'])
+@extends('layouts.app', ['title' => 'Kedai GP'])
 @section('content')
 @php $bal = $shop['balance']; $states = \App\Services\Shop::STATES; $limits = \App\Services\Shop::LIMITS;
     $open = array_filter($shop['requests'], fn ($r) => in_array($r['state'], ['pending', 'approved'], true));
     $past = array_filter($shop['requests'], fn ($r) => !in_array($r['state'], ['pending', 'approved', 'cancelled'], true)); @endphp
-<h1 class="h4 mb-3">🛍️ Kedai ganjaran</h1>
+<h1 class="h4 mb-3">🛍️ Kedai GP</h1>
 <div class="g-hero mb-3">
     <div class="muted small">GP yang boleh kamu gunakan</div>
     <div class="fs-2 fw-bold">🪙 {{ num($bal['free']) }} GP</div>

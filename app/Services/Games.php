@@ -8,7 +8,7 @@ use App\Support\Sql as DB;
 use RuntimeException;
 
 /**
- * Permainan dalam kedai ganjaran: anak menebus GP dengan masa bermain.
+ * Permainan dalam Kedai GP: anak menebus GP dengan masa bermain.
  *
  * Prinsip:
  *  - Permainan ialah ganjaran selepas amalan: bermain tidak sekali-kali memberi XP, GP atau lencana.

@@ -142,7 +142,7 @@ Artisan::command('ghiras:demo {--email=demo@ghiras.test} {--password=demo1234}',
     Rewards::save($fid, $pid, ['scope' => 'group', 'title' => 'Misi Berkelah', 'reward' => 'Berkelah sekeluarga', 'icon' => '🧺',
         'target_gp' => max(1000, (int) round(array_sum($avg) * 2.2, -2)), 'min_each' => 200, 'period' => 'date', 'starts_on' => $week, 'ends_on' => date('Y-m-d', strtotime('+6 days'))],
         array_fill_keys($ids, null));
-    // Kedai ganjaran: beberapa ganjaran, satu permohonan menunggu dan satu telah diluluskan
+    // Kedai GP: beberapa ganjaran, satu permohonan menunggu dan satu telah diluluskan
     $shop = fn (string $icon, string $name, int $price, array $o = [], ?array $kids = null) => Shop::save($fid, $pid, $o + ['icon' => $icon, 'name' => $name, 'price' => $price], $kids ?? $ids);
     $menu = $shop('🍽️', 'Pilih menu makan malam', 100, ['limit_per' => 'week']);
     $ice = $shop('🍦', 'Keluar makan aiskrim', 400, ['note' => 'Pada hujung minggu', 'limit_per' => 'month']);

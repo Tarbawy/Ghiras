@@ -55,7 +55,7 @@
 
 <div class="g-card mt-3 small">
     <div class="fw-bold mb-1">🌱 Bagaimana pokokku membesar?</div>
-    Setiap amalan yang kamu lakukan memberi <strong>⭐ XP</strong> yang menyuburkan pokok. XP tidak akan berkurang. <strong>🪙 GP</strong> pula membantu kamu mencapai <a href="{{ route('child.rewards') }}">sasaran ganjaran</a> yang ditetapkan ayah dan ibu, dan boleh ditebus di <a href="{{ route('child.shop') }}">kedai ganjaran</a>. Menebus GP tidak mengecilkan pokok.
+    Setiap amalan yang kamu lakukan memberi <strong>⭐ XP</strong> yang menyuburkan pokok. XP tidak akan berkurang. <strong>🪙 GP</strong> pula membantu kamu mencapai <a href="{{ route('child.rewards') }}">sasaran ganjaran</a> yang ditetapkan ayah dan ibu, dan boleh ditebus di <a href="{{ route('child.shop') }}">Kedai GP</a>. Menebus GP tidak mengecilkan pokok.
     Seperti pokok, kebaikan perlu disiram setiap hari: sedikit tetapi berterusan.
     <div class="mt-2">Sentuh pokok, matahari atau bulan di kebunmu dan lihat apa yang berlaku.</div>
 </div>

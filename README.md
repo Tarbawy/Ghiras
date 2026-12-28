@@ -20,8 +20,8 @@ Ghiras ialah aplikasi web (PWA, mesra telefon pintar) yang menggabungkan pemanta
 | Bonus automatik: semua sasaran selesai, istiqamah 7 & 30 hari | ✅ |
 | Markah spontan untuk beberapa anak serentak, boleh dibatalkan jika tersilap; potongan pilihan (GP sahaja, tidak negatif) dengan pemulihan melalui tugasan dan renungan anak | ✅ |
 | Haiwan mengganggu pokok anak selepas potongan (ulat, siput, belalang… mengikut tahap) dan pergi selepas pemulihan disahkan | ✅ |
-| Ganjaran (thawab): sasaran GP perseorangan atau kumpulan, seminggu/sebulan/bilangan hari/hingga tarikh, boleh berulang; GP dan XP tidak ditolak | ✅ |
-| Kedai ganjaran 🛍️: ibu bapa menetapkan harga GP, anak memohon, GP ditolak hanya selepas kelulusan dan boleh dikembalikan; XP dan tahap pokok tidak berkurang | ✅ |
+| Ganjaran: sasaran GP perseorangan atau kumpulan, seminggu/sebulan/bilangan hari/hingga tarikh, boleh berulang; GP dan XP tidak ditolak | ✅ |
+| Kedai GP 🛍️: ibu bapa menetapkan harga GP, anak memohon, GP ditolak hanya selepas kelulusan dan boleh dikembalikan; XP dan tahap pokok tidak berkurang | ✅ |
 | Misi khas 🎯: cabaran bertempoh perseorangan atau bersama, dengan tugasan harian, berturut-turut, berjumlah atau sekali siap; dikira daripada rekod amalan atau ditanda sendiri, dan disahkan sekali oleh ibu bapa | ✅ |
 | Bacaan al-Quran 📖: ibu bapa memilih petikan pendek daripada mana-mana surah, anak membaca dan merakam suara, ibu bapa mendengar, mengulas dan mengesahkan; rakaman dipadam automatik | ✅ |
 | Hadith Nabawi 📜: ibu bapa menyemak dan meluluskan hadith pendek, anak membaca, memahami dan menghafalnya secara berperingkat dengan rakaman suara, kemudian mengulangnya sekali-sekala | ✅ |
@@ -98,8 +98,8 @@ Ibu bapa: Tetapan → **App Ghiras Anak** → buka pautan `/anak/masuk?kod=KOD` 
 - **Tarikh baligh** (`App\Services\Baligh`): boleh diisi dalam tarikh Masihi atau Hijrah, hanya untuk anak itu dan ibu bapanya. Halaman ini muncul untuk anak mulai umur 9 tahun Hijrah. Penukaran tarikh (`App\Support\Hijri`) menggunakan kalendar Umm al-Qura daripada sambungan PHP `intl`, dengan pelarasan sehari.
 - **Lencana** (`App\Services\Badges`): set sedia (`TRAITS`), syarat lencana automatik (`AUTO`) dan sejarah setiap lencana dalam `badge_events`.
 - **Misi khas** (`App\Services\Missions`): kemajuan dikira terus daripada rekod amalan atau tanda anak (`mission_ticks`); hanya pengesahan disimpan (`mission_awards`). Misi Ramadan yang disahkan memberi lencana Wira Ramadan.
-- **Kedai ganjaran** (`App\Services\Shop`): harga dikunci semasa anak memohon, permohonan yang menunggu menempah GP, dan kelulusan menolak GP dalam lejar (`redeem:{permohonan}`).
-- **Permainan** (`App\Services\Games`): Ular, Padanan kad, 2048 dan Sudoku, ditulis sendiri tanpa pustaka luar. Anak menebus masa bermain dengan GP secara automatik dalam had ibu bapa (Kedai ganjaran → Permainan). Masa boleh dijeda dan dikira oleh pelayan.
+- **Kedai GP** (`App\Services\Shop`): harga dikunci semasa anak memohon, permohonan yang menunggu menempah GP, dan kelulusan menolak GP dalam lejar (`redeem:{permohonan}`).
+- **Permainan** (`App\Services\Games`): Ular, Padanan kad, 2048 dan Sudoku, ditulis sendiri tanpa pustaka luar. Anak menebus masa bermain dengan GP secara automatik dalam had ibu bapa (Kedai GP → Permainan). Masa boleh dijeda dan dikira oleh pelayan.
 - **Bacaan al-Quran** (`App\Services\QuranTasks`): panjang satu sesi diukur mengikut bilangan huruf (`QuranText::size`), dan petikan yang melebihi had anak boleh dibahagikan mengikut hari. Rakaman disimpan di `storage/app/private/rakaman` dan dipadam 30 hari selepas disemak (boleh diubah). Mikrofon memerlukan HTTPS.
 - **Hadith Nabawi** (`App\Services\Hadiths`): set permulaan 20 hadith (`resources/data/hadith/starter.php`) disalin ke koleksi setiap keluarga sebagai draf, dan anak hanya melihat hadith yang diluluskan. Peringkat: baca (5), faham (10), hafal (20), kemudian ulang (5) selepas 7, 30, 90 dan setiap 180 hari. Rakaman mengikut tetapan simpanan al-Quran.
 - **Jurnal**: himpunan kosa kata, buku, ulang kaji dan bacaan al-Quran daripada rekod amalan.

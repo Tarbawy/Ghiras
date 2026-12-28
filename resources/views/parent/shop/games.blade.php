@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Permainan'])
 @section('content')
 @php use App\Services\Games; $old = session()->hasOldInput(); @endphp
-<a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai ganjaran</a>
+<a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">🎮 Permainan</h1>
 <p class="small text-muted">Anak menebus masa bermain dengan GP. Tebusan diluluskan secara automatik dalam had di bawah, dan bermain tidak memberi mata. Apabila masa tamat, permainan berhenti sendiri.</p>
 

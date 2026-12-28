@@ -8,7 +8,7 @@ use App\Support\Sql as DB;
 use RuntimeException;
 
 /**
- * Kedai ganjaran: anak memohon, ibu bapa meluluskan, barulah GP ditolak.
+ * Kedai GP: anak memohon, ibu bapa meluluskan, barulah GP ditolak.
  *
  * Prinsip:
  *  - Hanya GP digunakan. XP dan tahap pokok tidak berkurang, dan sasaran ganjaran (Rewards) tidak terjejas.

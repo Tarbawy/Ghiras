@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Kedai ganjaran: urus ganjaran yang ditebus dengan GP dan jawab permohonan anak. */
+/** Kedai GP: urus ganjaran yang ditebus dengan GP dan jawab permohonan anak. */
 class ShopController extends Controller
 {
     public function index()

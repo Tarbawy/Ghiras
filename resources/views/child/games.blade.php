@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Permainan'])
 @section('content')
 @php $play = $g['state'] === 'play'; $left = sprintf('%d:%02d', intdiv($g['left'], 60), $g['left'] % 60); @endphp
-<a href="{{ route('child.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai ganjaran</a>
+<a href="{{ route('child.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">🎮 Permainan</h1>
 
 <div class="g-hero mb-3">

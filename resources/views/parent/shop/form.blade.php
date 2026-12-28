@@ -5,7 +5,7 @@
     $all = !$i || $i['for_all'];
     $picked = session()->hasOldInput() ? array_map('intval', (array) old('children', [])) : ($all ? array_map(fn ($c) => (int) $c['id'], $children) : $i['children']);
 @endphp
-<a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai ganjaran</a>
+<a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">{{ $i ? 'Urus ganjaran' : 'Tambah ganjaran ke kedai' }}</h1>
 
 <form method="post" class="g-card p-4" style="max-width:680px" id="shop-form" action="{{ $i ? route('parent.shop.edit', $i['id']) : route('parent.shop.create') }}">
