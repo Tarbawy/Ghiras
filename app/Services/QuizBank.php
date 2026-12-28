@@ -9,7 +9,7 @@ use App\Support\Sql as DB;
  * Bank soalan bagi permainan bersama (Together). Setiap soalan mengikut umur anak supaya adik ada peluang yang sama.
  *
  * Soalan: ['k' => kunci, 'ask' => arahan, 'q' => soalan, 'ar' => soalan dalam tulisan Arab, 'oar' => pilihan dalam tulisan Arab,
- *          'o' => empat pilihan, 'a' => indeks jawapan]. 'a' tidak boleh dihantar ke telefon sebelum anak menjawab.
+ *          'o' => pilihan (dua hingga lima), 'a' => indeks jawapan]. 'a' tidak boleh dihantar ke telefon sebelum anak menjawab.
  */
 final class QuizBank
 {
@@ -20,7 +20,15 @@ final class QuizBank
         'arab' => ['🌙', 'Bahasa Arab'],
         'inggeris' => ['🔤', 'Bahasa Inggeris'],
         'sirah' => ['🕌', 'Sirah'],
+        'quran' => ['📖', 'Al-Quran'],
+        'fiqah' => ['🕋', 'Fiqah dan ibadah'],
+        'sains' => ['🔬', 'Sains'],
+        'umum' => ['💡', 'Pengetahuan am'],
     ];
+
+    /** Topik yang hanya mengandungi soalan keluarga (QuizQuestions); dibuka kepada anak apabila cukup MIN_TOPIC soalan untuk umurnya. */
+    public const OWN_TOPICS = ['quran', 'fiqah', 'sains', 'umum'];
+    public const MIN_TOPIC = 5;
 
     /** Giliran topik bagi "Campur". */
     private const MIX = ['sifir', 'arab', 'sirah', 'inggeris', 'sifir', 'inggeris', 'arab', 'sifir', 'sirah', 'sifir'];
@@ -63,12 +71,79 @@ final class QuizBank
      */
     public static function make(int $familyId, int $childId, ?int $age, string $topic, int $n, array $used): array
     {
+        $level = self::level($age);
         $kind = $topic === 'campur' ? self::MIX[$n % count(self::MIX)] : $topic;
+        if ($topic === 'campur' && $n % 3 === 2 && ($q = self::poolQuestion(self::ownPool($familyId, self::OWN_TOPICS, $level), $used, true))) {
+            return $q;
+        }
+        // Topik yang ada soalan terbina: separuh daripadanya soalan keluarga, selagi masih ada yang belum ditanya
+        if (in_array($kind, ['sifir', 'arab', 'inggeris'], true) && random_int(0, 1) && ($q = self::poolQuestion(self::ownPool($familyId, [$kind], $level), $used, true))) {
+            return $q;
+        }
         return match ($kind) {
-            'sirah' => self::sirahQuestion($familyId, self::level($age), $used),
-            'arab', 'inggeris' => self::wordQuestion($childId, $kind, self::level($age), $used),
-            default => null,
+            'sirah' => self::poolQuestion(self::sirahPool($familyId, $level) + self::ownPool($familyId, ['sirah'], $level), $used),
+            'arab', 'inggeris' => self::wordQuestion($childId, $kind, $level, $used),
+            'sifir' => null,
+            default => self::poolQuestion($pool = self::ownPool($familyId, [$kind], $level), $used, count($pool) < self::MIN_TOPIC),
         } ?? self::sum($age, $used);
+    }
+
+    /** Topik yang boleh dipilih oleh anak seumur ini. @return array<string,array{string,string}> */
+    public static function topicsFor(int $familyId, ?int $age): array
+    {
+        $level = self::level($age);
+        return array_filter(self::TOPICS, fn ($t) => match (true) {
+            $t === 'sirah' => self::sirahPool($familyId, $level) || self::ownPool($familyId, ['sirah'], $level),
+            in_array($t, self::OWN_TOPICS, true) => count(self::ownPool($familyId, [$t], $level)) >= self::MIN_TOPIC,
+            default => true,
+        }, ARRAY_FILTER_USE_KEY);
+    }
+
+    /** Tahap sebelumnya turut disertakan supaya soalan tidak cepat berulang; 0 = semua umur. */
+    private static function fits(int $questionLevel, int $level): bool
+    {
+        return $questionLevel === 0 || ($questionLevel <= $level && $questionLevel >= $level - 1);
+    }
+
+    /** @return array<string,array{string,string,string,string[]}> kunci => [topik, soalan, jawapan, pilihan lain] */
+    private static function ownPool(int $familyId, array $topics, int $level): array
+    {
+        $out = [];
+        foreach (QuizQuestions::active($familyId) as $q) {
+            if (in_array($q['topic'], $topics, true) && self::fits($q['level'], $level)) {
+                $out["q:{$q['id']}"] = [$q['topic'], $q['question'], $q['answer'], $q['others']];
+            }
+        }
+        return $out;
+    }
+
+    private static function sirahPool(int $familyId, int $level): array
+    {
+        $off = self::closedSirah($familyId);
+        $out = [];
+        foreach (self::sirah() as $k => [$l, $q, $right, $others]) {
+            if (self::fits($l, $level) && !in_array($k, $off, true)) {
+                $out["s:$k"] = ['sirah', $q, $right, $others];
+            }
+        }
+        return $out;
+    }
+
+    /** @param bool $freshOnly null jika semua soalan sudah ditanya, supaya kumpulan yang kecil tidak berulang-ulang */
+    private static function poolQuestion(array $pool, array $used, bool $freshOnly = false): ?array
+    {
+        if (!$pool || ($freshOnly && !array_diff(array_keys($pool), $used))) {
+            return null;
+        }
+        $k = self::pick(array_keys($pool), $used);
+        [$topic, $q, $right, $others] = $pool[$k];
+        return self::build($k, self::TOPICS[$topic][1], $q, $right, $others, self::isArabic($q), !array_filter([$right, ...$others], fn ($o) => !self::isArabic($o)));
+    }
+
+    /** Tulisan Arab sepenuhnya (dipaparkan dengan fon Arab dari kanan ke kiri). */
+    public static function isArabic(string $s): bool
+    {
+        return preg_match('/\p{Arabic}/u', $s) && !preg_match('/\p{Latin}/u', $s);
     }
 
     /** Pilih kunci yang belum digunakan; jika semuanya sudah, ulang yang paling lama. */
@@ -83,19 +158,6 @@ final class QuizBank
         $o = [$right, ...array_values($others)];
         shuffle($o);
         return ['k' => $key, 'ask' => $ask, 'q' => $q, 'ar' => $ar, 'oar' => $oar, 'o' => $o, 'a' => array_search($right, $o, true)];
-    }
-
-    private static function sirahQuestion(int $familyId, int $level, array $used): ?array
-    {
-        $off = self::closedSirah($familyId);
-        // Tahap sebelumnya turut disertakan supaya soalan tidak cepat berulang
-        $pool = array_filter(self::sirah(), fn ($s, $k) => $s[0] <= $level && $s[0] >= $level - 1 && !in_array($k, $off, true), ARRAY_FILTER_USE_BOTH);
-        if (!$pool) {
-            return null;
-        }
-        $k = self::pick(array_map(fn ($k) => "s:$k", array_keys($pool)), $used);
-        [, $q, $right, $others] = $pool[substr($k, 2)];
-        return self::build($k, 'Sirah', $q, $right, $others);
     }
 
     /** Perkataan yang anak ini sendiri catat dalam borang kosa kata dan telah diterima. */

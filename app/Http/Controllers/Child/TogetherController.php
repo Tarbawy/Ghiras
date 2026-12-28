@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\FamilyService;
 use App\Services\Notices;
 use App\Services\QuizBank;
+use App\Services\QuizQuestions;
 use App\Services\Together;
 use App\Support\Ctx;
 use Closure;
@@ -25,11 +26,12 @@ class TogetherController extends Controller
         if (!Together::available($fid, $cid)) {
             return redirect()->route('child.home');
         }
-        $topics = QuizBank::TOPICS;
-        if (count(QuizBank::closedSirah($fid)) >= count(QuizBank::sirah())) {
-            unset($topics['sirah']);
-        }
-        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $topics, 'prizes' => Together::prizes($fid, $cid)]);
+        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $this->topics($fid, $cid), 'prizes' => Together::prizes($fid, $cid)]);
+    }
+
+    private function topics(int $fid, int $cid): array
+    {
+        return QuizBank::topicsFor($fid, age(FamilyService::child($fid, $cid)['birth_date'] ?? null));
     }
 
     private function lobby(int $fid, int $cid): array
@@ -47,7 +49,7 @@ class TogetherController extends Controller
 
     public function create(Request $request)
     {
-        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['required', Rule::in(array_keys(QuizBank::TOPICS))]]);
+        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['required', Rule::in(array_keys($this->topics(Ctx::familyId(), Ctx::actorId())))]]);
         return $this->enter(function () use ($d) {
             [$fid, $cid] = [Ctx::familyId(), Ctx::actorId()];
             $room = Together::create($fid, $cid, $d['game'], $d['topic']);
@@ -91,7 +93,7 @@ class TogetherController extends Controller
     public function act(Request $request, int $room)
     {
         $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer'])],
-            'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,3']);
+            'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,' . QuizQuestions::MAX_OTHERS]);
         return $this->json(fn () => Together::act(Ctx::familyId(), Ctx::actorId(), $room, $d));
     }
 

@@ -4,10 +4,12 @@ declare(strict_types=1);
 namespace App\Support;
 
 use RuntimeException;
+use SimpleXMLElement;
 use ZipArchive;
 
 /**
  * Penulis fail Excel (.xlsx) yang ringkas: beberapa helaian dengan baris tajuk, teks, nombor, peratus dan tarikh.
+ * read() membaca helaian pertama sahaja, sebagai teks.
  * Ditulis sendiri supaya hosting tidak perlu memuat pakej PhpSpreadsheet yang besar.
  * Teks sentiasa ditulis sebagai teks (inlineStr), jadi kandungan yang bermula dengan "=" tidak menjadi formula.
  */
@@ -107,5 +109,93 @@ final class Xlsx
         $bin = (string) file_get_contents($tmp);
         @unlink($tmp);
         return $bin;
+    }
+
+    /** Saiz paling besar bagi satu bahagian fail selepas dinyahmampat, supaya fail kecil tidak menghabiskan memori pelayan. */
+    private const MAX_PART = 8 * 1024 * 1024;
+
+    /**
+     * Baca helaian pertama sebagai teks. Formula memberi hasilnya yang terakhir dikira.
+     * @return array<int,array<int,string>> nombor baris (bermula 1) => [indeks lajur => teks]
+     */
+    public static function read(string $path): array
+    {
+        if (!class_exists(ZipArchive::class)) {
+            throw new RuntimeException('Pelayan ini tiada sambungan PHP zip, yang diperlukan untuk fail Excel.');
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw new RuntimeException('Fail Excel ini tidak dapat dibaca. Simpan semula sebagai .xlsx dan cuba lagi.');
+        }
+        try {
+            $shared = [];
+            if ($x = self::part($zip, 'xl/sharedStrings.xml')) {
+                foreach ($x->xpath('/*/*[local-name()="si"]') as $si) {
+                    $shared[] = self::text($si);
+                }
+            }
+            $sheet = self::part($zip, self::firstSheet($zip)) ?? throw new RuntimeException('Fail Excel ini tiada helaian yang boleh dibaca.');
+            $rows = [];
+            foreach ($sheet->xpath('//*[local-name()="sheetData"]/*[local-name()="row"]') as $i => $row) {
+                $r = (int) ($row['r'] ?? $i + 1);
+                $next = 0;
+                foreach ($row->xpath('*[local-name()="c"]') as $c) {
+                    $col = $next;
+                    if (preg_match('/^[A-Z]{1,3}/', (string) $c['r'], $m)) {
+                        $col = array_reduce(str_split($m[0]), fn ($n, $ch) => $n * 26 + ord($ch) - 64, 0) - 1;
+                    }
+                    $next = $col + 1;
+                    $v = (string) ($c->xpath('*[local-name()="v"]')[0] ?? '');
+                    $rows[$r][$col] = match ((string) $c['t']) {
+                        's' => $shared[(int) $v] ?? '',
+                        'inlineStr' => self::text($c),
+                        'b' => $v === '1' ? 'Betul' : 'Salah',
+                        'str', 'e' => $v,
+                        default => is_numeric($v) ? (string) (float) $v : $v, // 0.30000000000000004 menjadi 0.3
+                    };
+                }
+            }
+            return $rows;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /** Teks sel; panduan sebutan (rPh) tidak disertakan. */
+    private static function text(SimpleXMLElement $e): string
+    {
+        return implode('', array_map(strval(...), $e->xpath('.//*[local-name()="t"][not(ancestor::*[local-name()="rPh"])]')));
+    }
+
+    private static function firstSheet(ZipArchive $zip): string
+    {
+        $id = (string) (self::part($zip, 'xl/workbook.xml')?->xpath('//*[local-name()="sheet"]/@*[local-name()="id"]')[0] ?? '');
+        foreach (self::part($zip, 'xl/_rels/workbook.xml.rels')?->xpath('//*[local-name()="Relationship"]') ?? [] as $rel) {
+            if ((string) $rel['Id'] === $id) {
+                $t = (string) $rel['Target'];
+                return $t[0] === '/' ? substr($t, 1) : "xl/$t";
+            }
+        }
+        return 'xl/worksheets/sheet1.xml';
+    }
+
+    private static function part(ZipArchive $zip, string $name): ?SimpleXMLElement
+    {
+        $stat = $zip->statName($name);
+        if (!$stat) {
+            return null;
+        }
+        if ($stat['size'] > self::MAX_PART) {
+            throw new RuntimeException('Fail Excel ini terlalu besar.');
+        }
+        $xml = (string) $zip->getFromName($name, self::MAX_PART);
+        if (str_contains($xml, '<!DOCTYPE')) {
+            throw new RuntimeException('Fail Excel ini tidak sah.');
+        }
+        $old = libxml_use_internal_errors(true);
+        $x = simplexml_load_string($xml, SimpleXMLElement::class, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($old);
+        return $x === false ? throw new RuntimeException('Fail Excel ini tidak dapat dibaca. Simpan semula sebagai .xlsx dan cuba lagi.') : $x;
     }
 }

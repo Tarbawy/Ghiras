@@ -692,7 +692,7 @@ body.g-playing { padding-bottom: env(safe-area-inset-bottom); overscroll-behavio
 .g-turn-body { min-height: 262px; text-align: center; user-select: none; -webkit-user-select: none; }
 .g-fuse { height: 8px; margin: .3rem 0 .6rem; border-radius: 99px; background: var(--bs-secondary-bg); overflow: hidden; } .g-fuse i { display: block; height: 100%; border-radius: 99px; background: var(--g-gold); }
 .g-soal { min-height: 3.6rem; display: grid; place-items: center; font-size: 2rem; font-weight: 800; line-height: 1.25; padding: .3rem 0 .6rem; overflow-wrap: anywhere; }
-.g-soal.is-long { font-size: 1.2rem; } .g-soal.is-ar { font: 700 2.1rem/1.7 'Noto Kufi Arabic', sans-serif; }
+.g-soal.is-long { font-size: 1.2rem; } .g-soal.is-ar { font: 700 2.1rem/1.7 'Noto Kufi Arabic', sans-serif; } .g-soal.is-ar.is-long { font-size: 1.35rem; }
 .g-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .g-opt { min-height: 58px; padding: .4rem .5rem; border: 2px solid var(--bs-border-color); border-radius: 1rem; background: var(--g-card); color: var(--g-navy); font-weight: 700; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; touch-action: manipulation; }
 .g-opt.is-ar { font: 700 1.2rem/1.7 'Noto Kufi Arabic', sans-serif; }
