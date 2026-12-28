@@ -24,6 +24,7 @@ use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Settings;
 use App\Services\Shop;
+use App\Services\Together;
 use App\Services\Tracker;
 use App\Support\Audit;
 use App\Support\Ctx;
@@ -69,6 +70,8 @@ class ChildController extends Controller
             'muhasabah' => Muhasabah::notice(Ctx::familyId(), (int) $c['id']),
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'games' => Games::forChild(Ctx::familyId(), (int) $c['id']),
+            'together' => Together::available(Ctx::familyId(), (int) $c['id']),
+            'invite' => Together::invitation(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }
 

@@ -8,7 +8,7 @@
             ['parent.activities', 'list-check', 'Amalan', 'parent.activities*', false, 'list-check'],
         ],
         'child' => [
-            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings', 'child.reflections', 'child.recovery*'], false, 'house-heart-fill'],
+            ['child.home', 'house-heart', 'Utama', ['child.home', 'child.feelings', 'child.reflections', 'child.recovery*', 'child.together*'], false, 'house-heart-fill'],
             ['child.activities', 'check2-square', 'Amalan', ['child.activities', 'child.entry', 'child.quran*', 'child.hadith*'], false, 'check-square-fill'],
             ['child.journal', 'journal-bookmark', 'Jurnal', 'child.journal', false, 'journal-bookmark-fill'],
             ['child.garden', 'tree', 'Kebun', 'child.garden*', false, 'tree-fill'],

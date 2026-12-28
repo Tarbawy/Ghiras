@@ -1,0 +1,22 @@
+@php use App\Services\Together; use App\Services\QuizBank; @endphp
+@if($current)
+<a href="{{ route('child.together.room', $current['id']) }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body">
+    <span style="font-size:2rem">{{ Together::GAMES[$current['game']][0] }}</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ Together::GAMES[$current['game']][1] }}</span><span class="small text-muted">{{ $current['status'] === 'playing' ? 'Permainan sedang berjalan. Cepat sambung!' : 'Kamu sedang menunggu di sini' }}</span></span>
+    <span class="btn btn-gold btn-sm">Sambung</span>
+</a>
+@endif
+@foreach($open as $r)
+@continue(isset($r['players'][$me]))
+<div class="g-card d-flex align-items-center gap-3">
+    <span style="font-size:2rem">{{ Together::GAMES[$r['game']][0] }}</span>
+    <div class="flex-grow-1 min-w-0">
+        <div class="fw-bold">{{ $r['players'][$r['host_id']]['name'] }} mengajak kamu bermain</div>
+        <div class="small text-muted">{{ Together::GAMES[$r['game']][1] }} · {{ QuizBank::TOPICS[$r['topic']][1] }}</div>
+        <div>@foreach($r['players'] as $p)<span title="{{ $p['name'] }}">{{ $p['avatar'] ?: '🧒' }}</span> @endforeach</div>
+    </div>
+    @unless($why || $current)
+    <form method="post" action="{{ route('child.together.join', $r['id']) }}">@csrf<button class="btn btn-gold">Sertai</button></form>
+    @endunless
+</div>
+@endforeach

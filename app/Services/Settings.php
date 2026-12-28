@@ -22,6 +22,14 @@ final class Settings
         'remind_parent_at'   => '21:30',
         'quran_audio_days'   => '30',  // rakaman bacaan al-Quran dipadam selepas disemak; 0 = jangan padam
         'games_on'           => '1',   // 0 = ibu bapa menutup semua permainan dalam kedai (Games) buat sementara
+        'party_on'           => '1',   // permainan bersama adik-beradik (Together)
+        'party_from'         => '08:00',
+        'party_until'        => '21:00',
+        'party_cap'          => '20',  // GP paling banyak sehari daripada permainan bersama bagi setiap anak; 0 = tiada GP
+        'party_team'         => '12',  // GP setiap anak apabila misi bersama berjaya
+        'party_win'          => '8',   // GP pemenang perlawanan
+        'party_join'         => '3',   // GP anak yang menyertai dengan bersungguh-sungguh
+        'quiz_sirah_off'     => '',    // kod soalan sirah yang ditutup, dipisahkan koma
     ];
 
     private static array $cache = [];

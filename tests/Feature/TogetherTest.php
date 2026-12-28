@@ -1,0 +1,361 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\FamilyService;
+use App\Services\Games;
+use App\Services\Progress;
+use App\Services\QuizBank;
+use App\Services\Rewards;
+use App\Services\Settings;
+use App\Services\Together;
+use App\Support\Sql;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+use Tests\TestCase;
+
+/** Permainan bersama adik-beradik: hadiah daripada sistem, dalam had GP dan had masa sehari. */
+class TogetherTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    private int $fid;
+    private int $pid;
+    private int $ali;
+    private int $siti;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Settings::flush();
+        $this->travelTo(now()->setTime(16, 0));
+        ['family_id' => $this->fid, 'user_id' => $this->pid] = FamilyService::create('Keluarga Ujian', 'Ayah', 'ayah@contoh.my', 'rahsia123', 'ayah');
+        $this->ali = $this->child($this->fid, 'Ali', 8);
+        $this->siti = $this->child($this->fid, 'Siti', 15);
+    }
+
+    private function child(int $fid, string $name, int $age): int
+    {
+        $id = Sql::insert('users', ['name' => $name, 'username' => strtolower($name), 'pin_hash' => Hash::make('1234')]);
+        Sql::insert('family_members', ['family_id' => $fid, 'user_id' => $id, 'role' => 'child', 'relation' => 'anak']);
+        Sql::insert('child_profiles', ['user_id' => $id, 'family_id' => $fid, 'birth_date' => date('Y-m-d', strtotime("-$age years -1 month"))]);
+        return $id;
+    }
+
+    private function asChild(int $id, ?int $fid = null): static
+    {
+        return $this->actingAs(User::find($id))->withSession(['fid' => $fid ?? $this->fid, 'role' => 'child']);
+    }
+
+    private function asParent(): static
+    {
+        return $this->actingAs(User::find($this->pid))->withSession(['fid' => $this->fid, 'role' => 'parent']);
+    }
+
+    private function act(int $child, int $room, string $action, array $d = []): array
+    {
+        return Together::act($this->fid, $child, $room, ['action' => $action] + $d);
+    }
+
+    /** Bilik dengan Ali (tuan rumah) dan Siti, sudah bermula dan kiraan undur tamat. */
+    private function started(string $game, string $topic = 'campur'): int
+    {
+        $room = Together::create($this->fid, $this->ali, $game, $topic);
+        Together::join($this->fid, $room, $this->siti);
+        $this->act($this->ali, $room, 'start');
+        $this->travel(Together::COUNTDOWN)->seconds();
+        return $room;
+    }
+
+    /** Jawab satu soalan; $by ialah peranti yang digunakan. */
+    private function reply(int $room, int $child, bool $right, int $seconds = 2, ?int $by = null): array
+    {
+        $by ??= $child;
+        $q = $this->act($by, $room, 'next', ['player' => $child])['question'];
+        $this->travel($seconds)->seconds();
+        $a = json_decode(DB::table('party_players')->where('room_id', $room)->where('child_id', $child)->value('question'), true)['a'];
+        return $this->act($by, $room, 'answer', ['player' => $child, 'n' => $q['n'], 'choice' => $right ? $a : ($a + 1) % 4]);
+    }
+
+    private function gp(int $child): array
+    {
+        return Progress::totals($child);
+    }
+
+    private function refused(callable $fn, string $contains): void
+    {
+        try {
+            $fn();
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString($contains, $e->getMessage());
+            return;
+        }
+        $this->fail("Dijangka ditolak: $contains");
+    }
+
+    public function test_quiz_match_pays_winner_and_loser_from_the_system(): void
+    {
+        Sql::insert('point_transactions', ['family_id' => $this->fid, 'child_id' => $this->siti, 'xp' => 50, 'gp' => 50, 'source' => 'spontaneous', 'reason' => 'ujian']);
+        $room = $this->started('kuiz');
+        for ($i = 0; $i < 10; $i++) {
+            $a = $this->reply($room, $this->ali, $i < 8);
+            $s = $this->reply($room, $this->siti, $i < 5);
+        }
+        $this->assertSame('playing', $a['status']);
+        $this->assertSame('done', $s['status']);
+        // Ali menang 8 GP; Siti mendapat 3 GP dan GP asalnya tidak berkurang
+        $this->assertSame(['xp' => 0, 'gp' => 8], $this->gp($this->ali));
+        $this->assertSame(['xp' => 50, 'gp' => 53], $this->gp($this->siti));
+        $this->assertSame([true, false], array_column($s['players'], 'winner'));
+        // GP adik-beradik lain tidak didedahkan
+        $this->assertArrayNotHasKey('gp', $s['players'][0]);
+        $this->assertSame(3, $s['players'][1]['gp']);
+        // Permintaan selepas tamat tidak memberi GP lagi
+        $this->act($this->ali, $room, 'poll');
+        $this->assertSame(8, $this->gp($this->ali)['gp']);
+        // GP permainan tidak menolong mencapai sasaran ganjaran
+        $this->assertSame([], Rewards::dailyGp($this->fid, today_str())[$this->ali] ?? []);
+        $this->assertGreaterThan(30, (int) DB::table('game_days')->where('child_id', $this->ali)->value('seconds'));
+    }
+
+    public function test_speed_bonus_late_answers_and_repeated_submissions(): void
+    {
+        $room = $this->started('kuiz', 'sifir');
+        $q = $this->act($this->ali, $room, 'next', ['player' => $this->ali])['question'];
+        $this->assertArrayNotHasKey('a', $q);
+        $this->assertSame([20, 0], [$q['limit'], $q['n']]);
+        $this->travel(1)->seconds();
+        // Meminta semula tidak menukar soalan atau memulangkan masa
+        $again = $this->act($this->ali, $room, 'next', ['player' => $this->ali])['question'];
+        $this->assertSame([$q['q'], 19000], [$again['q'], $again['left']]);
+        $a = json_decode(DB::table('party_players')->where('child_id', $this->ali)->value('question'), true)['a'];
+        $send = fn () => $this->act($this->ali, $room, 'answer', ['player' => $this->ali, 'n' => 0, 'choice' => $a]);
+        $this->assertSame([true, 15], [$send()['result']['ok'], $send()['players'][0]['score']]); // dihantar dua kali, dikira sekali
+        $this->assertSame(1, (int) DB::table('party_players')->where('child_id', $this->ali)->value('answered'));
+        $late = $this->reply($room, $this->ali, true, 23);
+        $this->assertSame([false, true, 15], [$late['result']['ok'], $late['result']['late'], $late['players'][0]['score']]);
+        // Tidak boleh menjawab bagi pihak anak pada peranti lain
+        $this->refused(fn () => $this->act($this->ali, $room, 'next', ['player' => $this->siti]), 'tidak dijumpai pada peranti');
+    }
+
+    public function test_mosque_needs_everyone_and_pays_more_than_a_match(): void
+    {
+        $room = $this->started('masjid', 'arab');
+        for ($i = 0; $i < 15; $i++) {
+            $r = $this->reply($room, $this->siti, true, 1);
+        }
+        // Lima bata terakhir disimpan untuk Ali
+        $this->assertSame([15, 20, false], [$r['bricks'], $r['total'], $r['me'][0]['build']]);
+        $this->assertArrayNotHasKey('question', $this->act($this->siti, $room, 'next', ['player' => $this->siti]));
+        $this->assertArrayNotHasKey('correct', $r['players'][1]);
+        $this->reply($room, $this->ali, false, 1);
+        $this->assertSame(3000, $this->act($this->ali, $room, 'next', ['player' => $this->ali])['wait']);
+        $this->travel(3)->seconds();
+        for ($i = 0; $i < 5; $i++) {
+            $r = $this->reply($room, $this->ali, true, 1);
+        }
+        $this->assertSame(['done', true], [$r['status'], $r['won']]);
+        $this->assertSame([12, 12], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+    }
+
+    public function test_unfinished_mosque_and_idle_players(): void
+    {
+        $room = $this->started('masjid');
+        for ($i = 0; $i < 4; $i++) {
+            $this->reply($room, $this->ali, true);
+        }
+        $this->travel(Together::LENGTH)->seconds();
+        // Kedua-dua telefon ditutup: anak lain yang membuka lobi menyelesaikan permainan itu
+        $this->asChild($this->siti)->post('/anak/bersama/senarai')->assertOk();
+        $this->assertSame([3, 0], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+        $this->assertSame(0, (int) DB::table('party_rooms')->where('id', $room)->value('won'));
+        // Masa dikira hanya sehingga telefon berhenti memberi khabar
+        $this->assertLessThan(60, (int) DB::table('game_days')->where('child_id', $this->siti)->value('seconds'));
+    }
+
+    public function test_no_winner_when_rival_does_not_play_and_vanished_phone_is_not_waited_for(): void
+    {
+        $room = $this->started('kuiz');
+        for ($i = 0; $i < 10; $i++) {
+            $r = $this->reply($room, $this->ali, true, 4);
+        }
+        $this->assertSame('done', $r['status']); // Siti tidak memberi khabar selama lebih 30 saat
+        $this->assertSame([false, 3], [$r['players'][0]['winner'], $r['players'][0]['gp']]);
+        $this->assertSame(0, $this->gp($this->siti)['gp']);
+    }
+
+    public function test_daily_gp_cap_and_shared_time_limit(): void
+    {
+        Together::saveSettings($this->fid, ['on' => 1, 'from' => '08:00', 'until' => '21:00', 'cap' => 10, 'team' => 12, 'win' => 8, 'join' => 3]);
+        $round = function () {
+            $room = $this->started('kuiz');
+            for ($i = 0; $i < 10; $i++) {
+                $this->reply($room, $this->ali, true, 1);
+                $this->reply($room, $this->siti, $i < 5, 1);
+            }
+        };
+        $round();
+        $this->assertSame([8, 3], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+        $round();
+        $this->assertSame([10, 6], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+        $round();
+        $this->assertSame([10, 9], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+        $this->travel(1)->days();
+        $round();
+        $this->assertSame(18, $this->gp($this->ali)['gp']);
+
+        // Had masa sehari yang sama dengan permainan dalam kedai
+        Games::saveSettings($this->fid, true, [$this->ali => 5]);
+        Games::addPlayed($this->ali, now()->toDateString(), 120);
+        $this->assertSame('daily', Together::blocked($this->fid, $this->ali));
+        $this->refused(fn () => Together::create($this->fid, $this->ali, 'kuiz', 'campur'), 'esok');
+        Games::saveSettings($this->fid, false, []);
+        $this->asChild($this->siti)->get('/anak/bersama')->assertRedirect('/anak');
+        $this->get('/anak')->assertDontSee('Main bersama');
+        Games::saveSettings($this->fid, true, []);
+        $this->travelTo(now()->setTime(22, 0));
+        $this->assertSame('hours', Together::blocked($this->fid, $this->siti));
+        $this->get('/anak/bersama')->assertOk()->assertSee('bukan waktu bermain')->assertDontSee('Ajak adik-beradik');
+    }
+
+    public function test_children_meet_through_the_lobby(): void
+    {
+        $this->asChild($this->ali)->get('/anak')->assertSee('Main bersama');
+        $this->get('/anak/kedai')->assertDontSee('Main bersama');
+        $this->get('/anak/bersama')->assertOk()->assertSee('Bina Masjid')->assertSee('Kuiz Pantas');
+        $this->post('/anak/bersama', ['game' => 'catur', 'topic' => 'campur'])->assertSessionHasErrors('game');
+        $res = $this->post('/anak/bersama', ['game' => 'kuiz', 'topic' => 'campur']);
+        $room = (int) DB::table('party_rooms')->value('id');
+        $res->assertRedirect("/anak/bersama/$room");
+        $this->get("/anak/bersama/$room")->assertOk();
+        $this->postJson("/anak/bersama/$room", ['action' => 'start'])->assertStatus(422)->assertJsonPath('error', 'Perlu sekurang-kurangnya dua orang untuk bermula.');
+
+        $this->asChild($this->siti)->get('/anak')->assertSee('Ali mengajak kamu bermain');
+        $this->get("/anak/bersama/$room")->assertRedirect('/anak/bersama'); // belum menyertai
+        $this->post('/anak/bersama/senarai')->assertSee('Ali mengajak kamu bermain')->assertSee('Sertai');
+        $this->post("/anak/bersama/$room/sertai")->assertRedirect("/anak/bersama/$room");
+        $this->postJson("/anak/bersama/$room", ['action' => 'start'])->assertStatus(422); // bukan yang mengajak
+        $this->postJson("/anak/bersama/$room", ['action' => 'poll'])->assertJsonCount(2, 'players')->assertJsonPath('host', false);
+        $this->post('/anak/bersama', ['game' => 'kuiz', 'topic' => 'campur'])->assertSessionHas('danger'); // satu bilik pada satu masa
+        // Telefon Siti terputus: dia tidak dibawa masuk
+        $this->travel(25)->seconds();
+        $this->asChild($this->ali)->postJson("/anak/bersama/$room", ['action' => 'start'])->assertStatus(422);
+        $this->asChild($this->siti)->postJson("/anak/bersama/$room", ['action' => 'poll']);
+        $this->asChild($this->ali)->postJson("/anak/bersama/$room", ['action' => 'start'])->assertOk()->assertJsonPath('status', 'playing')->assertJsonPath('starts_in', 4000);
+        // Belum boleh menjawab semasa kiraan undur
+        $this->postJson("/anak/bersama/$room", ['action' => 'next', 'player' => $this->ali])->assertJsonMissingPath('question');
+    }
+
+    public function test_two_children_share_one_device_with_pin(): void
+    {
+        $room = Together::create($this->fid, $this->ali, 'kuiz', 'sifir');
+        $this->asChild($this->ali)->postJson("/anak/bersama/$room/kongsi", ['child' => $this->siti, 'pin' => '9999'])->assertStatus(422)->assertJsonPath('error', 'PIN tidak tepat. Cuba lagi ya!');
+        $this->postJson("/anak/bersama/$room/kongsi", ['child' => $this->ali, 'pin' => '1234'])->assertStatus(422);
+        $this->postJson("/anak/bersama/$room/kongsi", ['child' => $this->siti, 'pin' => '1234'])->assertOk()->assertJsonCount(2, 'me');
+        $omar = $this->child($this->fid, 'Omar', 11);
+        $this->postJson("/anak/bersama/$room/kongsi", ['child' => $omar, 'pin' => '1234'])->assertStatus(422);
+        $this->act($this->ali, $room, 'start');
+        $this->travel(Together::COUNTDOWN)->seconds();
+        for ($i = 0; $i < 10; $i++) {
+            $this->reply($room, $this->ali, $i < 4, 1);
+            $r = $this->reply($room, $this->siti, true, 1, $this->ali);
+        }
+        $this->assertSame('done', $r['status']);
+        $this->assertSame([3, 8], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+    }
+
+    public function test_leaving_closing_and_abandoned_rooms(): void
+    {
+        $room = Together::create($this->fid, $this->ali, 'kuiz', 'sifir');
+        Together::join($this->fid, $room, $this->siti);
+        $this->act($this->siti, $room, 'leave');
+        $this->assertNull(Together::current($this->fid, $this->siti));
+        $this->act($this->ali, $room, 'leave');
+        $this->assertSame('cancelled', DB::table('party_rooms')->value('status'));
+        $this->assertSame([], Together::open($this->fid));
+        $room = Together::create($this->fid, $this->ali, 'kuiz', 'sifir');
+        $this->travel(3)->minutes();
+        $this->assertNull(Together::invitation($this->fid, $this->siti));
+        $this->refused(fn () => Together::join($this->fid, $room, $this->siti), 'ditutup');
+        $this->assertNotSame($room, Together::create($this->fid, $this->ali, 'masjid', 'sifir')); // bilik lama tidak menghalang
+    }
+
+    public function test_other_families_and_view_only_mode_are_kept_out(): void
+    {
+        $room = Together::create($this->fid, $this->ali, 'kuiz', 'sifir');
+        $o = FamilyService::create('Keluarga Lain', 'Ibu', 'ibu@contoh.my', 'rahsia123', 'ibu');
+        $umar = $this->child($o['family_id'], 'Umar', 9);
+        $this->asChild($umar, $o['family_id'])->get("/anak/bersama/$room")->assertRedirect('/anak/bersama');
+        $this->postJson("/anak/bersama/$room", ['action' => 'poll'])->assertStatus(422);
+        $this->post("/anak/bersama/$room/sertai")->assertSessionHas('danger');
+        $this->asChild($this->ali)->postJson("/anak/bersama/$room/kongsi", ['child' => $umar, 'pin' => '1234'])->assertStatus(422);
+        $this->assertSame(1, DB::table('party_players')->count());
+        $this->asParent()->withSession(['view_child' => $this->ali])->get('/anak/bersama')->assertOk();
+        $this->get("/anak/bersama/$room")->assertRedirect('/anak/bersama');
+        $this->postJson("/anak/bersama/$room", ['action' => 'start'])->assertForbidden();
+    }
+
+    public function test_parent_settings_and_sirah_review(): void
+    {
+        $form = ['on' => 1, 'from' => '09:00', 'until' => '20:00', 'cap' => 30, 'team' => 15, 'win' => 10, 'join' => 5];
+        $this->asParent()->get('/ibubapa/kedai/bersama')->assertOk()->assertSee('Semak soalan sirah');
+        $this->post('/ibubapa/kedai/bersama', $form)->assertSessionHas('success');
+        $this->assertSame(30, Settings::int($this->fid, 'party_cap'));
+        $this->post('/ibubapa/kedai/bersama', ['team' => 9] + $form)->assertSessionHas('danger'); // misi bersama mesti memberi lebih
+        $this->post('/ibubapa/kedai/bersama', ['until' => '08:00'] + $form)->assertSessionHas('danger');
+        $this->post('/ibubapa/kedai/bersama/sirah', ['open' => ['ibu', 'bapa']])->assertSessionHas('success');
+        for ($i = 0; $i < 10; $i++) {
+            $this->assertContains(QuizBank::make($this->fid, $this->ali, 8, 'sirah', $i, [])['k'], ['s:ibu', 's:bapa']);
+        }
+        $this->post('/ibubapa/kedai/bersama/sirah', [])->assertSessionHas('success');
+        $this->assertStringStartsWith('m:', QuizBank::make($this->fid, $this->ali, 8, 'sirah', 0, [])['k']);
+        $this->asChild($this->ali)->get('/anak/bersama')->assertDontSee('Sirah');
+        $this->asParent()->post('/ibubapa/kedai/bersama', ['on' => 0] + $form);
+        $this->assertFalse(Together::available($this->fid, $this->ali));
+    }
+
+    public function test_questions_are_well_formed_and_use_the_childs_own_words(): void
+    {
+        foreach ([null, 5, 7, 9, 11, 16] as $age) {
+            foreach (array_keys(QuizBank::TOPICS) as $topic) {
+                $used = [];
+                for ($i = 0; $i < 60; $i++) {
+                    $q = QuizBank::make($this->fid, $this->ali, $age, $topic, $i, $used);
+                    $this->assertCount(4, array_unique($q['o']), $q['q']);
+                    $this->assertIsInt($q['a']);
+                    if ($i < 10 && $topic !== 'sifir') {
+                        $this->assertNotContains($q['k'], $used);
+                    }
+                    $used = [...array_diff($used, [$q['k']]), $q['k']];
+                }
+            }
+        }
+        foreach (QuizBank::sirah() as $code => [$level, , $right, $others]) {
+            $this->assertContains($level, [1, 2, 3], $code);
+            $this->assertCount(4, array_unique([$right, ...$others]), $code);
+        }
+        foreach (['arab', 'inggeris'] as $lang) {
+            foreach ([1, 2, 3] as $level) {
+                $w = QuizBank::words($lang, $level);
+                $this->assertSame(count($w), count(array_unique($w)), "$lang $level");
+            }
+        }
+        $act = (int) DB::table('activities')->where('family_id', $this->fid)->value('id');
+        $log = fn (string $status, string $word) => Sql::insert('activity_logs', ['family_id' => $this->fid, 'child_id' => $this->ali, 'activity_id' => $act, 'log_date' => today_str(), 'status' => $status,
+            'logged_by' => $this->ali, 'details' => json_encode(['type' => 'vocab', 'fields' => ['bahasa' => 'Arab'], 'rows' => [['perkataan' => $word, 'makna' => 'gajah']]])]);
+        $log('done', 'فِيل');
+        $log('pending', 'خطأ'); // belum disahkan: tidak ditanya
+        $this->assertSame(['فِيل' => 'gajah'], QuizBank::ownWords($this->ali, 'arab'));
+        $seen = [];
+        for ($i = 0; $i < 40; $i++) {
+            $q = QuizBank::make($this->fid, $this->ali, 8, 'arab', $i, []);
+            $seen[$q['q']] = $q['o'][$q['a']];
+        }
+        $this->assertSame('gajah', $seen['فِيل'] ?? null);
+    }
+}

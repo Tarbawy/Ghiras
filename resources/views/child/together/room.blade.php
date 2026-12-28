@@ -1,0 +1,31 @@
+@extends('layouts.app', ['title' => $game[1], 'bodyClass' => 'g-playing'])
+@section('content')
+{{-- Semua isi bilik dilukis oleh bersama.js daripada keadaan yang dihantar pelayan --}}
+<div id="g-room" class="g-room" data-url="{{ rel_route('child.together.room', $r['id']) }}" data-share="{{ rel_route('child.together.share', $r['id']) }}" data-back="{{ rel_route('child.together') }}"
+    data-game="{{ $r['game'] }}" data-questions="{{ \App\Services\Together::QUESTIONS }}" data-max="{{ \App\Services\Together::MAX_PLAYERS }}" data-cap="{{ $prizes['cap'] }}" data-effort="{{ \App\Services\Together::EFFORT }}">
+    <div class="g-play-bar">
+        <a href="{{ route('child.together') }}" class="btn btn-light border btn-sm" data-exit><i class="bi bi-arrow-left"></i> Keluar</a>
+        <h1 class="h6 mb-0 flex-grow-1 text-center text-truncate">{{ $game[0] }} {{ $game[1] }} · {{ $topic[1] }}</h1>
+        <span class="g-play-time" role="timer" aria-label="Baki masa" hidden><i class="bi bi-stopwatch"></i> <span data-time></span></span>
+    </div>
+    <div data-stage><p class="text-center text-muted py-5">Sebentar…</p></div>
+
+    <template data-how>@foreach($game[3] as $line)<li>{{ $line }}</li>@endforeach</template>
+    <template data-share-form>
+        <details class="g-card">
+            <summary class="fw-bold">📱 Kongsi peranti ini dengan adik-beradik</summary>
+            <form class="mt-2">
+                <div class="g-pick is-small mb-2">
+                    @foreach($siblings as $s)<label data-sib="{{ $s['id'] }}"><input type="radio" name="child" value="{{ $s['id'] }}" required><span>{{ $s['avatar'] ?: '🧒' }} <b>{{ $s['name'] }}</b></span></label>@endforeach
+                </div>
+                <div class="input-group"><input type="password" class="form-control" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off" placeholder="PIN dia" aria-label="PIN" required><button class="btn btn-primary">Masuk</button></div>
+                <div class="small text-danger mt-1" data-error role="alert"></div>
+            </form>
+        </details>
+    </template>
+    <form method="post" action="{{ route('child.together') }}" data-again hidden>@csrf<input type="hidden" name="game" value="{{ $r['game'] }}"><input type="hidden" name="topic" value="{{ $r['topic'] }}"></form>
+</div>
+@endsection
+@push('scripts')
+<script src="{{ asset_v('assets/js/permainan/bersama.js') }}"></script>
+@endpush
