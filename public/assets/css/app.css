@@ -319,6 +319,10 @@ h1, h2, h3, h4, h5, .fw-800 { font-weight: 800; }
 .g-days .btn-check + .btn { padding: .15rem .4rem; font-size: .72rem; }
 .g-sticky-actions { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 1010; }
 @media (min-width: 992px) { .g-sticky-actions { bottom: 1rem; } }
+/* Papan kekunci skrin terbuka: jangan biarkan bar terapung menutup medan yang sedang ditulis (app.js).
+   Elemen sticky tetap mengambil ruangnya sendiri, jadi susun atur tidak berganjak. */
+.g-typing .g-topbar, .g-typing .g-sticky-actions { position: relative; top: auto; bottom: auto; }
+.g-typing .g-bottom-nav { display: none; }
 .g-principle { font-size: .82rem; color: var(--g-muted); border-left: 3px solid var(--g-gold); padding-left: .7rem; }
 
 /* ===== App Ghiras Anak (PWA khas anak, skop /anak/) ===== */

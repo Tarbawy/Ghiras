@@ -240,7 +240,8 @@ final class ActivityForms
     public static function rowText(string $type, array $r): string
     {
         return match ($type) {
-            'vocab' => "{$r['perkataan']} = {$r['makna']}",
+            // Aksara pengasing (FSI/PDI) supaya perkataan Arab tidak mengubah susunan pasangan lain
+            'vocab' => "\u{2068}{$r['perkataan']}\u{2069} = \u{2068}{$r['makna']}\u{2069}",
             'study' => "{$r['subjek']}: {$r['tajuk']}",
             'quran' => Surah::name($r['surah']) . ' ' . ($r['dari'] === $r['hingga'] ? "ayat {$r['dari']}" : "{$r['dari']}–{$r['hingga']}"),
             default => implode(' · ', $r),

@@ -5,7 +5,7 @@
     $def = $det ? ActivityForms::type($det['type']) : null;
 @endphp
 @if($det && empty($full))
-    <div class="g-det">{{ $def['icon'] }} <bdi>{{ ActivityForms::summary($det) }}</bdi></div>
+    <div class="g-det">{{ $def['icon'] }} <bdi @if($det['type'] === 'vocab') dir="ltr" @endif>{{ ActivityForms::summary($det) }}</bdi></div>
 @elseif($det)
     <div class="g-det">
         @foreach($det['fields'] as $k => $v)

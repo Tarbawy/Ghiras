@@ -43,6 +43,8 @@ class ActivityFormsTest extends TestCase
         $a = $this->act('vocab', ['unit_label' => 'perkataan']);
         $d = ActivityForms::validate($a, ['bahasa' => 'Arab', 'jahat' => 'x'], [['perkataan' => 'كتاب', 'makna' => 'buku', 'lain' => 'x'], ['perkataan' => ' ', 'makna' => '']]);
         $this->assertSame([['perkataan' => 'كتاب', 'makna' => 'buku']], $d['rows']);
+        // Aksara pengasing arah mengekalkan susunan pasangan Arab = Melayu
+        $this->assertSame("\u{2068}كتاب\u{2069} = \u{2068}buku\u{2069}", ActivityForms::summary($d));
         $this->assertSame(['bahasa' => 'Arab'], $d['fields']);
         $this->assertNull(ActivityForms::validate($this->act('vocab', ['details_required' => 0]), ['bahasa' => 'Arab'], [[]]));
         $this->expectException(ValidationException::class);

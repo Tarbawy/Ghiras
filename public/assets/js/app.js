@@ -360,6 +360,44 @@
     document.querySelectorAll(all.dataset.checkAll).forEach((c) => (c.checked = all.checked));
   });
 
+  // ===== Medan yang sedang ditulis mesti kelihatan di atas papan kekunci skrin =====
+  // iPadOS/iOS menganjakkan skrin apabila papan kekunci dibuka, lalu medan boleh berada di bawah bar atas atau di luar skrin.
+  const vv = window.visualViewport;
+  if (vv && matchMedia('(any-pointer: coarse)').matches) {
+    const NOT_TEXT = ['checkbox', 'radio', 'range', 'file', 'button', 'submit', 'reset', 'color', 'hidden', 'image'];
+    const typed = (el) => el?.matches?.('textarea, input') && !NOT_TEXT.includes(el.type) && !el.readOnly;
+    let timer = null;
+    const reveal = () => {
+      const el = document.activeElement;
+      if (!typed(el) || vv.scale > 1.01) return;
+      const r = el.getBoundingClientRect();
+      const top = vv.offsetTop + 12;
+      const bottom = vv.offsetTop + vv.height - 12;
+      if (r.top >= top && r.bottom <= bottom) return;
+      // Medan lebih tinggi daripada ruang yang ada: biar pelayar mengikut kursor
+      if (r.height > bottom - top && r.top < bottom && r.bottom > top) return;
+      // Medan di hujung halaman: beri ruang setinggi papan kekunci supaya halaman masih boleh diskrol ke atas
+      document.body.style.paddingBottom = `${Math.max(0, Math.round(window.innerHeight - vv.height)) + 32}px`;
+      window.scrollBy(0, r.top - top - Math.max(0, (bottom - top - r.height) / 2));
+    };
+    const soon = (ms) => { clearTimeout(timer); timer = setTimeout(reveal, ms); };
+    document.addEventListener('focusin', (e) => {
+      if (!typed(e.target)) return;
+      root.classList.add('g-typing');
+      soon(400);
+    });
+    document.addEventListener('focusout', () => setTimeout(() => {
+      if (typed(document.activeElement)) return;
+      clearTimeout(timer);
+      root.classList.remove('g-typing');
+      document.body.style.removeProperty('padding-bottom');
+      // Sesetengah versi iPadOS mengekalkan anjakan selepas papan kekunci ditutup; skrol semula supaya bar kembali ke tempatnya
+      if (vv.offsetTop > 1 && vv.scale <= 1.01) window.scrollTo(window.scrollX, window.scrollY);
+    }, 300));
+    vv.addEventListener('resize', () => soon(150));
+    document.addEventListener('input', (e) => { if (typed(e.target)) soon(150); });
+  }
+
   // ===== Pratetap markah =====
   document.addEventListener('click', (e) => {
     const p = e.target.closest('[data-preset]');
