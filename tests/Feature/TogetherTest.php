@@ -11,6 +11,7 @@ use App\Services\Progress;
 use App\Services\QuizBank;
 use App\Services\Rewards;
 use App\Services\Settings;
+use App\Services\SnakeQuiz;
 use App\Services\Together;
 use App\Support\Sql;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -598,5 +599,152 @@ class TogetherTest extends TestCase
         $r = $this->act($this->ali, $room, 'poll');
         $this->assertSame(['done', 'quiet'], [$r['status'], $r['board']['over']]);
         $this->assertSame(0, $this->gp($who)['gp']);
+    }
+
+    /** Letakkan buah di petak tertentu dan bina semula soalan khas mengikut petak itu. */
+    private function place(int $room, array $pos, array $wait = []): void
+    {
+        $b = $this->board($room);
+        $b['pos'] = $pos + $b['pos'];
+        $b['jumps'] = SnakeQuiz::LAYOUTS[0];
+        $b['wait'] = $wait + $b['wait'];
+        DB::table('party_rooms')->where('id', $room)->update(['board' => json_encode($b)]);
+    }
+
+    private function nextRound(): void
+    {
+        $this->travel(SnakeQuiz::REVEAL)->milliseconds();
+    }
+
+    public function test_snake_boards_are_fair_and_never_chain(): void
+    {
+        foreach (SnakeQuiz::LAYOUTS as $jumps) {
+            $ends = array_merge(...$jumps);
+            $this->assertSame($ends, array_unique($ends)); // tangga tidak berakhir di kepala ular
+            $this->assertGreaterThan(1, min($ends));
+            $this->assertLessThan(SnakeQuiz::HOME, max($ends));
+            $this->assertCount(5, array_filter($jumps, fn ($j) => $j[1] > $j[0]));
+            foreach ($jumps as [$a, $b]) {
+                $this->assertNotSame(intdiv($a - 1, 8), intdiv($b - 1, 8));
+            }
+        }
+        // Langkah mengikut kepantasan; had masa adik lebih panjang, jadi 5 saat masih pantas baginya
+        $this->assertSame([6, 6, 5, 4, 3, 3], array_map(fn ($s) => SnakeQuiz::steps($s * 1000, 20), [0, 5, 6, 11, 16, 22]));
+        $this->assertSame(5, SnakeQuiz::steps(5000, 13));
+    }
+
+    public function test_snake_quiz_moves_everyone_together_by_their_answers(): void
+    {
+        $room = $this->started('damular', 'sifir');
+        $this->place($room, [$this->ali => 1, $this->siti => 1]);
+        $a = $this->reply($room, $this->ali, true);
+        $this->assertSame([true, 6], [$a['result']['ok'], $a['result']['steps']]);
+        // Buah belum bergerak sehingga Siti menjawab, dan Ali tidak boleh mengambil soalan lain
+        $this->assertSame([0, 1, [$this->ali]], [$a['board']['n'], $a['board']['pos']->{$this->ali}, $a['board']['ready']]);
+        $this->assertArrayNotHasKey('question', $this->act($this->ali, $room, 'next', ['player' => $this->ali]));
+        $s = $this->reply($room, $this->siti, false);
+        $this->assertSame([1, 7, 1], [$s['board']['n'], $s['board']['pos']->{$this->ali}, $s['board']['pos']->{$this->siti}]);
+        $this->assertSame(['kind' => 'walk', 'from' => 1, 'to' => 7], $s['board']['moves']->{$this->ali});
+        // Jawapan yang dihantar semula tidak menggerakkan buah dua kali
+        $this->act($this->siti, $room, 'answer', ['player' => $this->siti, 'n' => 0, 'choice' => 0]);
+        $this->assertSame(1, $this->board($room)['n']);
+        // Soalan seterusnya hanya dibuka selepas buah bergerak, dan jawapan tidak didedahkan
+        $this->assertArrayHasKey('wait', $this->act($this->ali, $room, 'next', ['player' => $this->ali]));
+        $this->nextRound();
+        $this->assertArrayNotHasKey('a', $this->act($this->ali, $room, 'next', ['player' => $this->ali])['question']);
+    }
+
+    public function test_snake_quiz_ladder_and_snake_questions(): void
+    {
+        $room = $this->started('damular', 'sifir');
+        $this->place($room, [$this->ali => 5, $this->siti => 18], [$this->ali => 'up', $this->siti => 'down']);
+        $this->reply($room, $this->ali, true);
+        $r = $this->reply($room, $this->siti, false);
+        $this->assertSame([30, 4], [$r['board']['pos']->{$this->ali}, $r['board']['pos']->{$this->siti}]);
+        $this->assertSame(['climb', 'slide'], [$r['board']['moves']->{$this->ali}['kind'], $r['board']['moves']->{$this->siti}['kind']]);
+        // Sebaliknya: salah di tangga kekal di situ, betul di kepala ular terlepas dan terus maju
+        $this->nextRound();
+        $this->place($room, [$this->ali => 5, $this->siti => 18], [$this->ali => 'up', $this->siti => 'down']);
+        $this->reply($room, $this->ali, false);
+        $r = $this->reply($room, $this->siti, true);
+        $this->assertSame([5, 24], [$r['board']['pos']->{$this->ali}, $r['board']['pos']->{$this->siti}]);
+        $this->assertNull($r['board']['wait']->{$this->ali});
+        // Berhenti di kaki tangga: soalan seterusnya menyatakan petak tujuan
+        $this->nextRound();
+        $this->place($room, [$this->ali => 2]);
+        $this->reply($room, $this->ali, true); // 2 + 6 = 8, kaki tangga ke 24
+        $r = $this->reply($room, $this->siti, false);
+        $this->assertSame('up', $r['board']['wait']->{$this->ali});
+        $this->nextRound();
+        $q = $this->act($this->ali, $room, 'next', ['player' => $this->ali])['question'];
+        $this->assertSame(['up', 24], [$q['jump'], $q['to']]);
+    }
+
+    public function test_snake_quiz_pays_the_first_home_and_ties_in_the_same_round(): void
+    {
+        foreach ([[63, 40], [63, 62]] as $i => [$a, $s]) {
+            $before = [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']];
+            $room = $this->started('damular', 'sifir');
+            for ($n = 0; $n < 6; $n++) {
+                if ($n === 5) {
+                    $this->place($room, [$this->ali => $a, $this->siti => $s], [$this->ali => null, $this->siti => null]);
+                }
+                $this->reply($room, $this->ali, true);
+                $r = $this->reply($room, $this->siti, true);
+                $this->nextRound();
+            }
+            $this->assertSame(['done', 'home'], [$r['status'], $r['board']['over']]);
+            $this->assertSame([true, $i === 1], array_column($r['players'], 'winner'));
+            $this->assertSame([8, $i ? 8 : 3], [$this->gp($this->ali)['gp'] - $before[0], $this->gp($this->siti)['gp'] - $before[1]]);
+            $this->assertSame(0, $this->gp($this->ali)['xp']);
+        }
+    }
+
+    public function test_snake_quiz_does_not_wait_forever_for_a_sleeping_phone(): void
+    {
+        $room = $this->started('damular', 'sifir');
+        $this->place($room, [$this->siti => 18], [$this->siti => 'down']);
+        $this->assertSame(0, $this->reply($room, $this->ali, true)['board']['n']);
+        $this->travel(20)->seconds();
+        $this->assertSame(1, $this->act($this->ali, $room, 'poll')['board']['n']);
+        for ($n = 2; $n <= 3; $n++) { // telefon yang sudah lama senyap tidak ditunggu lagi
+            $this->nextRound();
+            $r = $this->reply($room, $this->ali, true);
+            $this->assertSame($n, $r['board']['n']);
+        }
+        // Siti terputus: tidak digelongsorkan ular, dan permainan tamat awal tanpa pemenang
+        $this->assertSame([18, 'quiet', 'done'], [$r['board']['pos']->{$this->siti}, $r['board']['over'], $r['status']]);
+        $this->assertSame([3, 0], [$this->gp($this->ali)['gp'], $this->gp($this->siti)['gp']]);
+    }
+
+    public function test_snake_quiz_stays_within_its_length_and_the_daily_limit(): void
+    {
+        $room = $this->started('damular', 'sifir');
+        $began = now();
+        do {
+            foreach ([$this->ali, $this->siti] as $c) {
+                $r = $this->reply($room, $c, false, 7);
+            }
+            $this->nextRound();
+        } while ($r['status'] === 'playing');
+        $this->assertSame('time', $r['board']['over']);
+        $this->assertLessThanOrEqual(SnakeQuiz::LENGTH, $began->diffInSeconds(now()));
+        $this->assertSame(0, $this->gp($this->ali)['gp']); // tiada jawapan betul, tiada GP
+        // Had sehari yang tinggal cukup untuk kuiz tetapi tidak untuk dam ular
+        $room = Games::forChild($this->fid, $this->ali)['room'];
+        Games::addPlayed($this->ali, today_str(), $room - 300);
+        $this->assertNull(Together::blocked($this->fid, $this->ali));
+        $this->refused(fn () => Together::create($this->fid, $this->ali, 'damular', 'sifir'), 'Pilih permainan atau masa yang lebih pendek');
+    }
+
+    public function test_snake_quiz_on_the_web(): void
+    {
+        $this->asChild($this->ali)->get('/anak/bersama')->assertOk()->assertSee('Dam Ular Ilmu')->assertSee('tanpa dadu');
+        $this->post('/anak/bersama', ['game' => 'damular', 'topic' => 'sifir']);
+        $room = (int) DB::table('party_rooms')->max('id');
+        $this->get("/anak/bersama/$room")->assertOk()->assertSee('tangga.js');
+        Together::join($this->fid, $room, $this->siti);
+        $this->postJson("/anak/bersama/$room", ['action' => 'start'])->assertOk()->assertJsonPath('board.n', 0);
+        $this->asParent()->get('/ibubapa/kedai/bersama')->assertOk();
     }
 }

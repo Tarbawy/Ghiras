@@ -8,8 +8,8 @@ use App\Support\Sql as DB;
 use RuntimeException;
 
 /**
- * Permainan bersama adik-beradik: Kuiz Pantas, Taman Kata, Dam dan Catur (perlawanan), dan Bina Masjid (misi bersama).
- * Peraturan dan jam permainan papan berada dalam Duel, dan Taman Kata dalam WordMatch; bilik, hadiah dan had masa di sini.
+ * Permainan bersama adik-beradik: Kuiz Pantas, Dam Ular Ilmu, Taman Kata, Dam dan Catur (perlawanan), dan Bina Masjid (misi bersama).
+ * Peraturan dan jam permainan papan berada dalam Duel, Taman Kata dalam WordMatch, dan Dam Ular Ilmu dalam SnakeQuiz; bilik, hadiah dan had masa di sini.
  *
  * Prinsip (dipersetujui dengan Ahmad):
  *  - Hadiah datang daripada sistem. GP anak yang kalah tidak sekali-kali diambil, dan penyertaan percuma supaya ia tidak menyerupai pertaruhan.
@@ -30,6 +30,7 @@ final class Together
     public const GAMES = [
         'masjid' => ['🕌', 'Bina Masjid', 'Misi bersama: siapkan masjid sebelum masa tamat', ['Setiap jawapan betul menambah satu bata.', 'Semua orang perlu menyumbang supaya masjid siap.']],
         'kuiz' => ['⚡', 'Kuiz Pantas', 'Perlawanan: 10 soalan, siapa paling tepat dan pantas', ['Jawab 10 soalan. Setiap orang mendapat soalan mengikut umurnya.', 'Jawapan betul 10 mata, dan tambahan hingga 5 mata jika pantas.']],
+        'damular' => ['🐍', 'Dam Ular Ilmu', 'Perlawanan: dam ular tanpa dadu, jawapan kamu menggerakkan buah', ['Semua menjawab serentak, kemudian semua buah bergerak.', 'Jawapan betul: maju 3 hingga 6 petak. Makin pantas, makin jauh. Jawapan salah: tidak bergerak.', 'Di kaki tangga, jawab satu soalan lagi dengan betul untuk naik.', 'Di kepala ular, jawab dengan betul untuk terlepas. Jika salah, kamu turun ke ekornya.', 'Siapa sampai dahulu ke petak 64 menang.']],
         'kata' => ['🌷', 'Taman Kata', 'Perlawanan 2 hingga 4 orang: tanam kata Melayu, Inggeris atau Arab', ['Susun huruf kamu menjadi kata yang bersambung dengan kata di kebun.', 'Kata yang lebih panjang memberi lebih banyak mata: 3 huruf 4 mata, 4 huruf 7, 5 huruf 11.', '💧 dan huruf emas menambah 3 mata. Petak 🦋 menggandakan mata kata.', 'Kata yang salah boleh dicuba lagi selagi ada masa. Tekan petunjuk jika buntu.']],
         'dam' => ['⚫', 'Dam', 'Perlawanan dua orang: makan semua buah lawan', ['Buah bergerak serong ke hadapan. Lompat buah lawan untuk memakannya.', 'Wajib makan jika boleh, dan terus makan selagi boleh.', 'Sampai ke hujung papan, buah menjadi haji 👑 dan boleh bergerak jauh ke semua arah.', 'Menang jika lawan tiada buah atau langkah lagi, atau masanya habis.']],
         'catur' => ['♟️', 'Catur', 'Perlawanan dua orang: perangkap raja lawan', ['Tekan buah kamu untuk melihat ke mana ia boleh bergerak.', 'Lindungi raja kamu. Jika raja diserang (syah), ia mesti diselamatkan.', 'Menang dengan syahmat, atau jika masa lawan habis.']],
@@ -61,6 +62,7 @@ final class Together
         return match (true) {
             Duel::is($game) => Duel::length($topic),
             WordMatch::is($game) => WordMatch::minutes($topic) * 60,
+            SnakeQuiz::is($game) => SnakeQuiz::LENGTH,
             default => self::LENGTH,
         };
     }
@@ -207,8 +209,8 @@ final class Together
     private static function mustBeFree(int $familyId, int $childId, int $length, string $who = 'Kamu'): void
     {
         if ($why = self::blocked($familyId, $childId, $length)) {
-            if ($why === 'daily' && $length > self::LENGTH) {
-                throw new RuntimeException('Masa bermain hari ini tidak cukup untuk permainan sepanjang ini. Pilih masa yang lebih pendek.');
+            if ($why === 'daily' && $length > self::LENGTH && !self::blocked($familyId, $childId)) {
+                throw new RuntimeException('Masa bermain hari ini tidak cukup untuk permainan sepanjang ini. Pilih permainan atau masa yang lebih pendek.');
             }
             throw new RuntimeException(self::reason($familyId, $why));
         }
@@ -307,6 +309,11 @@ final class Together
             $board = WordMatch::start($r['topic'], $ages, $at);
             $data = ['board' => json_encode($board, JSON_UNESCAPED_UNICODE), 'ends_ms' => $board['stop']] + $data;
         }
+        if (SnakeQuiz::is($r['game'])) {
+            $board = SnakeQuiz::start(array_keys($here), $at);
+            $data = ['board' => json_encode($board), 'ends_ms' => $board['stop']] + $data;
+            self::deal($r, $here, $board);
+        }
         DB::update('party_rooms', $data, 'id = :id', ['id' => $r['id']]);
         return [];
     }
@@ -374,6 +381,9 @@ final class Together
     {
         $players = self::players((int) $r['id']);
         $p = self::mover($r, $childId, $playerId, $players);
+        if ($p && SnakeQuiz::is($r['game'])) {
+            return self::roundQuestion(self::fresh($r), $p);
+        }
         if (!$p || $p['done_ms'] || $r['board'] !== null || ($r['game'] === 'masjid' && !self::canBuild($players, $playerId))) {
             return [];
         }
@@ -382,13 +392,24 @@ final class Together
             if (self::ms() < (int) $p['ready_ms']) {
                 return ['wait' => (int) $p['ready_ms'] - self::ms()];
             }
-            $age = self::ageOf($r, $playerId);
-            $used = self::decode($p['used']);
-            $q = QuizBank::make((int) $r['family_id'], $playerId, $age, $r['topic'], (int) $p['answered'], $used)
-                + ['n' => (int) $p['answered'], 'at' => self::ms()];
-            $q['limit'] = $r['game'] === 'kuiz' ? self::limit($age) + self::reading($q['q']) : null;
-            self::savePlayer($p, ['question' => json_encode($q, JSON_UNESCAPED_UNICODE), 'used' => json_encode([...array_values(array_diff($used, [$q['k']])), $q['k']], JSON_UNESCAPED_UNICODE)]);
+            $q = self::ask($r, $p, (int) $p['answered'], ['at' => self::ms()], $r['game'] === 'kuiz');
         }
+        return self::showQuestion($playerId, $q);
+    }
+
+    /** Sediakan dan simpan soalan ke-$n bagi seorang pemain. */
+    private static function ask(array $r, array $p, int $n, array $extra, bool $timed): array
+    {
+        $age = self::ageOf($r, (int) $p['child_id']);
+        $used = self::decode($p['used']);
+        $q = QuizBank::make((int) $r['family_id'], (int) $p['child_id'], $age, $r['topic'], $n, $used) + ['n' => $n] + $extra;
+        $q['limit'] = $timed ? self::limit($age) + self::reading($q['q']) : null;
+        self::savePlayer($p, ['question' => json_encode($q, JSON_UNESCAPED_UNICODE), 'used' => json_encode([...array_values(array_diff($used, [$q['k']])), $q['k']], JSON_UNESCAPED_UNICODE)]);
+        return $q;
+    }
+
+    private static function showQuestion(int $playerId, array $q): array
+    {
         return ['question' => ['player' => $playerId, 'left' => $q['limit'] ? max(0, $q['limit'] * 1000 - (self::ms() - $q['at'])) : null]
             + array_diff_key($q, array_flip(['a', 'k', 'at']))];
     }
@@ -401,11 +422,11 @@ final class Together
         if (!$q || $q['n'] !== $n) {
             return [];
         }
-        $show = fn (array $q) => ['result' => ['player' => $playerId, 'n' => $n, 'ok' => $q['ok'], 'late' => $q['late'], 'a' => $q['a']]];
+        $show = fn (array $q) => ['result' => ['player' => $playerId, 'n' => $n, 'ok' => $q['ok'], 'late' => $q['late'], 'a' => $q['a']] + array_intersect_key($q, ['steps' => 1])];
         if (isset($q['picked'])) {
             return $show($q); // jawapan yang sama dihantar semula selepas talian terputus
         }
-        if (!$p || $p['done_ms']) {
+        if (!$p || $p['done_ms'] || $q['at'] === null) {
             return [];
         }
         $now = self::ms();
@@ -413,12 +434,17 @@ final class Together
         $q['late'] = $choice < 0 || ($q['limit'] && $spent > $q['limit'] * 1000 + self::LAG);
         $q['ok'] = !$q['late'] && $choice === $q['a'];
         $q['picked'] = $choice;
+        if (SnakeQuiz::is($r['game'])) {
+            $q['steps'] = $q['ok'] ? SnakeQuiz::steps($spent, $q['limit']) : 0;
+        }
         $data = ['question' => json_encode($q, JSON_UNESCAPED_UNICODE), 'answered' => $p['answered'] + 1, 'correct' => $p['correct'] + ($q['ok'] ? 1 : 0)];
         if ($r['game'] === 'kuiz') {
             // Saat pertama tidak dikira supaya talian yang perlahan tidak merugikan
             $speed = $q['limit'] ? 1 - max(0, $spent - 1000) / ($q['limit'] * 1000) : 0;
             $data['score'] = $p['score'] + ($q['ok'] ? 10 + (int) ceil(5 * max(0, $speed)) : 0);
             $data['done_ms'] = $data['answered'] >= self::QUESTIONS ? $now : null;
+        } elseif (SnakeQuiz::is($r['game'])) {
+            $data['answered'] = $p['answered'] + ($choice >= 0 ? 1 : 0); // soalan yang dibiarkan tidak dikira bermain
         } else {
             $data['ready_ms'] = $q['ok'] ? 0 : $now + self::WRONG_WAIT;
         }
@@ -472,6 +498,52 @@ final class Together
         return [];
     }
 
+    // ================== Dam Ular Ilmu ==================
+
+    /** Soalan baharu bagi semua pemain pada pusingan ini; masanya bermula apabila telefon mengambilnya. */
+    private static function deal(array $r, array $players, array $board): void
+    {
+        foreach ($players as $cid => $p) {
+            self::ask($r, $p, $board['n'], ['at' => null, 'jump' => $board['wait'][$cid], 'to' => $board['wait'][$cid] ? SnakeQuiz::jump($board, $board['pos'][$cid]) : null], true);
+        }
+    }
+
+    private static function roundQuestion(array $r, array $p): array
+    {
+        $board = self::decode($r['board']);
+        // Dibaca semula: pusingan mungkin baru ditutup dalam permintaan yang sama
+        $q = self::decode(DB::value('SELECT question FROM party_players WHERE id = ?', [$p['id']]));
+        if ($board['over'] || isset($q['picked'])) {
+            return [];
+        }
+        if (($wait = $board['at'] - self::ms()) > 0) {
+            return ['wait' => $wait];
+        }
+        if ($q['at'] === null) {
+            $q['at'] = SnakeQuiz::clock($board, self::ms());
+            self::savePlayer($p, ['question' => json_encode($q, JSON_UNESCAPED_UNICODE)]);
+        }
+        return self::showQuestion((int) $p['child_id'], $q);
+    }
+
+    /** @return array<int,array> id anak => soalan semasa */
+    private static function questions(array $players): array
+    {
+        return array_map(fn ($p) => self::decode($p['question']), $players);
+    }
+
+    private static function closeRound(array $r, array $players): void
+    {
+        $board = SnakeQuiz::close(self::decode($r['board']), self::questions($players), self::ms());
+        foreach ($players as $cid => $p) {
+            self::savePlayer($p, ['score' => $board['pos'][$cid]]);
+        }
+        DB::update('party_rooms', ['board' => json_encode($board)], 'id = :id', ['id' => $r['id']]);
+        if (!$board['over']) {
+            self::deal($r, $players, $board);
+        }
+    }
+
     // ================== Bina Masjid ==================
 
     private static function bricks(array $players): int
@@ -506,6 +578,10 @@ final class Together
         if (WordMatch::is($r['game'])) {
             return WordMatch::advance(self::decode($r['board']), self::ms())['over'] !== null;
         }
+        if (SnakeQuiz::is($r['game'])) {
+            $away = array_keys(array_filter($players, fn ($p) => (int) $p['seen_ms'] <= self::ms() - self::AWAY));
+            return SnakeQuiz::due(self::decode($r['board']), self::questions($players), $away, self::ms());
+        }
         if ($r['game'] === 'masjid') {
             return self::bricks($players) >= count($players) * self::BRICKS;
         }
@@ -519,6 +595,13 @@ final class Together
         if ($r['status'] === 'waiting' && $sweep && !self::alive($r)) {
             DB::update('party_rooms', ['status' => 'cancelled'], 'id = :id', ['id' => $r['id']]);
         } elseif (self::due($r, $players = self::players((int) $r['id']))) {
+            if (SnakeQuiz::is($r['game']) && self::ms() < (int) $r['ends_ms']) {
+                self::closeRound($r, $players); // hanya pusingan yang tamat; permainan tamat jika ada yang sampai
+                [$r, $players] = [self::fresh($r), self::players((int) $r['id'])];
+                if (!self::decode($r['board'])['over']) {
+                    return;
+                }
+            }
             self::finish($r, $players);
         }
     }
@@ -602,6 +685,9 @@ final class Together
             $mine = array_keys(array_filter($players, fn ($p) => (int) $p['child_id'] === $childId || (int) $p['via_id'] === $childId));
             if (WordMatch::is($r['game'])) {
                 $out['board'] = WordMatch::view(WordMatch::advance($board, $r['status'] === 'playing' ? $now : 0), $r['status'] === 'playing', $mine, $now);
+                $board = null;
+            } elseif (SnakeQuiz::is($r['game'])) {
+                $out['board'] = SnakeQuiz::view($board, self::questions($players), $now);
                 $board = null;
             } else {
                 $out['board'] = Duel::view($r['game'], $board, $r['status'] === 'playing', $mine, $now);
