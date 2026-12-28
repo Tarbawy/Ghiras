@@ -1,4 +1,4 @@
-@php use App\Services\Together; use App\Services\QuizBank; @endphp
+@php use App\Services\Together; @endphp
 @if($current)
 <a href="{{ route('child.together.room', $current['id']) }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">{{ Together::GAMES[$current['game']][0] }}</span>
@@ -12,11 +12,13 @@
     <span style="font-size:2rem">{{ Together::GAMES[$r['game']][0] }}</span>
     <div class="flex-grow-1 min-w-0">
         <div class="fw-bold">{{ $r['players'][$r['host_id']]['name'] }} mengajak kamu bermain</div>
-        <div class="small text-muted">{{ Together::GAMES[$r['game']][1] }} · {{ QuizBank::TOPICS[$r['topic']][1] }}</div>
+        <div class="small text-muted">{{ Together::GAMES[$r['game']][1] }} · {{ Together::topicName($r) }}</div>
         <div>@foreach($r['players'] as $p)<span title="{{ $p['name'] }}">{{ $p['avatar'] ?: '🧒' }}</span> @endforeach</div>
     </div>
-    @unless($why || $current)
+    @if(count($r['players']) >= Together::seats($r['game']))
+    <span class="small text-muted">Penuh</span>
+    @elseif(!$why && !$current)
     <form method="post" action="{{ route('child.together.join', $r['id']) }}">@csrf<button class="btn btn-gold">Sertai</button></form>
-    @endunless
+    @endif
 </div>
 @endforeach

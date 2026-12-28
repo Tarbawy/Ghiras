@@ -254,6 +254,7 @@ class QuizQuestionsTest extends TestCase
         $this->asParent()->add($list[4]);
         $this->asChild($this->ali)->get('/anak/bersama')->assertSee('Sains');
         $this->asChild($this->siti)->get('/anak/bersama')->assertDontSee('Sains');
+        $this->post('/anak/bersama', ['game' => 'kuiz', 'topic' => 'sains'])->assertSessionHasNoErrors(); // "Main sekali lagi" oleh kakak
 
         $used = [];
         for ($i = 0; $i < 10; $i++) {

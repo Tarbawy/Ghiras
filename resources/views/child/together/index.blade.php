@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => 'Main Bersama'])
 @section('content')
-@php $full = $prizes['cap'] > 0 && $prizes['today'] >= $prizes['cap']; @endphp
+@php use App\Services\Duel; $full = $prizes['cap'] > 0 && $prizes['today'] >= $prizes['cap']; @endphp
 <a href="{{ route('child.home') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Utama</a>
 <h1 class="h4 my-2">🤝 Main bersama</h1>
 
@@ -9,20 +9,26 @@
 @if($why)
 <div class="g-card g-empty small"><div class="e">🌿</div>{{ $why }}</div>
 @else
-<form method="post" action="{{ route('child.together') }}">
+<form method="post" action="{{ route('child.together') }}" class="g-ajak">
     @csrf
     <div class="g-section-title">1. Pilih permainan</div>
     <div class="g-pick">
         @foreach(\App\Services\Together::GAMES as $code => [$icon, $name, $about])
         <label><input type="radio" name="game" value="{{ $code }}" @checked($loop->first)>
             <span><span class="e">{{ $icon }}</span><b class="d-block">{{ $name }}</b><small>{{ $about }}</small>
-            @if($prizes['cap'])<small class="gp">🪙 {{ $code === 'masjid' ? "Jika siap, setiap orang {$prizes['team']} GP" : "Pemenang {$prizes['win']} GP, menyertai {$prizes['join']} GP" }}</small>@endif</span></label>
+            @if($prizes['cap'])<small class="gp">🪙 {{ $code === 'masjid' ? "Jika siap, setiap orang {$prizes['team']} GP" : "Pemenang {$prizes['win']} GP, " . (Duel::is($code) ? "seri {$tie} GP, " : '') . "menyertai {$prizes['join']} GP" }}</small>@endif</span></label>
         @endforeach
     </div>
-    <div class="g-section-title">2. Pilih soalan</div>
-    <div class="g-pick is-small">
+    <div class="g-section-title for-quiz">2. Pilih soalan</div>
+    <div class="g-pick is-small for-quiz">
         @foreach($topics as $code => [$icon, $name])
         <label><input type="radio" name="topic" value="{{ $code }}" @checked($loop->first)><span>{{ $icon }} <b>{{ $name }}</b></span></label>
+        @endforeach
+    </div>
+    <div class="g-section-title for-duel">2. Pilih masa setiap orang</div>
+    <div class="g-pick is-thirds for-duel">
+        @foreach(Duel::MINUTES as $m)
+        <label><input type="radio" name="minutes" value="{{ $m }}" @checked($m === ($room >= Duel::DEFAULT * 120 ? Duel::DEFAULT : Duel::MINUTES[0])) @disabled($room < $m * 120)><span><b>{{ $m }} minit</b><small>{{ $room < $m * 120 ? 'Masa hari ini tidak cukup' : 'Paling lama ' . $m * 2 . ' minit' }}</small></span></label>
         @endforeach
     </div>
     <button class="btn btn-gold btn-lg w-100 mt-3">Ajak adik-beradik</button>
