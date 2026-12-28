@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => 'Main Bersama'])
 @section('content')
-@php use App\Services\Together; use App\Services\Duel; $old = session()->hasOldInput(); @endphp
+@php use App\Services\Together; use App\Services\Duel; use App\Services\WordMatch; $old = session()->hasOldInput(); @endphp
 <a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">🤝 Main bersama adik-beradik</h1>
 <p class="small text-muted">Penyertaan percuma dan hadiah datang daripada sistem, jadi GP anak yang kalah tidak berkurang. Hanya GP diberi, bukan XP, dan sasaran ganjaran tidak mengiranya. Dalam kuiz dan Bina Masjid, setiap anak menerima soalan mengikut umurnya. Masa bermain dikira dalam <a href="{{ route('parent.games') }}">had masa sehari</a>.</p>
@@ -14,7 +14,7 @@
     <div class="row g-2">
         <div class="col-6 mb-2"><label class="form-label fw-semibold" for="tg-from">Dibuka dari</label><input type="time" class="form-control" id="tg-from" name="from" value="{{ old('from', $set['from']) }}" required></div>
         <div class="col-6 mb-2"><label class="form-label fw-semibold" for="tg-until">Hingga</label><input type="time" class="form-control" id="tg-until" name="until" value="{{ old('until', $set['until']) }}" required></div>
-        @foreach(['team' => ['🕌 Misi bersama berjaya', 'Bagi setiap anak'], 'win' => ['🏆 Menang perlawanan', 'Seri dalam dam atau catur: ' . Together::tie(\App\Support\Ctx::familyId()) . ' GP'], 'join' => ['🌱 Menyertai', 'Jika sekurang-kurangnya ' . Together::EFFORT . ' jawapan betul atau ' . Duel::EFFORT . ' langkah'], 'cap' => ['Had GP sehari', 'Setiap anak. Isi 0 untuk bermain tanpa GP']] as $k => [$label, $help])
+        @foreach(['team' => ['🕌 Misi bersama berjaya', 'Bagi setiap anak'], 'win' => ['🏆 Menang perlawanan', 'Seri dalam dam atau catur: ' . Together::tie(\App\Support\Ctx::familyId()) . ' GP'], 'join' => ['🌱 Menyertai', 'Jika sekurang-kurangnya ' . Together::EFFORT . ' jawapan betul atau ' . Duel::EFFORT . ' langkah atau ' . WordMatch::EFFORT . ' kata'], 'cap' => ['Had GP sehari', 'Setiap anak. Isi 0 untuk bermain tanpa GP']] as $k => [$label, $help])
         <div class="col-6 mb-2"><label class="form-label fw-semibold" for="tg-{{ $k }}">{{ $label }}</label>
             <div class="input-group"><input type="number" class="form-control" id="tg-{{ $k }}" name="{{ $k }}" min="0" max="{{ $k === 'cap' ? 200 : 100 }}" value="{{ old($k, $set[$k]) }}" required><span class="input-group-text">GP</span></div>
             <div class="form-text">{{ $help }}</div></div>
@@ -34,7 +34,7 @@
         <div class="fw-semibold small">{{ Together::GAMES[$r['game']][0] }} {{ Together::GAMES[$r['game']][1] }} · {{ Together::topicName($r) }}@if($r['game'] === 'masjid') · {{ $r['won'] ? 'Siap' : 'Belum siap' }}@endif</div>
         <div class="small text-muted">{{ tarikh(substr($r['updated_at'], 0, 10), false, true) }}, {{ jam(substr($r['updated_at'], 11, 5)) }}</div>
         @foreach($r['players'] as $p)
-        <div class="small">{{ $p['avatar'] ?: '🧒' }} {{ $p['name'] }}{{ $r['game'] !== 'masjid' && $p['is_winner'] ? ' 🏆' : '' }} · {{ Duel::is($r['game']) ? "{$p['answered']} langkah" : "{$p['correct']} betul daripada {$p['answered']}" }} · {{ $p['gp'] ? "+{$p['gp']} GP" : 'tiada GP' }}</div>
+        <div class="small">{{ $p['avatar'] ?: '🧒' }} {{ $p['name'] }}{{ $r['game'] !== 'masjid' && $p['is_winner'] ? ' 🏆' : '' }} · {{ Duel::is($r['game']) ? "{$p['answered']} langkah" : (WordMatch::is($r['game']) ? "{$p['correct']} kata, {$p['score']} mata" : "{$p['correct']} betul daripada {$p['answered']}") }} · {{ $p['gp'] ? "+{$p['gp']} GP" : 'tiada GP' }}</div>
         @endforeach
     </div>
     @empty

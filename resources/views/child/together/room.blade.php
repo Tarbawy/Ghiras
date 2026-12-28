@@ -1,9 +1,9 @@
 @extends('layouts.app', ['title' => $game[1], 'bodyClass' => 'g-playing'])
 @section('content')
-@php use App\Services\Duel; use App\Services\Together; $duel = Duel::is($r['game']); @endphp
+@php use App\Services\Duel; use App\Services\Together; use App\Services\WordMatch; $words = WordMatch::is($r['game']); $duel = Duel::is($r['game']); @endphp
 {{-- Semua isi bilik dilukis oleh bersama.js daripada keadaan yang dihantar pelayan --}}
 <div id="g-room" class="g-room" data-url="{{ rel_route('child.together.room', $r['id']) }}" data-share="{{ rel_route('child.together.share', $r['id']) }}" data-back="{{ rel_route('child.together') }}"
-    data-game="{{ $r['game'] }}" data-questions="{{ Together::QUESTIONS }}" data-max="{{ Together::seats($r['game']) }}" data-cap="{{ $prizes['cap'] }}" data-effort="{{ $duel ? Duel::EFFORT : Together::EFFORT }}">
+    data-game="{{ $r['game'] }}" data-questions="{{ Together::QUESTIONS }}" data-max="{{ Together::seats($r['game']) }}" data-cap="{{ $prizes['cap'] }}" data-effort="{{ $duel ? Duel::EFFORT : ($words ? WordMatch::EFFORT : Together::EFFORT) }}">
     <div class="g-play-bar">
         <a href="{{ route('child.together') }}" class="btn btn-light border btn-sm" data-exit><i class="bi bi-arrow-left"></i> Keluar</a>
         <h1 class="h6 mb-0 flex-grow-1 text-center text-truncate">{{ $game[0] }} {{ $game[1] }} · {{ $topic }}</h1>
@@ -24,10 +24,11 @@
             </form>
         </details>
     </template>
-    <form method="post" action="{{ route('child.together') }}" data-again hidden>@csrf<input type="hidden" name="game" value="{{ $r['game'] }}"><input type="hidden" name="{{ $duel ? 'minutes' : 'topic' }}" value="{{ $duel ? Duel::minutes($r['topic']) : $r['topic'] }}"></form>
+    <form method="post" action="{{ route('child.together') }}" data-again hidden>@csrf<input type="hidden" name="game" value="{{ $r['game'] }}">@foreach($duel ? ['minutes' => Duel::minutes($r['topic'])] : ($words ? ['lang' => WordMatch::lang($r['topic']), 'long' => WordMatch::minutes($r['topic'])] : ['topic' => $r['topic']]) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach</form>
 </div>
 @endsection
 @push('scripts')
 @if(\App\Services\Duel::is($r['game']))<script src="{{ asset_v('assets/js/permainan/papan.js') }}"></script>@endif
+@if(\App\Services\WordMatch::is($r['game']))<script src="{{ asset_v('assets/js/permainan/kata.js') }}"></script>@endif
 <script src="{{ asset_v('assets/js/permainan/bersama.js') }}"></script>
 @endpush

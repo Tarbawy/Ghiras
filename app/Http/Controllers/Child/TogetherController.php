@@ -11,6 +11,8 @@ use App\Services\Notices;
 use App\Services\QuizBank;
 use App\Services\QuizQuestions;
 use App\Services\Together;
+use App\Services\WordList;
+use App\Services\WordMatch;
 use App\Support\Ctx;
 use Closure;
 use Illuminate\Http\Request;
@@ -59,8 +61,13 @@ class TogetherController extends Controller
             $topics += $this->topics($fid, (int) $c['id']);
         }
         $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['nullable', Rule::in(array_keys($topics))],
-            'minutes' => ['nullable', Rule::in(Duel::MINUTES)]]);
-        $topic = Duel::is($d['game']) ? 'm' . ($d['minutes'] ?? Duel::DEFAULT) : ($d['topic'] ?? 'campur');
+            'minutes' => ['nullable', Rule::in(Duel::MINUTES)],
+            'lang' => ['nullable', Rule::in(array_keys(WordList::LANGS))], 'long' => ['nullable', Rule::in(WordMatch::MINUTES)]]);
+        $topic = match (true) {
+            Duel::is($d['game']) => 'm' . ($d['minutes'] ?? Duel::DEFAULT),
+            WordMatch::is($d['game']) => WordMatch::topic($d['lang'] ?? 'ms', (int) ($d['long'] ?? WordMatch::DEFAULT)),
+            default => $d['topic'] ?? 'campur',
+        };
         return $this->enter(function () use ($d, $topic) {
             [$fid, $cid] = [Ctx::familyId(), Ctx::actorId()];
             $room = Together::create($fid, $cid, $d['game'], $topic);
@@ -103,7 +110,9 @@ class TogetherController extends Controller
 
     public function act(Request $request, int $room)
     {
-        $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer', 'move', 'resign', 'draw'])],
+        $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer', 'move', 'resign', 'draw', 'plant', 'swap', 'hint'])],
+            'cells' => 'nullable|array|max:8', 'cells.*' => 'array|size:2', 'cells.*.0' => 'required|integer|between:0,120', 'cells.*.1' => 'required|integer|between:0,7',
+            'tiles' => 'nullable|array|max:8', 'tiles.*' => 'integer|between:0,7',
             'from' => 'nullable|integer|between:0,63', 'to' => 'nullable|integer|between:0,63', 'promo' => ['nullable', Rule::in(['q', 'r', 'b', 'n'])],
             'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,' . QuizQuestions::MAX_OTHERS]);
         return $this->json(fn () => Together::act(Ctx::familyId(), Ctx::actorId(), $room, $d));

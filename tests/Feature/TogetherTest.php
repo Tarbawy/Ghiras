@@ -496,4 +496,107 @@ class TogetherTest extends TestCase
         $this->get("/anak/bersama/$room")->assertOk()->assertSee('5 minit seorang')->assertSee('papan.js');
         $this->assertSame(600, Duel::length('m5'));
     }
+
+    // ================== Taman Kata ==================
+
+    /** Tetapkan huruf di tangan anak yang mendapat giliran, dan buang kebetulan (air dan rama-rama). */
+    private function deal(int $room, string $rack): int
+    {
+        $b = $this->board($room);
+        $who = $b['order'][$b['turn']];
+        $b['racks'][$who] = mb_str_split($rack);
+        [$b['drops'], $b['fly']] = [[], null];
+        DB::table('party_rooms')->where('id', $room)->update(['board' => json_encode($b, JSON_UNESCAPED_UNICODE)]);
+        return $who;
+    }
+
+    private function word(int $room, string $rack, array $cells, int $seconds = 2): array
+    {
+        $this->travel($seconds)->seconds();
+        $this->act($this->ali, $room, 'poll');
+        $this->act($this->siti, $room, 'poll');
+        $who = $this->deal($room, $rack);
+        return $this->act($who, $room, 'plant', ['player' => $who, 'n' => $this->board($room)['n'], 'cells' => array_map(fn ($c, $t) => [$c, $t], $cells, array_keys($cells))]);
+    }
+
+    public function test_word_garden_pays_the_winner_and_the_other_player(): void
+    {
+        $room = $this->started('kata', 'ms10');
+        [$first, $second] = $this->board($room)['order'];
+        $r = $this->word($room, 'bukuaaee', [59, 60, 61, 62]);
+        $this->assertSame([$second, 1], [$r['board']['turn'], $r['board']['n']]);
+        $this->assertSame('buku', implode('', array_slice($r['board']['grid'], 59, 4)));
+        $this->assertStringContainsString('book', $r['board']['log'][0]['mean']);
+        // Kata yang salah tidak menamatkan giliran
+        $this->refused(fn () => $this->word($room, 'xqqqqqqq', [70, 81]), 'tiada dalam senarai kata');
+        $this->assertSame(1, $this->board($room)['n']);
+        $this->word($room, 'atuiooee', [70, 81, 92]);          // batu
+        $this->word($room, 'ucingaae', [72, 83, 94, 105, 116]); // kucing
+        $r = $this->word($room, 'baaaeeio', [93]);              // ubi, dengan satu huruf
+        $this->assertSame([$first => 23, $second => 11], array_replace([$first => 0, $second => 0], array_column($r['players'], 'score', 'id')));
+        $this->assertCount(8, $this->board($room)['racks'][$second]);
+        // Kedua-dua telefon ditutup: giliran dilangkau dengan sendirinya sehingga permainan tamat
+        $this->travel(11)->minutes();
+        $r = $this->act($first, $room, 'poll');
+        $this->assertSame(['done', true], [$r['status'], array_column($r['players'], 'winner', 'id')[$first]]);
+        $this->assertSame([['xp' => 0, 'gp' => 8], ['xp' => 0, 'gp' => 3]], [$this->gp($first), $this->gp($second)]);
+        $this->act($first, $room, 'poll');
+        $this->assertSame(8, $this->gp($first)['gp']);
+        $this->assertLessThan(60, (int) DB::table('game_days')->where('child_id', $second)->value('seconds'));
+        $this->asParent()->get('/ibubapa/kedai/bersama')->assertSee('Taman Kata')->assertSee('2 kata, 23 mata');
+    }
+
+    public function test_word_garden_hides_letters_and_checks_turns(): void
+    {
+        $room = $this->started('kata', 'en10');
+        [$first, $second] = $this->board($room)['order'];
+        $rack = $this->board($room)['racks'][$first];
+        $this->assertSame([$first => $rack], (array) $this->act($first, $room, 'poll')['board']['racks']);
+        $this->assertSame([$second], array_keys((array) $this->act($second, $room, 'poll')['board']['racks'])); // huruf lawan tidak dihantar
+        $this->assertSame(0, $this->act($second, $room, 'swap', ['player' => $second, 'n' => 0, 'tiles' => [0]])['board']['n']); // bukan gilirannya
+        $this->refused(fn () => $this->act($second, $room, 'swap', ['player' => $first, 'n' => 0, 'tiles' => [0]]), 'tidak dijumpai pada peranti');
+        $this->refused(fn () => $this->act($first, $room, 'plant', ['player' => $first, 'n' => 0, 'cells' => [[60, 0], [61, 0]]]), 'tidak sah');
+        // Petunjuk: petak dan huruf sahaja, sekali setiap giliran, dan hanya kepada pemain itu
+        $r = $this->act($first, $room, 'hint', ['player' => $first, 'n' => 0]);
+        $this->assertSame(['cells', 'tiles', 'mean'], array_keys($r['board']['hint']));
+        $this->assertSame(count($r['board']['hint']['cells']), count($r['board']['hint']['tiles']));
+        $left = $this->board($room)['hints'][$first];
+        $this->assertSame($first === $this->ali ? 3 : 0, $left); // adik mendapat lebih petunjuk
+        $this->act($first, $room, 'hint', ['player' => $first, 'n' => 0]);
+        $this->assertSame($left, $this->board($room)['hints'][$first]);
+        $this->assertNull($this->act($second, $room, 'poll')['board']['hint']);
+        // Tukar huruf menamatkan giliran, dan huruf lain kekal
+        $this->act($first, $room, 'swap', ['player' => $first, 'n' => 0, 'tiles' => [0, 1]]);
+        $this->assertSame(array_slice($rack, 2), array_slice($this->board($room)['racks'][$first], 0, 6));
+        $this->act($first, $room, 'swap', ['player' => $first, 'n' => 0, 'tiles' => [0]]); // dihantar semula
+        $this->assertSame([1, $second], [$this->board($room)['n'], $this->act($first, $room, 'poll')['board']['turn']]);
+        // Giliran yang tamat masanya berpindah kepada pemain lain
+        $this->travel(95)->seconds();
+        $b = $this->act($first, $room, 'poll')['board'];
+        $this->assertSame([2, $first, 'late'], [$b['n'], $b['turn'], end($b['log'])['kind']]);
+    }
+
+    public function test_word_garden_in_arabic_with_three_children_on_the_web(): void
+    {
+        $omar = $this->child($this->fid, 'Omar', 11);
+        $this->asChild($this->ali)->get('/anak/bersama')->assertOk()->assertSee('Taman Kata')->assertSee('Pilih bahasa');
+        $this->post('/anak/bersama', ['game' => 'kata', 'lang' => 'fr'])->assertSessionHasErrors('lang');
+        $this->post('/anak/bersama', ['game' => 'kata', 'lang' => 'ar', 'long' => 15]);
+        $room = (int) DB::table('party_rooms')->max('id');
+        $this->get("/anak/bersama/$room")->assertOk()->assertSee('Arab, 15 minit')->assertSee('kata.js');
+        Together::join($this->fid, $room, $this->siti);
+        Together::join($this->fid, $room, $omar);
+        $this->act($this->ali, $room, 'start');
+        $this->travel(Together::COUNTDOWN)->seconds();
+        $who = $this->deal($room, 'كتابمنسر');
+        $url = "/anak/bersama/$room";
+        $this->asChild($who)->postJson($url, ['action' => 'plant', 'player' => $who, 'n' => 0, 'cells' => [[60, 0], [999, 1]]])->assertStatus(422);
+        $this->postJson($url, ['action' => 'plant', 'player' => $who, 'n' => 0, 'cells' => [[59, 0], [60, 1], [61, 2], [62, 3]]])->assertOk()
+            ->assertJsonPath('board.log.0.spell', 'كتاب')->assertJsonPath('board.log.0.mean', 'كِتَاب: buku')->assertJsonPath('board.n', 1);
+        // Semua berhenti bermain: permainan tamat awal tanpa GP
+        $this->travel(10)->minutes();
+        $r = $this->act($this->ali, $room, 'poll');
+        $this->assertSame(['done', 'quiet'], [$r['status'], $r['board']['over']]);
+        $this->assertSame(0, $this->gp($who)['gp']);
+    }
 }
