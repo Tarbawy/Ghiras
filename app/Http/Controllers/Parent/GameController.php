@@ -3,35 +3,30 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Services\FamilyService;
 use App\Services\Games;
 use App\Support\Ctx;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Tetapan permainan dalam kedai ganjaran, rekod sesi dan cubaan percuma untuk ibu bapa. */
+/** Had masa bermain setiap anak, rekod sesi dan cubaan percuma untuk ibu bapa. */
 class GameController extends Controller
 {
     public function index()
     {
         $fid = Ctx::familyId();
-        return view('parent.shop.games', ['s' => Games::settings($fid), 'rules' => Games::rules($fid), 'sessions' => Games::sessions($fid)]);
+        return view('parent.shop.games', ['on' => Games::isOn($fid), 'limits' => Games::limits($fid), 'sessions' => Games::sessions($fid),
+            'children' => array_filter(FamilyService::children($fid), fn ($c) => $c['is_active'])]);
     }
 
     public function save(Request $request)
     {
-        $d = $request->validate([
-            'minutes' => ['required', Rule::in(Games::MINUTES)],
-            'from' => 'required|date_format:H:i', 'until' => 'required|date_format:H:i',
-            'rules' => 'nullable|array', 'rules.*.price' => 'required|integer|min:1|max:100000',
-            'rules.*.per_day' => 'required|integer|min:1|max:' . Games::MAX_PER_DAY,
-            'rules.*.games' => 'nullable|array', 'rules.*.games.*' => Rule::in(array_keys(Games::LIST)),
-        ], [], ['minutes' => 'tempoh', 'from' => 'waktu mula', 'until' => 'waktu tamat', 'rules.*.price' => 'harga GP', 'rules.*.per_day' => 'had sehari', 'rules.*.games.*' => 'permainan']);
+        $d = $request->validate(['limits' => 'nullable|array', 'limits.*' => 'required|integer|min:0|max:' . Games::DAILY_MAX], [], ['limits.*' => 'had sehari']);
         return $this->attempt(function () use ($request, $d) {
             $on = $request->boolean('on');
-            Games::saveSettings(Ctx::familyId(), ['on' => $on] + $d, $d['rules'] ?? []);
-            return $on ? 'Tetapan permainan disimpan.' : 'Tetapan disimpan. Permainan ditutup untuk semua anak.';
+            Games::saveSettings(Ctx::familyId(), $on, $d['limits'] ?? []);
+            return $on ? 'Had masa bermain disimpan.' : 'Tetapan disimpan. Permainan ditutup untuk semua anak.';
         });
     }
 

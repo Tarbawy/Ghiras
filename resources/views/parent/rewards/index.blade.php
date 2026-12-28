@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => 'Ganjaran'])
 @section('content')
-<h1 class="h4 mb-1">🎁 Ganjaran (thawab)</h1>
+<h1 class="h4 mb-1">🎁 Ganjaran</h1>
 <p class="small text-muted">Tetapkan sasaran GP bagi satu tempoh dan ganjaran yang dijanjikan. GP dan XP anak tidak ditolak apabila ganjaran diserahkan.</p>
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a href="{{ route('parent.rewards.create') }}" class="btn btn-primary"><i class="bi bi-person"></i> Sasaran perseorangan</a>

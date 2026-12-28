@@ -1,10 +1,10 @@
-@extends('layouts.app', ['title' => 'Kedai Ganjaran'])
+@extends('layouts.app', ['title' => 'Kedai GP'])
 @section('content')
-<h1 class="h4 mb-1">🛍️ Kedai ganjaran</h1>
-<p class="small text-muted">Anak memohon ganjaran dengan GP yang dikumpulnya. GP hanya ditolak selepas anda meluluskan. XP dan tahap pokok tidak berkurang.</p>
+<h1 class="h4 mb-1">🛍️ Kedai GP</h1>
+<p class="small text-muted">Anak memohon ganjaran dengan GP yang dikumpulnya. GP hanya ditolak selepas anda meluluskan. Permainan 🎮 terus boleh dimainkan selepas ditebus. XP dan tahap pokok tidak berkurang.</p>
 <div class="d-flex flex-wrap gap-2 mb-3">
-    <a href="{{ route('parent.shop.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tambah ganjaran</a>
-    <a href="{{ route('parent.games') }}" class="btn btn-outline-primary">🎮 Permainan{{ $gamesOn ? '' : ' (ditutup)' }}</a>
+    <a href="{{ route('parent.shop.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tambah item</a>
+    <a href="{{ route('parent.games') }}" class="btn btn-outline-primary">🎮 Had masa bermain{{ $gamesOn ? '' : ' (ditutup)' }}</a>
 </div>
 
 @if($pending)
@@ -53,12 +53,17 @@
 @endforeach
 @endif
 
-<div class="g-section-title">🏷️ Ganjaran dalam kedai</div>
+<div class="g-section-title">🏷️ Item dalam kedai</div>
 @forelse($items as $i)
 <a href="{{ route('parent.shop.edit', $i['id']) }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body {{ $i['is_active'] ? '' : 'opacity-50' }}">
     <span class="fs-2">{{ $i['icon'] }}</span>
     <span class="flex-grow-1 min-w-0">
-        <span class="fw-bold d-block">{{ $i['name'] }}</span>
+        <span class="fw-bold d-block">{{ $i['name'] }}@if($i['game']) <span class="small" title="Permainan">🎮</span>@endif</span>
+        @if($i['game'])
+        <span class="small d-block">{{ $i['minutes'] }} minit · {{ jam($i['opens_at']) }} hingga {{ jam($i['closes_at']) }}</span>
+        @php $over = array_intersect_key($names, array_filter($limits, fn ($m, $c) => $m < $i['minutes'] && ($i['for_all'] || in_array($c, $i['children'], true)), ARRAY_FILTER_USE_BOTH)); @endphp
+        @if($over)<span class="small d-block text-danger">Melebihi had sehari {{ implode(', ', $over) }}, jadi belum boleh ditebus.</span>@endif
+        @endif
         @if($i['note'])<span class="small d-block">{{ $i['note'] }}</span>@endif
         <span class="small text-muted">{{ $i['for_all'] ? 'Semua anak' : implode(', ', array_intersect_key($names, array_flip($i['children']))) }}{{ $i['limit_per'] ? ' · ' . \App\Services\Shop::LIMITS[$i['limit_per']] : '' }}{{ $i['is_active'] ? '' : ' · Disembunyikan' }}</span>
     </span>

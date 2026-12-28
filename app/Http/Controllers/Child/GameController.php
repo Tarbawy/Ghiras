@@ -15,20 +15,21 @@ class GameController extends Controller
     public function index()
     {
         $g = Games::forChild(Ctx::familyId(), Ctx::actorId());
-        return $g ? view('child.games', ['g' => $g]) : redirect()->route('child.shop')->with('warning', 'Permainan belum dibuka untuk kamu.');
+        return $g && $g['left'] > 0 ? view('child.games', ['g' => $g]) : redirect()->route('child.shop');
     }
 
-    public function buy()
+    public function buy(Request $request)
     {
+        $d = $request->validate(['item' => 'required|integer']);
         try {
-            Games::buy(Ctx::familyId(), Ctx::actorId());
+            $game = Games::buy(Ctx::familyId(), Ctx::actorId(), (int) $d['item']);
         } catch (RuntimeException $e) {
             if ($e instanceof \PDOException) {
                 throw $e;
             }
-            return redirect()->route('child.games')->with('danger', $e->getMessage());
+            return redirect()->route('child.shop')->with('danger', $e->getMessage());
         }
-        return redirect()->route('child.games')->with('success', 'Masa bermain sudah ditebus! Pilih permainan kamu. 🎮');
+        return redirect()->route('child.games.play', $game);
     }
 
     /** Halaman permainan. Masa hanya mula berjalan apabila anak menekan Mula. */

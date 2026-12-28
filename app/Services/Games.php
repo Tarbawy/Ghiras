@@ -8,13 +8,14 @@ use App\Support\Sql as DB;
 use RuntimeException;
 
 /**
- * Permainan dalam kedai ganjaran: anak menebus GP dengan masa bermain.
+ * Permainan sebagai item dalam Kedai GP: anak menebus GP dengan masa bermain.
  *
  * Prinsip:
  *  - Permainan ialah ganjaran selepas amalan: bermain tidak sekali-kali memberi XP, GP atau lencana.
- *  - Lulus secara automatik, tetapi hanya dalam had ibu bapa: permainan yang dipilih, harga, sesi sehari dan waktu.
+ *  - Setiap item kedai (shop_items.game) ialah satu permainan dengan harga, tempoh dan waktunya sendiri.
+ *  - Lulus secara automatik, tetapi dalam had minit sehari bagi setiap anak, untuk semua permainan.
  *  - Masa dikira oleh pelayan dan boleh dijeda, supaya anak tidak rugi apabila dipanggil solat atau membantu di rumah.
- *  - Baki masa kekal hingga digunakan. Sesi baharu hanya boleh ditebus selepas sesi lama habis.
+ *  - Baki masa kekal hingga digunakan. Masa baharu hanya boleh ditebus selepas masa lama habis.
  *  - Lejar: source 'redeem', ref_key 'play:{sesi}', xp 0; pemulangan melalui transaksi delta.
  */
 final class Games
@@ -29,150 +30,182 @@ final class Games
 
     public const LEVELS = ['rendah' => 'Sekolah rendah', 'menengah' => 'Sekolah menengah'];
     public const MINUTES = [5, 10, 15, 20, 30];
-    public const MAX_PER_DAY = 6;
+    /** Had minit sehari bagi anak yang hadnya belum ditetapkan, dan had paling tinggi yang boleh ditetapkan. */
+    public const DAILY = 30;
+    public const DAILY_MAX = 180;
     /** Telefon melapor setiap BEAT saat. Jika laporan terhenti, hanya sehingga GRACE saat ditolak. */
     public const BEAT = 15;
     public const GRACE = 40;
 
     // ================== Tetapan ibu bapa ==================
 
-    /** @return array{on:bool,minutes:int,from:string,until:string} */
-    public static function settings(int $familyId): array
+    public static function isOn(int $familyId): bool
     {
-        return ['on' => (bool) Settings::int($familyId, 'games_on'), 'minutes' => Settings::int($familyId, 'games_minutes'),
-            'from' => Settings::get($familyId, 'games_from'), 'until' => Settings::get($familyId, 'games_until')];
+        return (bool) Settings::int($familyId, 'games_on');
     }
 
-    /** Permainan yang dicadangkan mengikut umur; anak 13 tahun ke atas mendapat permainan sekolah menengah. */
-    public static function suggested(?int $age): array
+    /** @return array<int,int> id anak => minit sehari; 0 = tiada permainan untuk anak ini */
+    public static function limits(int $familyId): array
     {
-        $level = $age !== null && $age >= 13 ? 'menengah' : 'rendah';
-        return array_map('strval', array_keys(array_filter(self::LIST, fn ($g) => $g[3] === $level)));
-    }
-
-    private static function decode(array $rule): array
-    {
-        $games = array_map('strval', json_decode($rule['games'], true));
-        return ['games' => array_values(array_filter($games, fn ($g) => isset(self::LIST[$g]))), 'price' => (int) $rule['price'], 'per_day' => (int) $rule['per_day']];
-    }
-
-    /** Peraturan setiap anak aktif; 'saved' salah bagi cadangan yang belum disimpan. */
-    public static function rules(int $familyId): array
-    {
-        $saved = array_column(DB::all('SELECT * FROM game_rules WHERE family_id = ?', [$familyId]), null, 'child_id');
-        $average = Rewards::weeklyAverage($familyId);
+        $saved = array_column(DB::all('SELECT child_id, daily_minutes FROM game_rules WHERE family_id = ?', [$familyId]), 'daily_minutes', 'child_id');
         $out = [];
         foreach (FamilyService::children($familyId) as $c) {
-            if (!$c['is_active']) {
-                continue;
-            }
-            $avg = $average[$c['id']] ?? 0;
-            $rule = isset($saved[$c['id']]) ? self::decode($saved[$c['id']])
-                : ['games' => self::suggested(age($c['birth_date'])), 'price' => max(10, (int) round($avg * 0.1, -1)), 'per_day' => 1];
-            $out[(int) $c['id']] = $rule + ['child' => $c, 'average' => $avg, 'saved' => isset($saved[$c['id']])];
+            $out[(int) $c['id']] = (int) ($saved[$c['id']] ?? self::DAILY);
         }
         return $out;
     }
 
-    /** @param array<int,array{games?:string[],price:int,per_day:int}> $rules id anak => peraturan */
-    public static function saveSettings(int $familyId, array $d, array $rules): void
+    /** @param array<int,int> $limits id anak => minit sehari */
+    public static function saveSettings(int $familyId, bool $on, array $limits): void
     {
-        if ($d['from'] >= $d['until']) {
-            throw new RuntimeException('Waktu tamat mesti selepas waktu mula.');
-        }
-        DB::transaction(function () use ($familyId, $d, $rules) {
-            foreach (['on' => $d['on'] ? '1' : '0', 'minutes' => (string) $d['minutes'], 'from' => $d['from'], 'until' => $d['until']] as $k => $v) {
-                Settings::set($familyId, "games_$k", $v);
-            }
-            foreach ($rules as $cid => $r) {
+        DB::transaction(function () use ($familyId, $on, $limits) {
+            Settings::set($familyId, 'games_on', $on ? '1' : '0');
+            foreach ($limits as $cid => $minutes) {
                 if (!FamilyService::child($familyId, (int) $cid)) {
                     throw new RuntimeException('Anak tidak dijumpai.');
                 }
-                $games = array_values(array_intersect(array_map('strval', array_keys(self::LIST)), $r['games'] ?? []));
-                $data = ['games' => json_encode($games), 'price' => (int) $r['price'], 'per_day' => (int) $r['per_day']];
-                if (DB::value('SELECT id FROM game_rules WHERE child_id = ?', [$cid]) !== null) {
-                    DB::update('game_rules', $data, 'child_id = :cid', ['cid' => $cid]);
-                } else {
-                    DB::insert('game_rules', $data + ['family_id' => $familyId, 'child_id' => (int) $cid]);
-                }
+                DB::run('INSERT INTO game_rules (family_id, child_id, daily_minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
+                         ON DUPLICATE KEY UPDATE daily_minutes = VALUES(daily_minutes), updated_at = VALUES(updated_at)', [$familyId, (int) $cid, (int) $minutes, now(), now()]);
             }
             Audit::log('games.settings');
         });
     }
 
+    /** Data item kedai bagi satu permainan. Nama dan ikon mengikut permainan. */
+    public static function itemData(array $d): array
+    {
+        $g = self::LIST[$d['game']] ?? throw new RuntimeException('Permainan tidak dijumpai.');
+        if ($d['opens_at'] >= $d['closes_at']) {
+            throw new RuntimeException('Waktu tamat mesti selepas waktu mula.');
+        }
+        return ['name' => $g[1], 'icon' => $g[0], 'game' => (string) $d['game'], 'minutes' => (int) $d['minutes'],
+            'opens_at' => $d['opens_at'], 'closes_at' => $d['closes_at'], 'limit_per' => null];
+    }
+
+    /** Waktu baharu turut terpakai pada masa yang sudah ditebus tetapi belum habis. */
+    public static function syncHours(int $itemId, array $data): void
+    {
+        DB::update('game_sessions', ['opens_at' => $data['opens_at'], 'closes_at' => $data['closes_at']], 'item_id = :id AND left_sec > 0', ['id' => $itemId]);
+    }
+
     // ================== Anak ==================
 
     /** Saat waktu bermain bermula dan tamat pada hari $day. */
-    private static function window(array $settings, \DateTimeInterface $day): array
+    private static function window(array $row, \DateTimeInterface $day): array
     {
         $at = fn (string $time) => strtotime($day->format('Y-m-d') . ' ' . $time);
-        return [$at($settings['from']), $at($settings['until'])];
+        return [$at($row['opens_at']), $at($row['closes_at'])];
+    }
+
+    private static function within(array $row): bool
+    {
+        [$from, $until] = self::window($row, now());
+        $t = now()->getTimestamp();
+        return $t >= $from && $t < $until;
+    }
+
+    private static function openSession(int $childId, bool $lock = false): ?array
+    {
+        return DB::one('SELECT * FROM game_sessions WHERE child_id = ? AND left_sec > 0 AND refunded_at IS NULL ORDER BY id DESC LIMIT 1' . ($lock ? ' FOR UPDATE' : ''), [$childId]);
     }
 
     /**
-     * Keadaan permainan bagi anak ini; null jika ibu bapa menutupnya.
-     * state: play (ada masa bermain) | closed (luar waktu) | limit (had hari ini) | short (GP belum cukup) | open (boleh menebus)
+     * Masa bermain anak ini; null jika ibu bapa menutup permainan.
+     * state: play (ada baki dan dalam waktu) | closed (ada baki, luar waktu) | none (tiada baki)
+     * @return array{state:string,left:int,item:?int,games:string[],opens_at:?string,closes_at:?string,daily:int,room:int}|null room: saat yang tinggal dalam had hari ini
      */
     public static function forChild(int $familyId, int $childId): ?array
     {
-        $s = self::settings($familyId);
-        $rule = $s['on'] ? DB::one('SELECT * FROM game_rules WHERE family_id = ? AND child_id = ?', [$familyId, $childId]) : null;
-        $rule = $rule ? self::decode($rule) : null;
-        if (!$rule || !$rule['games']) {
+        $daily = self::isOn($familyId) ? self::limits($familyId)[$childId] ?? 0 : 0;
+        if ($daily === 0) {
             return null;
         }
-        $session = DB::one('SELECT * FROM game_sessions WHERE child_id = ? AND left_sec > 0 AND refunded_at IS NULL ORDER BY id DESC LIMIT 1', [$childId]);
-        $today = now()->toDateString();
-        $used = (int) DB::value('SELECT COUNT(*) FROM game_sessions WHERE child_id = ? AND refunded_at IS NULL AND counted_on = ?', [$childId, $today]);
-        [$from, $until] = self::window($s, now());
-        $t = now()->getTimestamp();
-        $free = Shop::balance($childId)['free'];
-        $state = match (true) {
-            $t < $from || $t >= $until => 'closed',
-            $session !== null => 'play',
-            $used >= $rule['per_day'] => 'limit',
-            $free < $rule['price'] => 'short',
-            default => 'open',
-        };
-        return $rule + $s + ['state' => $state, 'left' => $session ? self::left($session, $s) : 0, 'used' => $used,
-            'remaining' => max(0, $rule['per_day'] - $used), 'free' => $free, 'short' => max(0, $rule['price'] - $free)];
+        $s = self::openSession($childId);
+        $left = $s ? self::left($s) : 0;
+        $s = $left > 0 ? $s : null;
+        $played = (int) DB::value('SELECT seconds FROM game_days WHERE child_id = ? AND day = ?', [$childId, now()->toDateString()]);
+        return ['state' => $s ? (self::within($s) ? 'play' : 'closed') : 'none', 'left' => $left, 'item' => $s && $s['item_id'] ? (int) $s['item_id'] : null,
+            'games' => $s ? self::codes($s) : [], 'opens_at' => $s['opens_at'] ?? null, 'closes_at' => $s['closes_at'] ?? null,
+            'daily' => $daily, 'room' => max(0, $daily * 60 - $played)];
     }
 
-    /** Tebus satu sesi. GP ditolak terus kerana ibu bapa telah menetapkan hadnya. */
-    public static function buy(int $familyId, int $childId): int
+    /** @return string[] kod permainan bagi satu sesi */
+    public static function codes(array $session): array
     {
-        return DB::transaction(function () use ($familyId, $childId) {
+        return array_values(array_filter(array_map('strval', json_decode($session['games'] ?? '[]', true)), fn ($g) => isset(self::LIST[$g])));
+    }
+
+    /**
+     * Keadaan satu item permainan bagi anak: play | saved (ada baki, luar waktu) | busy (baki permainan lain belum habis)
+     * | closed (luar waktu) | daily (melebihi had hari ini) | short (GP belum cukup) | open
+     */
+    public static function itemState(array $g, array $item, int $freeGp): string
+    {
+        return match (true) {
+            $g['left'] > 0 && $g['item'] === (int) $item['id'] => $g['state'] === 'play' ? 'play' : 'saved',
+            $g['left'] > 0 => 'busy',
+            !self::within($item) => 'closed',
+            $g['room'] < $item['minutes'] * 60 => 'daily',
+            $freeGp < (int) $item['price'] => 'short',
+            default => 'open',
+        };
+    }
+
+    /** Tebus satu item permainan. GP ditolak terus kerana ibu bapa telah menetapkan hadnya. Memulangkan kod permainan. */
+    public static function buy(int $familyId, int $childId, int $itemId): string
+    {
+        return DB::transaction(function () use ($familyId, $childId, $itemId) {
             Shop::lockChild($childId);
-            $g = self::forChild($familyId, $childId) ?? throw new RuntimeException('Permainan belum dibuka untuk kamu.');
-            match (true) {
-                $g['left'] > 0 => throw new RuntimeException('Kamu masih ada masa bermain. Habiskan dahulu.'),
-                $g['state'] === 'closed' => throw new RuntimeException('Sekarang bukan waktu bermain. ' . self::hours($g)),
-                $g['state'] === 'limit' => throw new RuntimeException('Cukup untuk hari ini. Jumpa lagi esok, in sya Allah!'),
-                $g['state'] === 'short' => throw new RuntimeException('GP kamu belum cukup. Kumpul ' . num($g['short']) . ' GP lagi!'),
+            if ($row = self::openSession($childId, true)) {
+                self::tally($row, false); // masa terakhir yang belum dilaporkan turut dikira dalam had hari ini
+            }
+            $i = Shop::forChild($familyId, $childId)['items'][$itemId] ?? null;
+            if (!$i || !$i['game']) {
+                throw new RuntimeException('Permainan ini tiada dalam kedai kamu.');
+            }
+            match ($i['state']) {
+                'play', 'saved', 'busy' => throw new RuntimeException('Kamu masih ada masa bermain. Habiskan dahulu.'),
+                'closed' => throw new RuntimeException('Sekarang bukan waktu bermain. ' . self::hours($i)),
+                'daily' => throw new RuntimeException('Masa bermain kamu hari ini tidak cukup untuk permainan ini. Jumpa lagi esok, in sya Allah!'),
+                'short' => throw new RuntimeException('GP kamu belum cukup. Kumpul ' . num($i['short']) . ' GP lagi!'),
                 default => null,
             };
-            $id = DB::insert('game_sessions', ['family_id' => $familyId, 'child_id' => $childId, 'price' => $g['price'],
-                'minutes' => $g['minutes'], 'left_sec' => $g['minutes'] * 60, 'counted_on' => now()->toDateString()]);
-            Tracker::settle($familyId, $childId, "play:$id", 0, -$g['price'], 'redeem', "Masa bermain {$g['minutes']} minit", $childId);
-            return $id;
+            $id = DB::insert('game_sessions', ['family_id' => $familyId, 'child_id' => $childId, 'item_id' => $itemId, 'games' => json_encode([$i['game']]),
+                'price' => $i['price'], 'minutes' => $i['minutes'], 'left_sec' => $i['minutes'] * 60, 'opens_at' => $i['opens_at'], 'closes_at' => $i['closes_at']]);
+            Tracker::settle($familyId, $childId, "play:$id", 0, -(int) $i['price'], 'redeem', "Bermain {$i['name']} {$i['minutes']} minit", $childId);
+            return $i['game'];
         });
     }
 
-    public static function hours(array $settings): string
+    public static function hours(array $row): string
     {
-        return 'Permainan dibuka dari ' . jam($settings['from']) . ' hingga ' . jam($settings['until']) . '.';
+        return 'Dibuka dari ' . jam($row['opens_at']) . ' hingga ' . jam($row['closes_at']) . '.';
     }
 
     /** Baki saat selepas menolak masa yang berlalu sejak laporan terakhir. */
-    private static function left(array $session, array $settings): int
+    private static function left(array $session): int
     {
         if (!$session['ticked_at']) {
             return (int) $session['left_sec'];
         }
         $since = new \DateTimeImmutable($session['ticked_at']);
-        $end = min(now()->getTimestamp(), self::window($settings, $since)[1]);
+        $end = min(now()->getTimestamp(), self::window($session, $since)[1]);
         $left = (int) $session['left_sec'] - max(0, min($end - $since->getTimestamp(), self::GRACE));
         return $left > 2 ? $left : 0; // baki sesaat dua akibat pembundaran bukan masa bermain
+    }
+
+    /** Simpan baki terkini dan tambah masa yang dimainkan pada hari itu. */
+    private static function tally(array $row, bool $running): int
+    {
+        $left = self::left($row);
+        $spent = (int) $row['left_sec'] - $left;
+        if ($spent > 0) {
+            DB::run('INSERT INTO game_days (child_id, day, seconds, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE seconds = seconds + VALUES(seconds), updated_at = VALUES(updated_at)',
+                [$row['child_id'], substr($row['ticked_at'], 0, 10), $spent, now(), now()]);
+        }
+        DB::update('game_sessions', ['left_sec' => $left, 'ticked_at' => $running && $left > 0 ? now() : null], 'id = :id', ['id' => $row['id']]);
+        return $left;
     }
 
     /**
@@ -182,26 +215,21 @@ final class Games
     public static function clock(int $familyId, int $childId, string $action): array
     {
         return DB::transaction(function () use ($familyId, $childId, $action) {
-            $row = DB::one('SELECT * FROM game_sessions WHERE child_id = ? AND family_id = ? AND left_sec > 0 AND refunded_at IS NULL ORDER BY id DESC LIMIT 1 FOR UPDATE', [$childId, $familyId]);
-            if (!$row) {
+            $row = self::openSession($childId, true);
+            if (!$row || (int) $row['family_id'] !== $familyId) {
                 return ['state' => 'over', 'left' => 0];
             }
             $g = self::forChild($familyId, $childId);
-            $left = self::left($row, self::settings($familyId));
             $state = match (true) {
-                $left <= 0 => 'over',
+                self::left($row) <= 0 => 'over',
                 !$g => 'off',
                 $g['state'] === 'closed' => 'closed',
                 $action === 'start', $action === 'beat' && $row['ticked_at'] !== null => 'run',
                 default => 'paused',
             };
-            // Baki semalam yang masih separuh atau lebih dikira dalam had hari ini; baki kecil tidak merugikan anak
-            $today = now()->toDateString();
-            $count = $state === 'run' && $row['counted_on'] < $today && $left >= $row['minutes'] * 30 ? ['counted_on' => $today] : [];
-            DB::update('game_sessions', ['left_sec' => $left, 'ticked_at' => $state === 'run' ? now() : null] + $count, 'id = :id', ['id' => $row['id']]);
+            $left = self::tally($row, $state === 'run');
             // Telefon berhenti sendiri pada waktu tamat, walaupun baki masa lebih panjang
-            $close = self::window(self::settings($familyId), now())[1] - now()->getTimestamp();
-            return ['state' => $state, 'left' => $left] + ($state === 'run' ? ['closes' => $close] : []);
+            return ['state' => $state, 'left' => $left] + ($state === 'run' ? ['closes' => self::window($row, now())[1] - now()->getTimestamp()] : []);
         });
     }
 
