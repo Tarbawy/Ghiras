@@ -76,15 +76,20 @@
         <label class="form-label fw-semibold">Penerangan (pilihan)</label>
         <input class="form-control" name="description" value="{{ old('description', $a['description'] ?? '') }}">
     </div>
-    @if(!$a && $children)
+    @if($children)
+        @php $sel = old('_token') ? array_map('intval', (array) old('assign', [])) : $assigned; @endphp
         <div class="mb-3">
             <label class="form-label fw-semibold">Tetapkan kepada</label>
             <div class="d-flex flex-wrap gap-2">
                 @foreach($children as $c)
-                    <input type="checkbox" class="btn-check" name="assign[]" value="{{ $c['id'] }}" id="as{{ $c['id'] }}" checked>
+                    <input type="hidden" name="assign_shown[]" value="{{ $c['id'] }}">
+                    <input type="checkbox" class="btn-check" name="assign[]" value="{{ $c['id'] }}" id="as{{ $c['id'] }}" autocomplete="off" @checked($sel === null || in_array((int) $c['id'], $sel, true))>
                     <label class="btn btn-outline-primary btn-sm" for="as{{ $c['id'] }}">{{ $c['avatar'] }} {{ $c['name'] }}</label>
                 @endforeach
             </div>
+            @if($a)
+                <div class="form-text">Tekan nama anak untuk memilih atau membuang. Rekod dan mata lama anak yang dibuang kekal, tetapi amalan ini tidak lagi muncul dalam senarainya atau dikira dalam peratusnya. Hari dan sasaran kuantiti ditetapkan di halaman anak.</div>
+            @endif
         </div>
     @endif
     <button class="btn btn-primary btn-lg">{{ $a ? 'Simpan' : 'Tambah amalan' }}</button>
