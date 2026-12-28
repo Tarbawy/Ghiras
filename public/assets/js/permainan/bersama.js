@@ -1,4 +1,4 @@
-/* Permainan bersama: lobi, bilik menunggu, Kuiz Pantas dan Bina Masjid. Dam dan Catur dilukis oleh papan.js, Taman Kata oleh kata.js.
+/* Permainan bersama: lobi, bilik menunggu, Kuiz Pantas dan Bina Masjid. Papan Dam Ular Ilmu dilukis oleh tangga.js, Dam dan Catur dilukis oleh papan.js, Taman Kata oleh kata.js.
    Pelayan memegang soalan, masa dan markah; fail ini hanya bertanya keadaan secara berkala (tiada websocket) dan melukisnya. */
 (function () {
   'use strict';
@@ -29,6 +29,7 @@
   const TEAM = box.dataset.game === 'masjid';
   const DUEL = ['dam', 'catur'].includes(box.dataset.game);
   const WORDS = box.dataset.game === 'kata';
+  const RACE = box.dataset.game === 'damular'; // ruang soalan biasa, tetapi soalan dibuka serentak setiap pusingan
   const LIVE = DUEL || WORDS; // papan yang dilukis daripada keadaan pelayan, tanpa ruang soalan
   const TOTAL_Q = Number(box.dataset.questions);
 
@@ -78,7 +79,7 @@
     if (document.hidden || ended()) return;
     try { await call({ action: 'poll' }); } catch (e) { if (!e.told) lost(); }
     clearTimeout(pollTimer);
-    if (!ended()) pollTimer = setTimeout(poll, LIVE && state?.status === 'playing' ? 1000 : 1500);
+    if (!ended()) pollTimer = setTimeout(poll, (LIVE || RACE) && state?.status === 'playing' ? 1000 : 1500);
   }
   // Skrin tidak padam semasa menunggu atau bermain (jika telefon menyokongnya)
   const awake = () => { if (!document.hidden && !ended()) navigator.wakeLock?.request('screen').catch(() => {}); };
@@ -159,8 +160,9 @@
       const hud = el('div', { class: 'g-hud' });
       const count = el('div', { class: 'g-count', role: 'status' });
       const panels = state.me.map((m) => panel(m, state.me.length > 1));
-      stage.replaceChildren(el('div', { class: 'g-table' + (panels.length > 1 ? ' is-duo' : '') + (TEAM ? ' is-team' : '') }, hud, ...panels.map((p) => p.node)), count);
-      view = { kind: 'playing', hud, count, panels, mosque: TEAM ? mosque(hud) : null, tick: setInterval(tick, 200) };
+      const race = RACE ? window.GhirasTangga.create(el) : null;
+      stage.replaceChildren(el('div', { class: 'g-table' + (panels.length > 1 ? ' is-duo' : '') + (TEAM ? ' is-team' : '') + (RACE ? ' is-race' : '') }, race ? race.node : hud, ...panels.map((p) => p.node)), count);
+      view = { kind: 'playing', hud, count, panels, race, mosque: TEAM ? mosque(hud) : null, tick: setInterval(tick, 200) };
       clock.hidden = false;
       tick();
     }
@@ -183,7 +185,7 @@
     const wait = startsAt - performance.now();
     if (LIVE) view.papan.tick();
     const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000));
-    const shown = Math.min(left, 240);
+    const shown = Math.min(left, RACE ? 480 : 240);
     clock.lastElementChild.textContent = `${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, '0')}`;
     clock.lastElementChild.classList.toggle('is-low', left <= 30);
     view.count.hidden = wait <= 0;
@@ -191,6 +193,7 @@
     else if (!view.begun) { view.begun = true; view.panels.forEach((p) => p.ask()); view.papan?.begin(); }
   }
   function hud() {
+    if (RACE) { view.race.update(state); return; }
     if (TEAM) { view.mosque(state.bricks, state.total); return; }
     view.hud.replaceChildren(...state.players.map((p) => el('div', { class: 'g-score' + (p.mine ? ' is-me' : '') + (p.here ? '' : ' is-away') }, el('span', { class: 'e', textContent: p.avatar }),
       el('span', { class: 'min-w-0' }, el('b', { class: 'd-block text-truncate', textContent: p.name }), el('small', { textContent: p.done ? 'Selesai' : `Soalan ${Math.min(p.answered + 1, TOTAL_Q)}/${TOTAL_Q}` })), el('span', { class: 'pts', textContent: p.score }))));
@@ -201,16 +204,26 @@
     const body = el('div', { class: 'g-turn-body' });
     const head = el('div', { class: 'g-turn-head' });
     const node = el('section', { class: 'g-turn', 'aria-label': me.name }, head, body);
-    let q = null, busy = false, resting = false, alarm = null;
+    let q = null, busy = false, resting = false, alarm = null, round = RACE ? state.board.n : 0;
     const say = (icon, text) => body.replaceChildren(el('div', { class: 'g-turn-note' }, el('div', { class: 'e', textContent: icon }), el('div', { textContent: text })));
 
     function sync(m) {
       const was = me;
       me = m;
-      head.replaceChildren(...[duo && el('b', { textContent: `${m.avatar} ${m.name}` }), el('span', { class: 'small', textContent: TEAM ? (m.need ? `${m.need} bata lagi untuk bahagian kamu` : '✅ Bahagian kamu cukup') : `${m.correct} betul` })].filter(Boolean));
+      head.replaceChildren(...[duo && el('b', { textContent: `${m.avatar} ${m.name}` }), el('span', { class: 'small', textContent: RACE ? `Petak ${state.board.pos[m.id]} · ${m.correct} betul` : TEAM ? (m.need ? `${m.need} bata lagi untuk bahagian kamu` : '✅ Bahagian kamu cukup') : `${m.correct} betul` })].filter(Boolean));
       if (TEAM && resting && m.build && !was.build) ask();
+      if (!RACE) return;
+      if (state.board.n !== round) { // semua buah bergerak, kemudian soalan pusingan baharu dibuka
+        round = state.board.n;
+        clearTimeout(alarm);
+        q?.buttons.forEach((b) => { b.disabled = true; });
+        q = null;
+        body.querySelector('.g-tunggu')?.remove();
+        if (!state.board.over) setTimeout(ask, state.board.opens_in + 50);
+      }
     }
     async function ask() {
+      if (RACE && busy && state.status === 'playing') { setTimeout(ask, 300); return; }
       if (busy || state.status !== 'playing') return;
       if (me.done) { say('🏁', 'Selesai! Tunggu yang lain sekejap.'); return; }
       if (TEAM && !me.build) { resting = true; say('💪', 'Bahagian kamu siap. Beri semangat kepada yang lain!'); return; }
@@ -221,13 +234,15 @@
       busy = false;
       if (d.question) show(d.question);
       else if (d.wait) setTimeout(ask, d.wait + 50);
+      else if (RACE && state.status === 'playing' && state.board.ready.includes(me.id)) say('⏳', 'Tunggu yang lain menjawab…'); // halaman dimuat semula
       else if (state.status === 'playing') setTimeout(ask, 800);
     }
     function show(x) {
       q = x;
       const opts = x.o.map((t, i) => el('button', { type: 'button', class: 'g-opt' + (x.oar ? ' is-ar' : ''), textContent: t, lang: x.oar ? 'ar' : '', dir: x.oar ? 'rtl' : 'auto', onclick: () => pick(i) }));
       const bar = x.left === null ? null : el('div', { class: 'g-fuse' }, el('i'));
-      body.replaceChildren(...[bar, el('div', { class: 'small text-muted', textContent: x.ask }),
+      body.replaceChildren(...[bar, x.jump && el('div', { class: `g-khas is-${x.jump}`, textContent: x.jump === 'up' ? `Soalan tangga! Betul: naik ke petak ${x.to}` : `🐍 Soalan ular! Salah: turun ke petak ${x.to}` }),
+        el('div', { class: 'small text-muted', textContent: x.ask }),
         el('div', { class: 'g-soal' + (x.ar ? ' is-ar' : '') + (x.q.length > 28 ? ' is-long' : ''), textContent: x.q, lang: x.ar ? 'ar' : '', dir: x.ar ? 'rtl' : 'auto' }), el('div', { class: 'g-opts' }, ...opts)].filter(Boolean));
       q.buttons = opts;
       if (bar) {
@@ -252,12 +267,21 @@
       try { d = await insist({ action: 'answer', player: me.id, n: mine.n, choice: i }); } catch (e) { d = {}; }
       q = null;
       busy = false;
-      if (!d.result) { if (state.status === 'playing') setTimeout(ask, 800); return; }
+      if (!d.result) { if (state.status === 'playing' && !RACE) setTimeout(ask, 800); return; }
       const r = d.result;
       mine.buttons[r.a]?.classList.add('is-right');
       if (!r.ok) mine.buttons[i]?.classList.add('is-wrong');
       body.append(el('div', { class: 'g-verdict' + (r.ok ? ' is-ok' : ''), role: 'status', textContent: r.ok ? (TEAM ? '🧱 Betul! Satu bata lagi' : '✅ Betul!') : r.late ? '⏰ Masa tamat' : 'Belum tepat. Lihat jawapan yang betul' }));
+      if (RACE) {
+        body.lastChild.textContent = raceVerdict(mine, r);
+        if (mine.n === round) body.append(el('div', { class: 'g-tunggu small text-muted', textContent: 'Tunggu yang lain menjawab…' }));
+        return;
+      }
       setTimeout(ask, r.ok ? 900 : TEAM ? 3000 : 2000);
+    }
+    function raceVerdict(x, r) {
+      if (r.ok) return x.jump === 'up' ? `✅ Betul! Naik tangga ke petak ${x.to}` : `✅ ${x.jump ? 'Terlepas daripada ular!' : 'Betul!'} Maju ${r.steps} petak`;
+      return `${r.late ? '⏰ Masa tamat.' : 'Belum tepat.'} ${x.jump === 'down' ? `Turun ke petak ${x.to}` : x.jump ? 'Belum dapat naik tangga' : 'Cuba lagi soalan seterusnya'}`;
     }
     sync(me);
     return { id: me.id, node, sync, ask };
@@ -308,7 +332,7 @@
     if (view?.kind === 'playing') {
       clearInterval(view.tick);
       if (LIVE) view.papan.update(state); else hud();
-      await sleep(1300); // beri masa melihat jawapan atau bata terakhir
+      await sleep(1300 + (view.race?.busy() ?? 0)); // beri masa melihat jawapan atau bata terakhir
     }
     clock.hidden = true;
     const wins = state.players.filter((p) => p.winner);
@@ -328,7 +352,12 @@
     } else {
       const happy = mine.some((p) => p.winner);
       parts.push(note(happy ? '🏆' : '🌱', !wins.length ? 'Permainan tamat' : wins.length > 1 ? 'Seri! Sama-sama hebat' : `${wins[0].name} menang!`, happy || !wins.length ? 'Alhamdulillah, usaha yang baik.' : 'Ucapkan tahniah kepada pemenang. Cuba lagi nanti!'),
-        el('div', { class: 'g-card' }, ...[...state.players].sort((a, b) => b.score - a.score).map((p) => el('div', { class: 'g-score' + (p.mine ? ' is-me' : '') }, el('span', { class: 'e', textContent: p.avatar }), el('b', { class: 'flex-grow-1', textContent: `${p.name}${p.winner ? ' 🏆' : ''}` }), el('span', { class: 'pts', textContent: p.score })))));
+        el('div', { class: 'g-card' }, ...[...state.players].sort((a, b) => b.score - a.score).map((p) => el('div', { class: 'g-score' + (p.mine ? ' is-me' : '') }, el('span', { class: 'e', textContent: p.avatar }), el('b', { class: 'flex-grow-1', textContent: `${p.name}${p.winner ? ' 🏆' : ''}` }), el('span', { class: 'pts', textContent: RACE ? `Petak ${p.score}` : p.score })))));
+      if (RACE) {
+        const papan = window.GhirasTangga.create(el);
+        papan.update(state);
+        parts.push(papan.node);
+      }
       if (WORDS) {
         const papan = papanBaharu();
         papan.update(state);

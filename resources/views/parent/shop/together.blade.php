@@ -3,7 +3,7 @@
 @php use App\Services\Together; use App\Services\Duel; use App\Services\WordMatch; $old = session()->hasOldInput(); @endphp
 <a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">🤝 Main bersama adik-beradik</h1>
-<p class="small text-muted">Penyertaan percuma dan hadiah datang daripada sistem, jadi GP anak yang kalah tidak berkurang. Hanya GP diberi, bukan XP, dan sasaran ganjaran tidak mengiranya. Dalam kuiz dan Bina Masjid, setiap anak menerima soalan mengikut umurnya. Masa bermain dikira dalam <a href="{{ route('parent.games') }}">had masa sehari</a>.</p>
+<p class="small text-muted">Penyertaan percuma dan hadiah datang daripada sistem, jadi GP anak yang kalah tidak berkurang. Hanya GP diberi, bukan XP, dan sasaran ganjaran tidak mengiranya. Dalam Kuiz Pantas, Dam Ular Ilmu dan Bina Masjid, setiap anak menerima soalan mengikut umurnya. Masa bermain dikira dalam <a href="{{ route('parent.games') }}">had masa sehari</a>.</p>
 
 <form method="post" action="{{ route('parent.together') }}" class="g-card" style="max-width:680px">
     @csrf

@@ -30,5 +30,6 @@
 @push('scripts')
 @if(\App\Services\Duel::is($r['game']))<script src="{{ asset_v('assets/js/permainan/papan.js') }}"></script>@endif
 @if(\App\Services\WordMatch::is($r['game']))<script src="{{ asset_v('assets/js/permainan/kata.js') }}"></script>@endif
+@if(\App\Services\SnakeQuiz::is($r['game']))<script src="{{ asset_v('assets/js/permainan/tangga.js') }}"></script>@endif
 <script src="{{ asset_v('assets/js/permainan/bersama.js') }}"></script>
 @endpush
