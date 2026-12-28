@@ -712,3 +712,34 @@ body.g-playing { padding-bottom: env(safe-area-inset-bottom); overscroll-behavio
 @media (prefers-reduced-motion: reduce) { .g-mosque .b, .g-mosque .siap { transition: none; } }
 /* Dua ruang menjawab pada telefon: beri semua ketinggian skrin kepada permainan */
 @media (max-width: 639px) { body:has(.is-duo) .g-topbar { display: none; } }
+
+/* Dam dan Catur */
+.g-pick.is-thirds { grid-template-columns: repeat(3, 1fr); gap: .5rem; } .g-pick.is-thirds label > span { padding: .6rem .3rem; } .g-pick input:disabled + span { opacity: .5; cursor: default; }
+.g-ajak .for-duel, .g-ajak:has([name="game"][value="dam"]:checked) .for-quiz, .g-ajak:has([name="game"][value="catur"]:checked) .for-quiz { display: none; }
+.g-ajak:has([name="game"][value="dam"]:checked) .for-duel, .g-ajak:has([name="game"][value="catur"]:checked) .for-duel { display: grid; }
+.g-duel { --papan: min(100%, 600px, max(260px, 100dvh - 290px)); display: grid; gap: .5rem; justify-items: center; } .g-card + .g-duel, .g-duel + .g-card { margin-top: .7rem; }
+.g-room:has(.g-duel) { max-width: 620px; }
+.g-side { display: flex; align-items: center; gap: .6rem; width: var(--papan); min-height: 52px; padding: .3rem .4rem .3rem .7rem; background: var(--bs-secondary-bg); border: 2px solid transparent; border-radius: 1rem; line-height: 1.2; }
+.g-side.is-turn { background: var(--g-mint); border-color: var(--g-emerald); } .g-side.is-away > :not(.g-clock) { opacity: .5; }
+.g-side .e { font-size: 1.6rem; } .g-side small { color: var(--g-muted); }
+.g-clock { padding: .2rem .7rem; border-radius: .7rem; background: var(--g-card); font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; } .g-clock.is-low { background: #fee2e2; color: #991b1b; }
+.g-pile { display: flex; height: 18px; } .g-pile .g-pc { width: 18px; margin-right: -7px; flex: none; } [data-bs-theme="dark"] .g-pile .is-b { fill: #64748b; stroke: #cbd5e1; }
+.g-board-wrap { position: relative; width: var(--papan); aspect-ratio: 1; }
+.g-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border: 3px solid #14532d; border-radius: .7rem; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.g-sq { position: relative; display: grid; place-items: center; padding: 0; border: 0; min-width: 0; min-height: 0; touch-action: manipulation; }
+.g-sq.is-light { background: #f3f0dc; } .g-sq.is-dark { background: #6f9f73; }
+.g-sq.is-last { box-shadow: inset 0 0 0 99px rgba(251, 191, 36, .38); } .g-sq.is-picked { box-shadow: inset 0 0 0 99px rgba(251, 191, 36, .75); }
+.g-sq.is-check { box-shadow: inset 0 0 0 99px rgba(239, 68, 68, .65); } .g-sq.is-able { box-shadow: inset 0 0 0 3px var(--g-gold); }
+.g-sq.is-free::after { content: ''; position: absolute; width: 34%; height: 34%; border-radius: 50%; background: rgba(15, 60, 40, .5); }
+.g-sq.is-prey::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid #dc2626; }
+.g-sq:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; z-index: 2; }
+.g-pc { position: relative; width: 92%; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.g-pc.is-w { fill: #fffdf5; stroke: #1f2937; } .g-pc.is-b { fill: #27323f; stroke: #0b1220; }
+.g-pc .g { fill: none; } .g-pc.is-b .g { stroke: #cbd5e1; } .g-pc.is-w .d { fill: #1f2937; } .g-pc.is-b .d { fill: #cbd5e1; stroke: none; } .g-pc .c { fill: var(--g-gold); stroke: #92400e; }
+.g-say { min-height: 1.5rem; font-weight: 800; text-align: center; } .g-say:empty, .g-tools:empty { display: none; }
+.g-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; min-height: 34px; } .g-tools .btn { white-space: nowrap; }
+.g-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; font-weight: 700; }
+.g-promo { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; background: rgba(15, 23, 42, .72); color: #fff; border-radius: .7rem; } .g-promo[hidden] { display: none; }
+.g-promo > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; } .g-promo-btn { width: 72px; padding: .3rem; border: 0; border-radius: .8rem; background: #a7c9a9; color: #14281b; font-weight: 700; }
+@media (max-height: 760px) { body:has(.g-duel) .g-topbar { display: none; } .g-duel { --papan: min(100%, 600px, max(260px, 100dvh - 240px)); } }
+@media (max-width: 379px) { .g-tools .btn { padding: .25rem .4rem; font-size: .75rem; } }

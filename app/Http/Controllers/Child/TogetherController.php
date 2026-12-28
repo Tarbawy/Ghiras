@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Child;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Duel;
 use App\Services\FamilyService;
+use App\Services\Games;
 use App\Services\Notices;
 use App\Services\QuizBank;
 use App\Services\Together;
@@ -29,7 +31,8 @@ class TogetherController extends Controller
         if (count(QuizBank::closedSirah($fid)) >= count(QuizBank::sirah())) {
             unset($topics['sirah']);
         }
-        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $topics, 'prizes' => Together::prizes($fid, $cid)]);
+        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $topics, 'prizes' => Together::prizes($fid, $cid),
+            'tie' => Together::tie($fid), 'room' => Games::forChild($fid, $cid)['room'] ?? 0]);
     }
 
     private function lobby(int $fid, int $cid): array
@@ -47,11 +50,13 @@ class TogetherController extends Controller
 
     public function create(Request $request)
     {
-        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['required', Rule::in(array_keys(QuizBank::TOPICS))]]);
-        return $this->enter(function () use ($d) {
+        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['nullable', Rule::in(array_keys(QuizBank::TOPICS))],
+            'minutes' => ['nullable', Rule::in(Duel::MINUTES)]]);
+        $topic = Duel::is($d['game']) ? 'm' . ($d['minutes'] ?? Duel::DEFAULT) : ($d['topic'] ?? 'campur');
+        return $this->enter(function () use ($d, $topic) {
             [$fid, $cid] = [Ctx::familyId(), Ctx::actorId()];
-            $room = Together::create($fid, $cid, $d['game'], $d['topic']);
-            $free = array_filter(array_column(Together::siblings($fid, $cid), 'id'), fn ($id) => !Together::blocked($fid, (int) $id));
+            $room = Together::create($fid, $cid, $d['game'], $topic);
+            $free = array_filter(array_column(Together::siblings($fid, $cid), 'id'), fn ($id) => !Together::blocked($fid, (int) $id, Together::length($d['game'], $topic)));
             Notices::children($fid, $free, 'together');
             return $room;
         });
@@ -84,13 +89,14 @@ class TogetherController extends Controller
         if (!$r || Ctx::viewing() || $r['status'] === 'cancelled') {
             return redirect()->route('child.together');
         }
-        return view('child.together.room', ['r' => $r, 'game' => Together::GAMES[$r['game']], 'topic' => QuizBank::TOPICS[$r['topic']],
+        return view('child.together.room', ['r' => $r, 'game' => Together::GAMES[$r['game']], 'topic' => Together::topicName($r),
             'siblings' => Together::siblings($fid, $cid), 'prizes' => Together::prizes($fid, $cid)]);
     }
 
     public function act(Request $request, int $room)
     {
-        $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer'])],
+        $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer', 'move', 'resign', 'draw'])],
+            'from' => 'nullable|integer|between:0,63', 'to' => 'nullable|integer|between:0,63', 'promo' => ['nullable', Rule::in(['q', 'r', 'b', 'n'])],
             'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,3']);
         return $this->json(fn () => Together::act(Ctx::familyId(), Ctx::actorId(), $room, $d));
     }
