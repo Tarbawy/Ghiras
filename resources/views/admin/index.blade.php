@@ -76,4 +76,40 @@
     </table>
     </div>
 </div>
+<div class="g-card" id="kata-laluan">
+    <div class="g-card-title">🔑 Kata laluan ibu bapa</div>
+    <p class="small text-muted">Untuk ibu bapa yang terlupa kata laluan. Tetapkan kata laluan sementara dan sampaikan secara peribadi. Peranti yang sedang log masuk ke akaun itu akan dilog keluar, dan pemiliknya diminta memilih kata laluan baharu selepas log masuk. Jika dia sudah 5 kali tersalah kata laluan, dia perlu menunggu 15 minit sebelum mencuba lagi.</p>
+    @foreach($families as $f)
+        @continue(empty($parents[$f['id']]))
+        <div class="small fw-semibold text-muted border-top pt-2 mt-2">{{ $f['name'] }}</div>
+        @foreach($parents[$f['id']] as $p)
+            @php $bag = $errors->getBag('reset' . $p['id']); @endphp
+            <div class="py-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-4">{{ $p['avatar'] }}</span>
+                    <div class="flex-grow-1" style="min-width:0">
+                        <div class="fw-semibold">{{ $p['name'] }} @if($p['must_change_password'])<span class="badge text-bg-warning">Belum ditukar</span>@endif</div>
+                        <div class="small text-muted text-break">{{ ucfirst($p['relation']) }} · {{ $p['email'] }}</div>
+                    </div>
+                </div>
+                @if($p['is_admin'])
+                    <div class="small text-muted mt-1">Akaun pentadbir: tukar kata laluan sendiri di Tetapan.</div>
+                @else
+                    <details class="mt-1" @if($bag->any()) open @endif>
+                        <summary class="small fw-semibold text-emerald" style="cursor:pointer">Tetapkan semula kata laluan</summary>
+                        <form method="post" action="{{ route('admin.password.reset', $p['id']) }}" class="mt-2" data-confirm="Tetapkan semula kata laluan {{ $p['name'] }}? Kata laluan lama tidak boleh digunakan lagi.">
+                            @csrf
+                            <label class="form-label small" for="pw{{ $p['id'] }}">Kata laluan sementara (min. 8 aksara)</label>
+                            <div class="d-flex gap-2">
+                                <input type="text" class="form-control @if($bag->any()) is-invalid @endif" id="pw{{ $p['id'] }}" name="password" required minlength="8" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false">
+                                <button class="btn btn-primary">Tetapkan</button>
+                            </div>
+                            @if($bag->any())<div class="small text-danger mt-1">{{ $bag->first() }}</div>@endif
+                        </form>
+                    </details>
+                @endif
+            </div>
+        @endforeach
+    @endforeach
+</div>
 @endsection

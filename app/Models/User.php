@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Pengguna sistem: pentadbir, ibu bapa (e-mel + kata laluan) atau anak (nama pengguna + PIN).
@@ -18,6 +19,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
         ];
@@ -26,5 +28,15 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->system_role === 'admin';
+    }
+
+    /**
+     * Pengguna yang sedang log masuk menukar kata laluannya sendiri. Peranti lain dilog keluar
+     * (AuthenticateSession membandingkan kata laluan); peranti ini kekal log masuk.
+     */
+    public function changePassword(string $password): void
+    {
+        $this->forceFill(['password' => $password, 'must_change_password' => false])->save();
+        Auth::login($this, request()->cookies->has(Auth::guard()->getRecallerName()));
     }
 }

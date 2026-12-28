@@ -10,6 +10,7 @@ use App\Http\Controllers\Child\QuranController as ChildQuranController;
 use App\Http\Controllers\Child\ReflectionController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\Parent\ActivityController;
 use App\Http\Controllers\Parent\ApprovalController;
@@ -55,6 +56,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
     Route::post('/tukar-profil', [AuthController::class, 'switchProfile'])->name('switch');
+
+    // Tukar kata laluan sementara yang ditetapkan oleh pentadbir
+    Route::get('/kata-laluan', [PasswordController::class, 'show'])->middleware('nostore')->name('password.change');
+    Route::post('/kata-laluan', [PasswordController::class, 'update'])->middleware(['nostore', 'throttle:10,1']);
 
     // Notifikasi pada peranti ini
     Route::middleware(['nostore', 'throttle:30,1'])->group(function () {
@@ -321,6 +326,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/keluarga', [AdminController::class, 'createFamily'])->name('family.create');
     Route::post('/keluarga-saya', [AdminController::class, 'enterFamily'])->name('family.enter');
     Route::post('/keluarga/{family}/status', [AdminController::class, 'toggleFamily'])->whereNumber('family')->name('family.toggle');
+    Route::post('/pengguna/{user}/kata-laluan', [AdminController::class, 'resetPassword'])->whereNumber('user')->name('password.reset');
     Route::get('/templat', [AdminController::class, 'templates'])->name('templates');
     Route::post('/templat', [AdminController::class, 'saveTemplate'])->name('templates.save');
     Route::post('/tetapan', [AdminController::class, 'settings'])->name('settings');

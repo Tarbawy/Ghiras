@@ -142,7 +142,6 @@ class SettingsController extends Controller
             if (!Hash::check($d['current_password'], $u->password)) {
                 return back()->with('danger', 'Kata laluan semasa tidak tepat.');
             }
-            $upd['password'] = Hash::make($d['new_password']);
         }
         if (!empty($d['pin'])) {
             $upd['pin_hash'] = Hash::make($d['pin']);
@@ -151,6 +150,9 @@ class SettingsController extends Controller
             $upd['pin_hash'] = null;
         }
         Sql::update('users', $upd, 'id = :id', ['id' => $u->id]);
+        if (!empty($d['new_password'])) {
+            $u->refresh()->changePassword($d['new_password']);
+        }
         Audit::log('account.update', 'user', $u->id);
         return back()->with('success', 'Akaun anda dikemas kini.');
     }

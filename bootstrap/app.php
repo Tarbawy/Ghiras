@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class, 'nostore' => \App\Http\Middleware\NoStore::class]);
+        // Sesi dan kuki "ingat saya" tamat apabila kata laluan akaun itu ditukar atau ditetapkan semula
+        $middleware->authenticateSessions();
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('anak', 'anak/*') ? route('kids.entry') : route('login'));
         $middleware->redirectUsersTo(fn () => \App\Support\Ctx::home());
         // Peranti keluarga: kuki kod keluarga tidak perlu disulitkan

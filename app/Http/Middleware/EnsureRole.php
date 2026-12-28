@@ -26,6 +26,12 @@ class EnsureRole
             $request->session()->invalidate();
             return redirect()->route('login')->with('danger', 'Akaun tidak aktif.');
         }
+        // Kata laluan sementara daripada pentadbir mesti ditukar sebelum mana-mana halaman dibuka
+        if ($user->must_change_password) {
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'error' => 'Tukar kata laluan sementara anda dahulu.'], 403)
+                : redirect()->route('password.change');
+        }
         if ($role === 'child' && Ctx::isParent() && session()->has('view_child')) {
             $child = FamilyService::child($fid, (int) session('view_child'));
             if ($child) {
