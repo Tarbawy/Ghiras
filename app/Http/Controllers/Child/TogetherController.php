@@ -9,6 +9,7 @@ use App\Services\FamilyService;
 use App\Services\Games;
 use App\Services\Notices;
 use App\Services\QuizBank;
+use App\Services\QuizQuestions;
 use App\Services\Together;
 use App\Support\Ctx;
 use Closure;
@@ -27,12 +28,13 @@ class TogetherController extends Controller
         if (!Together::available($fid, $cid)) {
             return redirect()->route('child.home');
         }
-        $topics = QuizBank::TOPICS;
-        if (count(QuizBank::closedSirah($fid)) >= count(QuizBank::sirah())) {
-            unset($topics['sirah']);
-        }
-        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $topics, 'prizes' => Together::prizes($fid, $cid),
+        return view('child.together.index', $this->lobby($fid, $cid) + ['topics' => $this->topics($fid, $cid), 'prizes' => Together::prizes($fid, $cid),
             'tie' => Together::tie($fid), 'room' => Games::forChild($fid, $cid)['room'] ?? 0]);
+    }
+
+    private function topics(int $fid, int $cid): array
+    {
+        return QuizBank::topicsFor($fid, age(FamilyService::child($fid, $cid)['birth_date'] ?? null));
     }
 
     private function lobby(int $fid, int $cid): array
@@ -50,7 +52,13 @@ class TogetherController extends Controller
 
     public function create(Request $request)
     {
-        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['nullable', Rule::in(array_keys(QuizBank::TOPICS))],
+        // Topik adik-beradik turut diterima: "Main sekali lagi" boleh ditekan oleh anak yang topik itu tidak disenaraikan untuk umurnya
+        [$fid, $cid] = [Ctx::familyId(), Ctx::actorId()];
+        $topics = $this->topics($fid, $cid);
+        foreach (Together::siblings($fid, $cid) as $c) {
+            $topics += $this->topics($fid, (int) $c['id']);
+        }
+        $d = $request->validate(['game' => ['required', Rule::in(array_keys(Together::GAMES))], 'topic' => ['nullable', Rule::in(array_keys($topics))],
             'minutes' => ['nullable', Rule::in(Duel::MINUTES)]]);
         $topic = Duel::is($d['game']) ? 'm' . ($d['minutes'] ?? Duel::DEFAULT) : ($d['topic'] ?? 'campur');
         return $this->enter(function () use ($d, $topic) {
@@ -97,7 +105,7 @@ class TogetherController extends Controller
     {
         $d = $request->validate(['action' => ['required', Rule::in(['poll', 'start', 'leave', 'next', 'answer', 'move', 'resign', 'draw'])],
             'from' => 'nullable|integer|between:0,63', 'to' => 'nullable|integer|between:0,63', 'promo' => ['nullable', Rule::in(['q', 'r', 'b', 'n'])],
-            'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,3']);
+            'player' => 'nullable|integer', 'n' => 'nullable|integer', 'choice' => 'nullable|integer|between:-1,' . QuizQuestions::MAX_OTHERS]);
         return $this->json(fn () => Together::act(Ctx::familyId(), Ctx::actorId(), $room, $d));
     }
 

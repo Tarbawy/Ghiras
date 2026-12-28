@@ -23,6 +23,10 @@
     <button class="btn btn-primary btn-lg w-100 mt-2">Simpan</button>
 </form>
 
+<a href="{{ route('parent.quiz') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body mt-3" style="max-width:680px">
+    <span class="fs-2">❓</span><span class="flex-grow-1"><b class="d-block">Soalan kuiz</b><span class="small text-muted">{{ $own ? num($own) . ' soalan keluarga.' : 'Tambah soalan sendiri.' }} Sunting, import, eksport dan semak soalan sirah.</span></span><i class="bi bi-chevron-right"></i>
+</a>
+
 <div class="g-section-title">📋 Permainan terkini</div>
 <div class="g-card" style="max-width:680px">
     @forelse($history as $r)
@@ -38,19 +42,4 @@
     @endforelse
 </div>
 
-<details class="g-card mt-3" style="max-width:680px" @if($closed) open @endif>
-    <summary class="fw-bold">🕌 Semak soalan sirah ({{ count($sirah) - count($closed) }} dibuka)</summary>
-    <p class="small text-muted mt-2">Buang tanda pada soalan yang tidak sesuai, kemudian simpan.</p>
-    <form method="post" action="{{ route('parent.together.sirah') }}">
-        @csrf
-        @foreach([1 => 'Hingga 9 tahun', 2 => '10 hingga 12 tahun', 3 => '13 tahun ke atas'] as $level => $label)
-        <div class="small fw-bold text-muted mt-3">{{ $label }}</div>
-        @foreach(array_filter($sirah, fn ($s) => $s[0] === $level) as $code => [, $q, $right])
-        <div class="form-check py-1"><input class="form-check-input" type="checkbox" name="open[]" value="{{ $code }}" id="sq-{{ $code }}" @checked(!in_array($code, $closed, true))>
-            <label class="form-check-label small" for="sq-{{ $code }}">{{ $q }} <b>{{ $right }}</b></label></div>
-        @endforeach
-        @endforeach
-        <button class="btn btn-primary w-100 mt-3">Simpan pilihan soalan</button>
-    </form>
-</details>
 @endsection

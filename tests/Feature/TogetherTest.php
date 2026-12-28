@@ -305,7 +305,8 @@ class TogetherTest extends TestCase
     public function test_parent_settings_and_sirah_review(): void
     {
         $form = ['on' => 1, 'from' => '09:00', 'until' => '20:00', 'cap' => 30, 'team' => 15, 'win' => 10, 'join' => 5];
-        $this->asParent()->get('/ibubapa/kedai/bersama')->assertOk()->assertSee('Semak soalan sirah');
+        $this->asParent()->get('/ibubapa/kedai/bersama')->assertOk()->assertSee('Soalan kuiz');
+        $this->get('/ibubapa/kedai/bersama/soalan')->assertOk()->assertSee('Semak soalan sirah');
         $this->post('/ibubapa/kedai/bersama', $form)->assertSessionHas('success');
         $this->assertSame(30, Settings::int($this->fid, 'party_cap'));
         $this->post('/ibubapa/kedai/bersama', ['team' => 9] + $form)->assertSessionHas('danger'); // misi bersama mesti memberi lebih

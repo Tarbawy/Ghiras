@@ -334,6 +334,12 @@ final class Together
         };
     }
 
+    /** Tambahan masa membaca bagi soalan yang panjang (saat). */
+    public static function reading(string $question): int
+    {
+        return min(8, intdiv(max(0, mb_strlen($question) - 60), 12));
+    }
+
     private static function ageOf(array $r, int $childId): ?int
     {
         return age(FamilyService::child((int) $r['family_id'], $childId)['birth_date'] ?? null);
@@ -364,7 +370,8 @@ final class Together
             $age = self::ageOf($r, $playerId);
             $used = self::decode($p['used']);
             $q = QuizBank::make((int) $r['family_id'], $playerId, $age, $r['topic'], (int) $p['answered'], $used)
-                + ['n' => (int) $p['answered'], 'at' => self::ms(), 'limit' => $r['game'] === 'kuiz' ? self::limit($age) : null];
+                + ['n' => (int) $p['answered'], 'at' => self::ms()];
+            $q['limit'] = $r['game'] === 'kuiz' ? self::limit($age) + self::reading($q['q']) : null;
             self::savePlayer($p, ['question' => json_encode($q, JSON_UNESCAPED_UNICODE), 'used' => json_encode([...array_values(array_diff($used, [$q['k']])), $q['k']], JSON_UNESCAPED_UNICODE)]);
         }
         return ['question' => ['player' => $playerId, 'left' => $q['limit'] ? max(0, $q['limit'] * 1000 - (self::ms() - $q['at'])) : null]
