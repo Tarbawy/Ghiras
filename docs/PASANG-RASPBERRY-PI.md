@@ -197,6 +197,8 @@ Kemudian dalam `.env`: `APP_URL=https://rpi4b.<tailnet>.ts.net/ghiras` → `php8
 
 Ghiras mengehadkan cubaan log masuk: 5 cubaan gagal bagi satu akaun/PIN dikunci 15 minit, dan setiap alamat IP dihadkan 20 cubaan seminit.
 
+**Terlupa kata laluan?** Pentadbir boleh menetapkan kata laluan sementara untuk ibu bapa di halaman Pentadbir → **Kata laluan ibu bapa**; pemiliknya diminta menukarnya selepas log masuk. Jika kata laluan pentadbir sendiri terlupa: `php8.6 artisan ghiras:admin emel.pentadbir@contoh.my` (akan minta kata laluan baharu).
+
 Untuk menutup akses awam Ghiras sahaja: `sudo tailscale funnel --https=443 --set-path=/ghiras off`.
 
 ## 7. Kemaskini selepas ini

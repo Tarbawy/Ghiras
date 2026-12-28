@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\ActivityForms;
 use App\Services\FamilyService;
 use App\Services\QuranText;
@@ -33,6 +34,11 @@ class AdminController extends Controller
         ];
         return view('admin.index', [
             'families' => $families, 'stats' => $stats,
+            'parents' => collect(Sql::all(
+                "SELECT m.family_id, m.relation, u.id, u.name, u.email, u.avatar, u.must_change_password, u.system_role = 'admin' AS is_admin
+                 FROM family_members m JOIN users u ON u.id = m.user_id
+                 WHERE m.role = 'parent' ORDER BY m.id"
+            ))->groupBy('family_id'),
             'allowRegistration' => Settings::get(null, 'allow_registration', '1') === '1',
             'envRegistration' => (bool) config('ghiras.allow_registration'),
             'myFamily' => FamilyService::parentFamilyOf((int) auth()->id()),
@@ -86,6 +92,23 @@ class AdminController extends Controller
         Sql::update('families', ['is_active' => $f['is_active'] ? 0 : 1], 'id = :id', ['id' => $family]);
         Audit::log('admin.family.toggle', 'family', $family);
         return back()->with('success', $f['is_active'] ? "Keluarga {$f['name']} dinyahaktifkan." : "Keluarga {$f['name']} diaktifkan.");
+    }
+
+    /**
+     * Kata laluan sementara untuk ibu bapa yang terlupa. Pemiliknya mesti menukarnya selepas log masuk.
+     * Akaun pentadbir tidak termasuk: gunakan Tetapan, atau `ghiras:admin` pada pelayan.
+     */
+    public function resetPassword(Request $request, int $user)
+    {
+        $u = User::findOrFail($user);
+        $fid = Sql::value("SELECT family_id FROM family_members WHERE user_id = ? AND role = 'parent'", [$user]);
+        abort_unless($fid, 404);
+        abort_if($u->isAdmin(), 403);
+        $data = $request->validateWithBag("reset$user", ['password' => 'required|string|min:8|max:200'], [], ['password' => 'kata laluan sementara']);
+        $u->forceFill(['password' => $data['password'], 'must_change_password' => true])->save();
+        Audit::log('admin.password.reset', 'user', $user, ['family_id' => (int) $fid]);
+        return redirect()->route('admin.home')
+            ->with('success', "Kata laluan sementara untuk {$u->name} telah ditetapkan. Sampaikan kepadanya secara peribadi; dia akan diminta menukarnya selepas log masuk.");
     }
 
     public function templates()

@@ -32,7 +32,7 @@ Artisan::command('ghiras:admin {email} {--name=Pentadbir} {--password=}', functi
     }
     $existing = DB::table('users')->where('email', mb_strtolower($email))->first();
     if ($existing) {
-        DB::table('users')->where('id', $existing->id)->update(['system_role' => 'admin', 'password' => Hash::make($password)]);
+        DB::table('users')->where('id', $existing->id)->update(['system_role' => 'admin', 'password' => Hash::make($password), 'must_change_password' => 0]);
         $this->info("Akaun {$email} kini pentadbir sistem.");
     } else {
         Sql::insert('users', ['name' => $this->option('name'), 'email' => mb_strtolower($email), 'password' => Hash::make($password), 'system_role' => 'admin']);
