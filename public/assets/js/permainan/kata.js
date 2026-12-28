@@ -145,7 +145,7 @@
         return;
       }
       const left = B.hints[B.turn];
-      tools.replaceChildren(put.size ? btn('↩️ Kosongkan', () => { put.clear(); held = null; cursor = null; told = ''; again(); }) : btn('🔀 Acak', () => { shuffle(); again(); }),
+      tools.replaceChildren(put.size ? btn('↩️ Buang', () => { put.clear(); held = null; cursor = null; told = ''; again(); }) : btn('🔀 Acak', () => { shuffle(); again(); }),
         btn('🔁 Tukar', () => { put.clear(); held = null; swapping = new Set(); told = ''; again(); }),
         btn(`💡 ${left}`, () => { put.clear(); act({ action: 'hint' }); }, 'btn-light border', !left || !!B.hint || busy),
         btn('🌱 Tanam', plant, 'btn-gold', !put.size || busy));
