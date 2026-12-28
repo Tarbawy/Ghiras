@@ -411,4 +411,51 @@ class GhirasFlowTest extends TestCase
         $this->post("/ibubapa/markah/$other/batal")->assertNotFound();
         $this->assertSame(20, Progress::totals($b)['gp']);
     }
+
+    public function test_edit_activity_shows_and_updates_assigned_children(): void
+    {
+        $f = $this->registerFamily();
+        $ali = $this->addChild('Ali', 'ali');
+        $siti = $this->addChild('Siti', 'siti');
+        $adik = $this->addChild('Adik', 'adik');
+        $form = ['name' => 'Solat Dhuha', 'icon' => '🌟', 'domain_id' => DB::table('domains')->where('family_id', $f['fid'])->value('id'),
+            'kind' => 'scheduled', 'points' => 10, 'verification' => 'self'];
+        $this->post('/ibubapa/amalan/baru', $form + ['assign' => [$ali, $adik]])->assertSessionHasNoErrors();
+        $id = $this->activityId($f['fid'], 'Solat Dhuha');
+        $url = "/ibubapa/amalan/$id/edit";
+        $row = fn (int $c) => DB::table('activity_assignments')->where(['activity_id' => $id, 'child_id' => $c])->first();
+        $checked = function () use ($url) {
+            preg_match_all('/<input[^>]*name="assign\[\]" value="(\d+)"[^>]*\schecked/', $this->get($url)->assertOk()->getContent(), $m);
+            return array_map('intval', $m[1]);
+        };
+        $this->assertEqualsCanonicalizing([$ali, $adik], $checked());
+        $this->get($url)->assertSee('Siti');
+
+        // Tersilap sasaran: Ali ditukar kepada Siti. Adik dinyahaktifkan, jadi tidak dipaparkan dan tidak disentuh.
+        DB::table('activity_assignments')->where(['activity_id' => $id, 'child_id' => $ali])->update(['days_mask' => 3, 'target_qty' => 4]);
+        DB::table('users')->where('id', $adik)->update(['is_active' => 0]);
+        $this->post($url, $form + ['assign_shown' => [$ali, $siti], 'assign' => [$siti]])->assertSessionHasNoErrors();
+        $this->assertSame([0, 1, 1], [(int) $row($ali)->is_active, (int) $row($siti)->is_active, (int) $row($adik)->is_active]);
+        $this->assertSame([$siti], $checked());
+
+        // Dipilih semula: hari dan sasaran kuantiti asal kekal
+        $this->post($url, $form + ['assign_shown' => [$ali, $siti], 'assign' => [$ali, $siti]]);
+        $this->assertSame([1, 3, 4], [(int) $row($ali)->is_active, (int) $row($ali)->days_mask, (int) $row($ali)->target_qty]);
+
+        // Borang tanpa senarai anak tidak mengubah penetapan; semua anak boleh dibuang
+        $this->post($url, $form);
+        $this->assertSame([$ali, $siti], $checked());
+        $this->post($url, $form + ['assign_shown' => [$ali, $siti]]);
+        $this->assertSame([], $checked());
+
+        // Anak keluarga lain tidak boleh ditetapkan
+        $this->post('/keluar');
+        $this->registerFamily('lain@contoh.my', 'Keluarga Lain');
+        $other = $this->addChild('Umar', 'umar');
+        $this->post($url, $form + ['assign_shown' => [$other], 'assign' => [$other]])->assertNotFound();
+        $this->post('/keluar');
+        $this->post('/masuk', ['email' => 'ayah@contoh.my', 'password' => 'rahsia123']);
+        $this->post($url, $form + ['assign_shown' => [$other], 'assign' => [$other]])->assertRedirect(route('parent.activities'));
+        $this->assertNull($row($other));
+    }
 }

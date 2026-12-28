@@ -45,8 +45,20 @@ class ActivityController extends Controller
             'activity' => null,
             'preset' => $preset ? $preset + ['form_type' => $type, 'domain_id' => array_column(FamilyService::domains($fid), 'id', 'code')[$preset['domain']] ?? null] : [],
             'domains' => FamilyService::domains($fid),
-            'children' => array_filter(FamilyService::children($fid), fn ($c) => $c['is_active']),
+            'children' => $this->activeChildren($fid),
+            'assigned' => null,
         ]);
+    }
+
+    private function activeChildren(int $fid): array
+    {
+        return array_values(array_filter(FamilyService::children($fid), fn ($c) => $c['is_active']));
+    }
+
+    /** Anak yang sedang ditetapkan amalan ini. */
+    private function assignedIds(int $activityId): array
+    {
+        return array_map('intval', array_column(Sql::all('SELECT child_id FROM activity_assignments WHERE activity_id = ? AND is_active = 1', [$activityId]), 'child_id'));
     }
 
     private function validated(Request $request): array
@@ -92,7 +104,8 @@ class ActivityController extends Controller
         $fid = Ctx::familyId();
         $a = FamilyService::activity($fid, $activity);
         abort_unless($a, 404);
-        return view('parent.activities.form', ['activity' => $a, 'domains' => FamilyService::domains($fid), 'children' => []]);
+        return view('parent.activities.form', ['activity' => $a, 'domains' => FamilyService::domains($fid),
+            'children' => $this->activeChildren($fid), 'assigned' => $this->assignedIds($activity)]);
     }
 
     public function update(Request $request, int $activity)
@@ -100,9 +113,36 @@ class ActivityController extends Controller
         $fid = Ctx::familyId();
         abort_unless(FamilyService::activity($fid, $activity), 404);
         $d = $this->validated($request);
-        Sql::update('activities', $d, 'id = :id AND family_id = :fid', ['id' => $activity, 'fid' => $fid]);
+        Sql::transaction(function () use ($request, $fid, $activity, $d) {
+            Sql::update('activities', $d, 'id = :id AND family_id = :fid', ['id' => $activity, 'fid' => $fid]);
+            $this->syncChildren($request, $fid, $activity);
+        });
         Audit::log('activity.update', 'activity', $activity);
         return redirect()->route('parent.activities')->with('success', 'Amalan dikemas kini. Perubahan mata hanya berkuat kuasa untuk rekod baharu.');
+    }
+
+    /**
+     * Selaraskan sasaran anak. Hanya anak yang dipaparkan dalam borang (assign_shown) disentuh, dan
+     * penetapan dimatikan (bukan dipadam) supaya hari dan sasaran kuantitinya kekal jika dipilih semula.
+     */
+    private function syncChildren(Request $request, int $fid, int $activityId): void
+    {
+        $on = array_map('intval', (array) $request->input('assign', []));
+        $shown = array_map('intval', (array) $request->input('assign_shown', []));
+        $current = $this->assignedIds($activityId);
+        foreach ($this->activeChildren($fid) as $c) {
+            $cid = (int) $c['id'];
+            $want = in_array($cid, $on, true);
+            if (!in_array($cid, $shown, true) || $want === in_array($cid, $current, true)) {
+                continue;
+            }
+            $existing = Sql::value('SELECT id FROM activity_assignments WHERE activity_id = ? AND child_id = ?', [$activityId, $cid]);
+            if ($existing) {
+                Sql::update('activity_assignments', ['is_active' => $want ? 1 : 0], 'id = :id', ['id' => $existing]);
+            } else {
+                Sql::insert('activity_assignments', ['family_id' => $fid, 'activity_id' => $activityId, 'child_id' => $cid]);
+            }
+        }
     }
 
     public function toggle(int $activity)
