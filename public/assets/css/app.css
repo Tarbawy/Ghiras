@@ -717,6 +717,15 @@ body.g-playing { padding-bottom: env(safe-area-inset-bottom); overscroll-behavio
 .g-pick.is-thirds { grid-template-columns: repeat(3, 1fr); gap: .5rem; } .g-pick.is-thirds label > span { padding: .6rem .3rem; } .g-pick input:disabled + span { opacity: .5; cursor: default; }
 .g-ajak .for-duel, .g-ajak .for-words, .g-ajak:has([name="game"]:is([value="dam"], [value="catur"], [value="kata"]):checked) .for-quiz { display: none; }
 .g-ajak:has([name="game"]:is([value="dam"], [value="catur"]):checked) .for-duel, .g-ajak:has([name="game"][value="kata"]:checked) .for-words { display: grid; }
+/* Skrin ibu bapa: cara bermain bagi permainan yang dipilih, dan umur soalan (tiada kaitan dengan dam dan catur) */
+.g-ajak .for-game { display: none; }
+.g-ajak:has([name="game"][value="masjid"]:checked) .for-masjid,
+.g-ajak:has([name="game"][value="kuiz"]:checked) .for-kuiz,
+.g-ajak:has([name="game"][value="damular"]:checked) .for-damular,
+.g-ajak:has([name="game"][value="kata"]:checked) .for-kata,
+.g-ajak:has([name="game"][value="dam"]:checked) .for-dam,
+.g-ajak:has([name="game"][value="catur"]:checked) .for-catur { display: block; }
+.g-ajak:has([name="game"]:is([value="dam"], [value="catur"]):checked) .for-age { display: none; }
 .g-duel { --papan: min(100%, 600px, max(260px, 100dvh - 290px)); display: grid; gap: .5rem; justify-items: center; } .g-card + .g-duel, .g-duel + .g-card { margin-top: .7rem; }
 .g-room:has(.g-duel) { max-width: 620px; }
 .g-side { display: flex; align-items: center; gap: .6rem; width: var(--papan); min-height: 52px; padding: .3rem .4rem .3rem .7rem; background: var(--bs-secondary-bg); border: 2px solid transparent; border-radius: 1rem; line-height: 1.2; }

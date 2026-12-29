@@ -1,7 +1,7 @@
 @php
     $links = match($nav) {
         'parent' => [
-            ['parent.home', 'house-heart', 'Utama', ['parent.home', 'parent.garden', 'parent.reports', 'parent.messages'], false, 'house-heart-fill'],
+            ['parent.home', 'house-heart', 'Utama', ['parent.home', 'parent.garden', 'parent.reports', 'parent.messages', 'parent.play*'], false, 'house-heart-fill'],
             ['parent.children', 'people', 'Anak', ['parent.children*', 'parent.reports.show', 'parent.boarding*'], false, 'people-fill'],
             ['parent.points', 'plus-lg', 'Markah', ['parent.points*', 'parent.recovery*'], true, 'plus-lg'],
             ['parent.approvals', 'patch-check', 'Sahkan', ['parent.approvals*', 'parent.quran*', 'parent.hadith*'], false, 'patch-check-fill'],

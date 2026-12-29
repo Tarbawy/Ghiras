@@ -29,6 +29,7 @@ final class Settings
         'party_team'         => '12',  // GP setiap anak apabila misi bersama berjaya
         'party_win'          => '8',   // GP pemenang perlawanan
         'party_join'         => '3',   // GP anak yang menyertai dengan bersungguh-sungguh
+        'party_closed'       => '',    // kod permainan bersama yang ditutup untuk anak, dipisahkan koma
         'quiz_sirah_off'     => '',    // kod soalan sirah yang ditutup, dipisahkan koma
     ];
 

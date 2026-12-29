@@ -54,6 +54,7 @@
     <button class="btn btn-primary btn-lg w-100">Hantar</button>
 </form>
 
+<p class="small text-muted mt-2 mb-0">🎮 Mahu memberi ganjaran selain GP? <a href="{{ route('parent.playtime') }}">Anugerahkan masa main bersama</a>.</p>
 @unless($deductions)
     <p class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Fungsi potongan mata dimatikan. Ia boleh diaktifkan di <a href="{{ route('parent.settings') }}">Tetapan</a> jika perlu.</p>
 @endunless

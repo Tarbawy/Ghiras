@@ -111,15 +111,16 @@
     if (view?.kind !== 'waiting') {
       const list = el('div', { class: 'g-seats' });
       const action = el('div', { class: 'd-grid gap-2 my-3' });
+      const call = box.dataset.call && el('button', { type: 'button', class: 'btn btn-outline-primary w-100 mb-3', textContent: '📣 Panggil ayah atau ibu', onclick: callParents });
       const share = box.querySelector('[data-share-form]').content.cloneNode(true).firstElementChild;
       share.querySelector('form').addEventListener('submit', join);
       stage.replaceChildren(el('div', { class: 'g-card' }, el('ul', { class: 'mb-0 ps-3' }, box.querySelector('[data-how]').content.cloneNode(true))),
-        el('div', { class: 'g-section-title', textContent: 'Siapa sudah sedia?' }), list, action, share);
-      view = { kind: 'waiting', list, action, share };
+        el('div', { class: 'g-section-title', textContent: 'Siapa sudah sedia?' }), list, action, ...(call ? [call] : []), share);
+      view = { kind: 'waiting', list, action, share, call };
     }
     const here = state.players.filter((p) => p.here);
     view.list.replaceChildren(...state.players.map((p) => el('div', { class: 'g-seat' + (p.here ? '' : ' is-away') }, el('span', { class: 'e', textContent: p.avatar }), el('b', { textContent: p.name }), el('small', { textContent: p.here ? 'Sedia' : 'Terputus' }))),
-      ...(state.players.length < 2 ? [el('div', { class: 'g-seat is-empty' }, el('span', { class: 'e', textContent: '…' }), el('b', { textContent: 'Menunggu' }), el('small', { textContent: 'adik-beradik' }))] : []));
+      ...(state.players.length < 2 ? [el('div', { class: 'g-seat is-empty' }, el('span', { class: 'e', textContent: '…' }), el('b', { textContent: 'Menunggu' }), el('small', { textContent: box.dataset.call ? 'kawan bermain' : 'anak' }))] : []));
     const key = `${state.host}-${here.length > 1}`;
     if (view.key !== key) {
       view.key = key;
@@ -127,10 +128,21 @@
         ? el('button', { type: 'button', class: 'btn btn-gold btn-lg', disabled: here.length < 2, textContent: here.length < 2 ? 'Menunggu seorang lagi…' : 'Mula sekarang', onclick: begin })
         : el('p', { class: 'text-center text-muted mb-0', textContent: 'Tunggu sebentar. Permainan akan dimulakan oleh yang mengajak.' }));
     }
+    if (view.call) view.call.hidden = !state.host || state.players.length >= Number(box.dataset.max);
     // Satu peranti untuk paling ramai dua orang
     view.share.hidden = state.me.length > 1 || state.players.length >= Number(box.dataset.max);
     view.share.querySelectorAll('[data-sib]').forEach((l) => { l.hidden = state.players.some((p) => String(p.id) === l.dataset.sib); });
     if (![...view.share.querySelectorAll('[data-sib]')].some((l) => !l.hidden)) view.share.hidden = true;
+  }
+  async function callParents(e) {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      const r = await fetch(box.dataset.call, { method: 'POST', headers, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      window.ghirasToast?.((await r.json()).sent ? 'Ayah dan ibu sudah diberitahu. Tunggu sebentar ya!' : 'Beritahu ayah atau ibu supaya membuka Main bersama di telefon mereka.', 'success');
+      setTimeout(() => { b.disabled = false; }, 30000);
+    } catch (err) { window.ghirasToast?.('Belum dapat memanggil. Cuba lagi.', 'warning'); b.disabled = false; }
   }
   async function begin(e) {
     const b = e.currentTarget;
@@ -364,8 +376,9 @@
         parts.push(papan.node);
       }
     }
-    if (Number(box.dataset.cap)) {
-      parts.push(el('div', { class: 'g-card' }, ...mine.map((p) => el('div', { class: 'd-flex align-items-center gap-2 py-1' }, el('span', { class: 'fs-4', textContent: p.avatar }), el('span', { class: 'flex-grow-1 small', textContent: p.gp ? p.name
+    const paid = mine.filter((p) => 'gp' in p); // ibu bapa tidak menerima GP
+    if (Number(box.dataset.cap) && paid.length) {
+      parts.push(el('div', { class: 'g-card' }, ...paid.map((p) => el('div', { class: 'd-flex align-items-center gap-2 py-1' }, el('span', { class: 'fs-4', textContent: p.avatar }), el('span', { class: 'flex-grow-1 small', textContent: p.gp ? p.name
         : p.effort ? `${p.name}: GP permainan untuk hari ini sudah penuh` : `${p.name}: ${WORDS ? `tanam sekurang-kurangnya ${box.dataset.effort} kata` : DUEL ? `main sekurang-kurangnya ${box.dataset.effort} langkah` : `jawab sekurang-kurangnya ${box.dataset.effort} soalan dengan betul`} untuk mendapat GP` }), p.gp ? el('b', { class: 'text-gold g-pop', textContent: `🪙 +${p.gp} GP` }) : null))));
     }
     stage.replaceChildren(...parts, el('div', { class: 'd-grid gap-2 mt-3' }, el('button', { type: 'button', class: 'btn btn-gold btn-lg', textContent: 'Main sekali lagi', onclick: () => box.querySelector('[data-again]').submit() }), back()));

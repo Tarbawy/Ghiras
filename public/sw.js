@@ -1,5 +1,5 @@
 /* Ghiras service worker: cache aset statik, skrin luar talian, penghantaran rekod yang tertangguh dan notifikasi. */
-const VERSION = 'ghiras-v0.17.0';
+const VERSION = 'ghiras-v0.18.0';
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const BASE = new URL(self.registration.scope).pathname;
