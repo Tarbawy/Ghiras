@@ -282,4 +282,12 @@ class GamesTest extends TestCase
         $this->assertSame(70, $this->gp());
         $this->asChild($this->ali)->post("/ibubapa/kedai/permainan/sesi/$id/batal")->assertRedirect('/anak');
     }
+
+    /** Papan Dam dan Catur pernah menimpa .g-board milik Sudoku, Ular dan 2048: satu nama asas, satu takrifan. */
+    public function test_css_base_classes_are_defined_only_once(): void
+    {
+        preg_match_all('/^\.(g-[a-z0-9-]+) \{/m', file_get_contents(public_path('assets/css/app.css')), $m);
+        $this->assertNotEmpty($m[1]);
+        $this->assertSame([], array_keys(array_filter(array_count_values($m[1]), fn ($n) => $n > 1)));
+    }
 }
