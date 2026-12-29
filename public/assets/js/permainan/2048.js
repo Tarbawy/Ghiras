@@ -9,7 +9,7 @@
     const scoreEl = el('span', { class: 'g-chip g-chip-emerald' });
     const bestEl = el('span', { class: 'g-chip g-chip-gold' });
     const layer = el('div', { class: 'g-2048-tiles' });
-    const board = el('div', { class: 'g-board g-2048' }, ...Array.from({ length: N * N }, () => el('i')), layer);
+    const board = el('div', { class: 'g-solo g-2048' }, ...Array.from({ length: N * N }, () => el('i')), layer);
     stage.append(el('div', { class: 'g-play-head' }, el('span', { class: 'd-flex gap-1' }, scoreEl, bestEl), sure('Mula semula', fresh)), board,
       el('p', { class: 'small text-muted text-center mt-2 mb-0', textContent: 'Kumpulkan nombor besar di satu penjuru.' }));
 

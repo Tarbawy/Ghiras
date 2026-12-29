@@ -14,7 +14,7 @@
     const bestEl = el('span', { class: 'g-chip g-chip-gold' });
     const canvas = el('canvas', { class: 'g-snake', role: 'img', 'aria-label': 'Papan permainan ular' });
     const hint = el('div', { class: 'g-snake-hint', textContent: 'Leret untuk mula' });
-    const board = el('div', { class: 'g-board' }, canvas, hint);
+    const board = el('div', { class: 'g-solo' }, canvas, hint);
     const pad = el('div', { class: 'g-dpad' }, ...[['up', 'Atas'], ['left', 'Kiri'], ['down', 'Bawah'], ['right', 'Kanan']].map(([d, t]) =>
       el('button', { type: 'button', class: 'is-' + d, 'aria-label': t, onpointerdown: (e) => { e.preventDefault(); turn(d); }, onclick: (e) => { if (e.detail === 0) turn(d); } },
         el('i', { class: `bi bi-caret-${d}-fill` }))));

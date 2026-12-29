@@ -48,14 +48,14 @@
 
     const cells = Array.from({ length: 81 }, (_, i) => el('button', { type: 'button', tabIndex: -1, onclick: () => pick(i) }));
     const grid = el('div', { class: 'g-sudoku', role: 'group', 'aria-label': 'Papan sudoku' }, ...cells);
-    const board = el('div', { class: 'g-board' }, grid);
+    const board = el('div', { class: 'g-solo' }, grid);
     const digits = Array.from({ length: 9 }, (_, i) => el('button', { type: 'button', textContent: i + 1, onclick: () => enter(i + 1) }));
     const tool = (icon, text, fn) => el('button', { type: 'button', class: 'btn btn-light border', onclick: fn }, el('i', { class: `bi bi-${icon}` }), ' ' + text);
     const noteBtn = tool('pencil', 'Nota', () => { noting = !noting; paint(); });
     stage.append(
       el('div', { class: 'g-play-head' }, choice('Tahap', Object.fromEntries(Object.entries(LEVELS).map(([k, v]) => [k, v[0]])), level, (v) => { level = v; save('tahap', v); open(); }), sure('Baharu', fresh)),
       board, el('div', { class: 'g-digits' }, ...digits),
-      el('div', { class: 'g-tools' }, noteBtn, tool('eraser', 'Padam', () => enter(0)), tool('check2-circle', 'Semak', check)));
+      el('div', { class: 'g-sudoku-tools' }, noteBtn, tool('eraser', 'Padam', () => enter(0)), tool('check2-circle', 'Semak', check)));
 
     const keep = () => save('papan-' + level, p);
     function pick(i) { sel = i; paint(); }
