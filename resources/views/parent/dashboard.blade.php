@@ -12,6 +12,13 @@
 </div>
 
 @include('partials.notifikasi-ajak', ['kids' => false])
+@if($invite)
+<a href="{{ route('parent.play') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🎮</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">{{ $invite }} mengajak bermain bersama</span><span class="small text-muted">Sertai sebelum permainan bermula</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
 @foreach($waitingTalk as $w)
 <a href="{{ route('parent.children.feelings', $w['child_id']) }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">{{ \App\Services\Feelings::MOODS[$w['mood']][0] }}</span>
@@ -144,6 +151,11 @@
     <div class="col-md-6">
         <a href="{{ route('parent.shop') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
             <span style="font-size:2rem">🛍️</span><span><span class="fw-bold d-block text-body">Kedai GP</span><span class="small text-muted">Sediakan ganjaran yang ditebus anak dengan GP</span></span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{{ route('parent.play') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none h-100">
+            <span style="font-size:2rem">🤝</span><span><span class="fw-bold d-block text-body">Main bersama</span><span class="small text-muted">Bermain dengan anak, cuba setiap permainan dan beri masa bermain</span></span>
         </a>
     </div>
     <div class="col-md-6">

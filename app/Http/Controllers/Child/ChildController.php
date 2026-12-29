@@ -17,6 +17,7 @@ use App\Services\Missions;
 use App\Services\Muhasabah;
 use App\Services\Notices;
 use App\Services\OfflineSync;
+use App\Services\PlayGifts;
 use App\Services\Progress;
 use App\Services\ProofPhotos;
 use App\Services\QuranTasks;
@@ -71,6 +72,7 @@ class ChildController extends Controller
             'shop' => Shop::notice(Ctx::familyId(), (int) $c['id']),
             'games' => Games::forChild(Ctx::familyId(), (int) $c['id']),
             'together' => Together::available(Ctx::familyId(), (int) $c['id']),
+            'playGift' => Together::available(Ctx::familyId(), (int) $c['id']) ? PlayGifts::news((int) $c['id']) : null,
             'invite' => Together::invitation(Ctx::familyId(), (int) $c['id']),
             'badgeNews' => Badges::news(Ctx::familyId(), (int) $c['id'])]);
     }

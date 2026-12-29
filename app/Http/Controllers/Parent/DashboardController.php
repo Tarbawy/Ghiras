@@ -15,6 +15,7 @@ use App\Services\QuranTasks;
 use App\Services\Recovery;
 use App\Services\Rewards;
 use App\Services\Shop;
+use App\Services\Together;
 use App\Services\Tracker;
 use App\Support\Ctx;
 use App\Support\Sql;
@@ -51,6 +52,7 @@ class DashboardController extends Controller
             'quranWaiting' => QuranTasks::waitingCount($fid),
             'hadithWaiting' => Hadiths::waitingCount($fid),
             'shopWaiting' => Shop::waiting($fid),
+            'invite' => Together::invitation($fid, (int) auth()->id()),
             'family' => Ctx::family(),
         ]);
     }

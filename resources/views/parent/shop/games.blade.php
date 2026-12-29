@@ -3,7 +3,7 @@
 @php use App\Services\Games; $old = session()->hasOldInput(); @endphp
 <a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
 <h1 class="h4 my-2">🎮 Had masa bermain</h1>
-<p class="small text-muted">Had ini meliputi semua permainan dalam sehari. Harga, tempoh dan waktu setiap permainan ditetapkan pada itemnya dalam kedai. Bermain sendirian tidak memberi mata, dan permainan berhenti sendiri apabila masa tamat. <a href="{{ route('parent.together') }}">Permainan bersama adik-beradik</a> turut dikira dalam had ini.</p>
+<p class="small text-muted">Had ini meliputi semua permainan dalam sehari. Harga, tempoh dan waktu setiap permainan ditetapkan pada itemnya dalam kedai. Bermain sendirian tidak memberi mata, dan permainan berhenti sendiri apabila masa tamat. <a href="{{ route('parent.play') }}">Main bersama</a> turut dikira dalam had ini, kecuali <a href="{{ route('parent.playtime') }}">masa yang anda anugerahkan</a>.</p>
 <a href="{{ route('parent.shop.create', ['jenis' => 'permainan']) }}" class="btn btn-outline-primary mb-3"><i class="bi bi-plus-lg"></i> Tambah permainan ke kedai</a>
 
 <form method="post" action="{{ route('parent.games') }}" style="max-width:680px">

@@ -8,14 +8,17 @@ use App\Support\Sql as DB;
 use RuntimeException;
 
 /**
- * Permainan bersama adik-beradik: Kuiz Pantas, Dam Ular Ilmu, Taman Kata, Dam dan Catur (perlawanan), dan Bina Masjid (misi bersama).
+ * Permainan bersama adik-beradik dan ibu bapa: Kuiz Pantas, Dam Ular Ilmu, Taman Kata, Dam dan Catur (perlawanan), dan Bina Masjid (misi bersama).
  * Peraturan dan jam permainan papan berada dalam Duel, Taman Kata dalam WordMatch, dan Dam Ular Ilmu dalam SnakeQuiz; bilik, hadiah dan had masa di sini.
  *
  * Prinsip (dipersetujui dengan Ahmad):
  *  - Hadiah datang daripada sistem. GP anak yang kalah tidak sekali-kali diambil, dan penyertaan percuma supaya ia tidak menyerupai pertaruhan.
  *  - GP daripada permainan dihadkan setiap hari (party_cap); XP sentiasa 0, dan sasaran ganjaran (Rewards) tidak mengiranya.
  *  - Misi bersama memberi lebih GP daripada kemenangan, dan kemenangan lebih daripada penyertaan.
- *  - Masa bermain dikira dalam had minit sehari yang sama dengan permainan dalam kedai (Games).
+ *  - Masa bermain dikira dalam had minit sehari yang sama dengan permainan dalam kedai (Games), kemudian daripada masa anugerah (PlayGifts).
+ *  - Ibu bapa boleh menyertai atau mengajak, supaya anak yang tiada teman tetap boleh bermain. Mereka tiada had masa dan tidak menerima GP;
+ *    anak mendapat GP yang sama seperti bermain dengan adik-beradik. Lihat party_players.kind.
+ *  - Cubaan (is_trial): ibu bapa bermain dengan robot (TrialBot). Tiada GP, masa atau rekod, dan tidak kelihatan kepada anak.
  *  - Setiap anak menerima soalan mengikut umurnya sendiri (QuizBank), supaya adik berpeluang menang.
  *  - Tiada carta kemenangan: keputusan hanya bagi permainan itu. Dalam misi, sumbangan setiap anak tidak dibandingkan.
  *
@@ -36,6 +39,8 @@ final class Together
         'catur' => ['♟️', 'Catur', 'Perlawanan dua orang: perangkap raja lawan', ['Tekan buah kamu untuk melihat ke mana ia boleh bergerak.', 'Lindungi raja kamu. Jika raja diserang (syah), ia mesti diselamatkan.', 'Menang dengan syahmat, atau jika masa lawan habis.']],
     ];
 
+    /** Umur bagi soalan ibu bapa. */
+    private const ADULT = 40;
     public const MAX_PLAYERS = 6;
     /** Tempoh paling lama satu permainan (saat); anak perlu ada baki masa sebanyak ini dalam had sehari. */
     public const LENGTH = 240;
@@ -89,20 +94,43 @@ final class Together
     // ================== Kelayakan ==================
 
     /**
-     * Bolehkah anak ini bermain sekarang? null = boleh.
+     * Bolehkah anak (atau ibu bapa) ini bermain sekarang? null = boleh.
      * @param int $length tempoh permainan yang mahu dimainkan (saat)
      * @return string|null off (ditutup) | hours (luar waktu) | daily (had hari ini tidak cukup)
      */
     public static function blocked(int $familyId, int $childId, int $length = self::LENGTH): ?string
     {
-        $g = Settings::int($familyId, 'party_on') ? Games::forChild($familyId, $childId) : null;
+        $on = Settings::int($familyId, 'party_on') && Games::isOn($familyId) && self::openGames($familyId);
+        $room = $on ? self::room($familyId, $childId) : null;
         $now = now()->format('H:i');
         return match (true) {
-            !$g => 'off',
+            $room === null => 'off',
             $now < Settings::get($familyId, 'party_from') || $now >= Settings::get($familyId, 'party_until') => 'hours',
-            $g['room'] < $length => 'daily',
+            $room < $length => 'daily',
             default => null,
         };
+    }
+
+    public static function isParent(int $familyId, int $userId): bool
+    {
+        return in_array($userId, array_column(FamilyService::parents($familyId), 'id'));
+    }
+
+    /** Saat yang boleh dimainkan: baki had hari ini dan masa anugerah. Ibu bapa tiada had. null = tidak dibenarkan bermain. */
+    public static function room(int $familyId, int $userId): ?int
+    {
+        if (self::isParent($familyId, $userId)) {
+            return PHP_INT_MAX;
+        }
+        $daily = Games::forChild($familyId, $userId)['room'] ?? null;
+        $gift = PlayGifts::left($userId);
+        return $daily === null && !$gift ? null : (int) $daily + $gift;
+    }
+
+    /** Permainan yang dibuka oleh ibu bapa untuk anak. */
+    public static function openGames(int $familyId): array
+    {
+        return array_diff_key(self::GAMES, array_flip(explode(',', (string) Settings::get($familyId, 'party_closed'))));
     }
 
     public static function reason(int $familyId, string $why): string
@@ -120,10 +148,10 @@ final class Together
         return array_values(array_filter(FamilyService::children($familyId), fn ($c) => (int) $c['id'] !== $childId && $c['is_active'] && !Boarding::current((int) $c['id'])));
     }
 
-    /** Papar pautan permainan bersama? Tidak bagi anak tunggal atau jika ibu bapa menutupnya. */
+    /** Papar pautan permainan bersama? Anak tunggal pun boleh bermain dengan ibu bapanya. */
     public static function available(int $familyId, int $childId): bool
     {
-        return self::blocked($familyId, $childId) !== 'off' && self::siblings($familyId, $childId) !== [];
+        return self::blocked($familyId, $childId) !== 'off';
     }
 
     /** @return array{cap:int,team:int,win:int,join:int,today:int} */
@@ -144,7 +172,7 @@ final class Together
     public static function current(int $familyId, int $childId): ?array
     {
         $r = DB::one("SELECT r.*, p.via_id FROM party_rooms r JOIN party_players p ON p.room_id = r.id AND p.child_id = ?
-                      WHERE r.family_id = ? AND r.status IN ('waiting', 'playing') ORDER BY r.id DESC LIMIT 1", [$childId, $familyId]);
+                      WHERE r.family_id = ? AND r.is_trial = 0 AND r.status IN ('waiting', 'playing') ORDER BY r.id DESC LIMIT 1", [$childId, $familyId]);
         return $r && self::alive($r) ? $r : null;
     }
 
@@ -158,7 +186,7 @@ final class Together
     /** @return array<int,array> bilik yang menunggu pemain, dengan 'players' */
     public static function open(int $familyId): array
     {
-        $rooms = array_filter(DB::all("SELECT * FROM party_rooms WHERE family_id = ? AND status = 'waiting' ORDER BY id", [$familyId]), self::alive(...));
+        $rooms = array_filter(DB::all("SELECT * FROM party_rooms WHERE family_id = ? AND status = 'waiting' AND is_trial = 0 ORDER BY id", [$familyId]), self::alive(...));
         return array_map(fn ($r) => $r + ['players' => self::players((int) $r['id'])], array_values($rooms));
     }
 
@@ -191,7 +219,11 @@ final class Together
     /** @return array<int,array> id anak => pemain */
     private static function players(int $roomId): array
     {
-        return array_column(DB::all('SELECT p.*, u.name, u.avatar FROM party_players p JOIN users u ON u.id = p.child_id WHERE p.room_id = ? ORDER BY p.id', [$roomId]), null, 'child_id');
+        // Anak melihat "Ayah" atau "Ibu", bukan nama penuh
+        return array_column(DB::all("SELECT p.*, CASE m.relation WHEN 'ayah' THEN 'Ayah' WHEN 'ibu' THEN 'Ibu' ELSE u.name END AS name, u.avatar
+            FROM party_players p JOIN party_rooms r ON r.id = p.room_id JOIN users u ON u.id = p.child_id
+            LEFT JOIN family_members m ON m.user_id = p.child_id AND m.family_id = r.family_id AND m.role = 'parent' AND p.kind = 'parent'
+            WHERE p.room_id = ? ORDER BY p.id", [$roomId]), null, 'child_id');
     }
 
     public static function create(int $familyId, int $childId, string $game, string $topic): int
@@ -199,9 +231,34 @@ final class Together
         self::sweep($familyId);
         return DB::transaction(function () use ($familyId, $childId, $game, $topic) {
             Shop::lockChild($childId);
+            if (!isset(self::openGames($familyId)[$game]) && !self::blocked($familyId, $childId)) {
+                throw new RuntimeException(self::GAMES[$game][1] . ' belum dibuka untuk anak-anak.');
+            }
             self::mustBeFree($familyId, $childId, self::length($game, $topic));
             $id = DB::insert('party_rooms', ['family_id' => $familyId, 'host_id' => $childId, 'game' => $game, 'topic' => $topic]);
-            DB::insert('party_players', ['room_id' => $id, 'child_id' => $childId, 'seen_ms' => self::ms()]);
+            self::seat($familyId, $id, $childId);
+            return $id;
+        });
+    }
+
+    private static function seat(int $familyId, int $roomId, int $userId, ?int $viaId = null): void
+    {
+        DB::insert('party_players', ['room_id' => $roomId, 'child_id' => $userId, 'kind' => self::isParent($familyId, $userId) ? 'parent' : 'child', 'via_id' => $viaId, 'seen_ms' => self::ms()]);
+    }
+
+    /**
+     * Ibu bapa mencuba satu permainan dengan robot, walaupun permainan itu masih ditutup atau di luar waktu bermain.
+     * @param ?int $age soalan mengikut umur ini, supaya ibu bapa melihat apa yang anaknya akan terima
+     */
+    public static function trial(int $familyId, int $parentId, string $game, string $topic, ?int $age): int
+    {
+        return DB::transaction(function () use ($familyId, $parentId, $game, $topic, $age) {
+            Shop::lockChild($parentId);
+            DB::run('DELETE FROM party_rooms WHERE host_id = ? AND is_trial = 1', [$parentId]);
+            $id = DB::insert('party_rooms', ['family_id' => $familyId, 'host_id' => $parentId, 'game' => $game, 'topic' => $topic, 'is_trial' => 1, 'trial_age' => $age ?? self::ADULT]);
+            self::seat($familyId, $id, $parentId);
+            DB::insert('party_players', ['room_id' => $id, 'child_id' => TrialBot::id(), 'kind' => 'bot', 'seen_ms' => self::ms()]);
+            self::begin(self::lock($familyId, $id), self::players($id));
             return $id;
         });
     }
@@ -241,11 +298,11 @@ final class Together
             if ($viaId !== null && (!isset($players[$viaId]) || $players[$viaId]['via_id'] || in_array($viaId, array_column($players, 'via_id')))) {
                 throw new RuntimeException('Satu peranti boleh dikongsi oleh dua orang sahaja.');
             }
-            if (!(FamilyService::child($familyId, $childId)['is_active'] ?? false)) {
+            if (!(FamilyService::child($familyId, $childId)['is_active'] ?? false) && !self::isParent($familyId, $childId)) {
                 throw new RuntimeException('Anak tidak dijumpai.');
             }
             self::mustBeFree($familyId, $childId, self::length($r['game'], $r['topic']), $viaId === null ? 'Kamu' : 'Adik-beradik kamu');
-            DB::insert('party_players', ['room_id' => $roomId, 'child_id' => $childId, 'via_id' => $viaId, 'seen_ms' => self::ms()]);
+            self::seat($familyId, $roomId, $childId, $viaId);
         });
     }
 
@@ -261,12 +318,12 @@ final class Together
         $r = DB::one('SELECT * FROM party_rooms WHERE id = ? AND family_id = ?', [$roomId, $familyId]) ?? throw new RuntimeException('Permainan ini tidak dijumpai.');
         $extra = [];
         if (in_array($r['status'], ['waiting', 'playing'], true)) {
-            DB::run('UPDATE party_players SET seen_ms = ? WHERE room_id = ? AND (child_id = ? OR via_id = ?)', [self::ms(), $roomId, $childId, $childId]);
-            if ($d['action'] !== 'poll' || self::due($r, self::players($roomId))) {
+            DB::run('UPDATE party_players SET seen_ms = ? WHERE room_id = ? AND (child_id = ? OR via_id = ? OR kind = ?)', [self::ms(), $roomId, $childId, $childId, 'bot']);
+            if ($d['action'] !== 'poll' || $r['is_trial'] || self::due($r, self::players($roomId))) {
                 $extra = DB::transaction(function () use ($familyId, $childId, $roomId, $d) {
                     $r = self::lock($familyId, $roomId);
                     self::settleIfDue($r);
-                    return match ($d['action']) {
+                    $extra = match ($d['action']) {
                         'start' => self::start($r, $childId),
                         'leave' => self::leave($r, $childId),
                         'next' => self::next($r, $childId, (int) ($d['player'] ?? 0)),
@@ -275,6 +332,10 @@ final class Together
                         'plant', 'swap', 'hint' => self::words($r, $childId, (int) ($d['player'] ?? 0), $d),
                         default => [],
                     };
+                    if ($r['is_trial']) {
+                        self::bot(self::fresh($r));
+                    }
+                    return $extra;
                 });
             }
         }
@@ -298,6 +359,13 @@ final class Together
         }
         // Pemain yang telefonnya sudah lama tidak memberi khabar tidak dibawa masuk, supaya pasukan tidak menunggunya
         DB::run('DELETE FROM party_players WHERE room_id = ? AND seen_ms <= ?', [$r['id'], self::ms() - self::AWAY]);
+        self::begin($r, $here);
+        return [];
+    }
+
+    /** @param array<int,array> $here pemain yang ada */
+    private static function begin(array $r, array $here): void
+    {
         $at = self::ms() + self::COUNTDOWN * 1000;
         $data = ['status' => 'playing', 'starts_ms' => $at, 'ends_ms' => $at + self::LENGTH * 1000];
         if (Duel::is($r['game'])) {
@@ -315,7 +383,6 @@ final class Together
             self::deal($r, $here, $board);
         }
         DB::update('party_rooms', $data, 'id = :id', ['id' => $r['id']]);
-        return [];
     }
 
     /** Keluar sebelum permainan bermula. Jika yang membuka bilik keluar, bilik ditutup. */
@@ -364,7 +431,11 @@ final class Together
 
     private static function ageOf(array $r, int $childId): ?int
     {
-        return age(FamilyService::child((int) $r['family_id'], $childId)['birth_date'] ?? null);
+        if ($r['is_trial']) {
+            return (int) $r['trial_age'];
+        }
+        $child = FamilyService::child((int) $r['family_id'], $childId);
+        return $child ? age($child['birth_date']) : self::ADULT;
     }
 
     private static function decode(?string $json): array
@@ -451,6 +522,36 @@ final class Together
         self::savePlayer($p, $data);
         self::settleIfDue(self::fresh($r));
         return $show($q);
+    }
+
+    // ================== Robot dalam cubaan ibu bapa ==================
+
+    /** Satu tindakan robot jika sudah sampai masanya; ia melalui semakan yang sama seperti pemain lain. */
+    private static function bot(array $r): void
+    {
+        if ($r['status'] !== 'playing' || self::ms() < (int) $r['starts_ms']) {
+            return;
+        }
+        $players = self::players((int) $r['id']);
+        $id = (int) array_values(array_filter($players, fn ($p) => $p['kind'] === 'bot'))[0]['child_id'];
+        $board = self::decode($r['board']);
+        if (Duel::is($r['game'])) {
+            if ($board['sides'][$board['turn']] === $id && self::ms() - $board['at'] >= TrialBot::MOVE) {
+                self::duel($r, $id, $id, ['action' => 'move', 'n' => $board['n']] + TrialBot::move($r['game'], $board));
+            }
+        } elseif (WordMatch::is($r['game'])) {
+            $board = WordMatch::advance($board, self::ms());
+            if (!$board['over'] && $board['order'][$board['turn']] === $id && self::ms() - $board['at'] >= TrialBot::WORD) {
+                self::words($r, $id, $id, ['n' => $board['n']] + TrialBot::word($board, $id));
+            }
+        } else {
+            $q = self::decode($players[$id]['question']);
+            if (!$q || isset($q['picked']) || $q['at'] === null) {
+                self::next($r, $id, $id);
+            } elseif (self::ms() - $q['at'] >= TrialBot::thinking($q)) {
+                self::answer($r, $id, $id, $q['n'], TrialBot::choice($q));
+            }
+        }
     }
 
     // ================== Dam dan Catur ==================
@@ -638,19 +739,34 @@ final class Together
                 $tie => self::tie($fid),
                 default => Settings::int($fid, $winner ? ($team ? 'party_team' : 'party_win') : 'party_join'),
             };
+            self::savePlayer($p, ['is_winner' => $winner ? 1 : 0]);
+            if ($p['kind'] !== 'child') {
+                continue; // ibu bapa dan robot: tiada GP dan tiada had masa
+            }
             Shop::lockChild($cid);
             $gp = max(0, min($prize, Settings::int($fid, 'party_cap') - self::earnedToday($cid)));
             if ($gp > 0) {
                 Tracker::settle($fid, $cid, "party:{$r['id']}", 0, $gp, 'game',
                     self::GAMES[$r['game']][1] . ': ' . ($winner ? ($team ? 'misi berjaya' : 'menang') : ($tie ? 'seri' : 'menyertai')), $cid);
             }
-            self::savePlayer($p, ['is_winner' => $winner ? 1 : 0, 'gp' => $gp]);
+            self::savePlayer($p, ['gp' => $gp]);
             $until = min((int) ($p['done_ms'] ?? $end), $end, (int) $p['seen_ms'] + self::GONE);
             if (($sec = intdiv($until - (int) $r['starts_ms'], 1000)) > 0) {
-                Games::addPlayed($cid, date('Y-m-d', intdiv((int) $r['starts_ms'], 1000)), $sec);
+                self::spend($fid, $cid, date('Y-m-d', intdiv((int) $r['starts_ms'], 1000)), $sec);
             }
         }
         DB::update('party_rooms', ['status' => 'done', 'won' => $team ? ($won ? 1 : 0) : null] + ($board || $plot ? ['board' => json_encode($board ?? $plot, JSON_UNESCAPED_UNICODE)] : []), 'id = :id', ['id' => $r['id']]);
+    }
+
+    /** Tolak masa bermain: had harian dahulu, kemudian masa anugerah, supaya anugerah kekal untuk hari lain. */
+    private static function spend(int $familyId, int $childId, string $day, int $seconds): void
+    {
+        $played = (int) DB::value('SELECT seconds FROM game_days WHERE child_id = ? AND day = ?', [$childId, $day]);
+        $daily = min($seconds, max(0, (Games::limits($familyId)[$childId] ?? 0) * 60 - $played));
+        $daily += PlayGifts::spend($childId, $seconds - $daily);
+        if ($daily > 0) {
+            Games::addPlayed($childId, $day, $daily);
+        }
     }
 
     /** @param ?array $board papan Duel yang sudah tamat; null bagi permainan lain */
@@ -695,13 +811,13 @@ final class Together
         }
         foreach ($players as $cid => $p) {
             $mine = $cid === $childId || (int) $p['via_id'] === $childId;
-            $out['players'][] = ['id' => $cid, 'name' => $p['name'], 'avatar' => $p['avatar'] ?: '🧒', 'mine' => $mine,
+            $out['players'][] = ['id' => $cid, 'name' => $p['name'], 'avatar' => $p['avatar'] ?: ($p['kind'] === 'parent' ? '🧑' : '🧒'), 'mine' => $mine,
                 'here' => (int) $p['seen_ms'] > $now - self::AWAY, 'done' => $p['done_ms'] !== null]
                 // Dalam misi hanya dinyatakan sama ada sumbangan sudah cukup, bukan bilangan setiap anak
                 + ($team ? ['enough' => (int) $p['correct'] >= self::MIN_BRICKS] : ['score' => (int) $p['score'], 'answered' => (int) $p['answered']])
-                + ($done ? ['winner' => (bool) $p['is_winner']] + ($mine ? ['gp' => (int) $p['gp'], 'effort' => self::effort($r, $p, $board)] : []) : []);
+                + ($done ? ['winner' => (bool) $p['is_winner']] + ($mine && $p['kind'] === 'child' ? ['gp' => (int) $p['gp'], 'effort' => self::effort($r, $p, $board)] : []) : []);
             if ($mine) {
-                $out['me'][] = ['id' => $cid, 'name' => $p['name'], 'avatar' => $p['avatar'] ?: '🧒', 'done' => $p['done_ms'] !== null, 'correct' => (int) $p['correct']]
+                $out['me'][] = ['id' => $cid, 'name' => $p['name'], 'avatar' => $p['avatar'] ?: ($p['kind'] === 'parent' ? '🧑' : '🧒'), 'done' => $p['done_ms'] !== null, 'correct' => (int) $p['correct']]
                     + ($team ? ['need' => max(0, self::MIN_BRICKS - (int) $p['correct']), 'build' => self::canBuild($players, $cid)] : []);
             }
         }
@@ -740,9 +856,16 @@ final class Together
         Audit::log('together.sirah');
     }
 
+    /** @param string[] $open kod permainan yang boleh dimainkan oleh anak */
+    public static function saveGames(int $familyId, array $open): void
+    {
+        Settings::set($familyId, 'party_closed', implode(',', array_diff(array_keys(self::GAMES), $open)));
+        Audit::log('together.games');
+    }
+
     public static function history(int $familyId, int $limit = 20): array
     {
-        $rooms = DB::all("SELECT * FROM party_rooms WHERE family_id = ? AND status = 'done' ORDER BY id DESC LIMIT $limit", [$familyId]);
+        $rooms = DB::all("SELECT * FROM party_rooms WHERE family_id = ? AND status = 'done' AND is_trial = 0 ORDER BY id DESC LIMIT $limit", [$familyId]);
         return array_map(fn ($r) => $r + ['players' => self::players((int) $r['id'])], $rooms);
     }
 }

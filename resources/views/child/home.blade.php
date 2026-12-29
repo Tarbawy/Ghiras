@@ -37,6 +37,13 @@
 </a>
 @endif
 
+@if($playGift)
+<a href="{{ route('child.together') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
+    <span style="font-size:2rem">🎁</span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Kamu mendapat {{ $playGift['minutes'] }} minit masa main bersama!</span><span class="small text-muted">Kerana: {{ $playGift['reason'] }}</span></span>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+@endif
 @if($invite)
 <a href="{{ route('child.together') }}" class="g-card g-talk d-flex align-items-center gap-3 text-decoration-none text-body mb-3">
     <span style="font-size:2rem">🎮</span>
@@ -116,7 +123,7 @@
 @if($together && !$invite)
 <a href="{{ route('child.together') }}" class="g-card d-flex align-items-center gap-3 text-decoration-none text-body">
     <span style="font-size:2rem">🤝</span>
-    <span class="flex-grow-1"><span class="fw-bold d-block">Main bersama</span><span class="small text-muted">Bina masjid, kuiz, dam atau catur dengan adik-beradik</span></span>
+    <span class="flex-grow-1"><span class="fw-bold d-block">Main bersama</span><span class="small text-muted">Bina masjid, kuiz, dam atau catur dengan adik-beradik, ayah atau ibu</span></span>
     <i class="bi bi-chevron-right text-muted"></i>
 </a>
 @endif

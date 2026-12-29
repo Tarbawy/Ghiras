@@ -22,6 +22,8 @@ final class Notices
     private const APPROVAL_GAP = 30;
     /** Ajakan bermain bersama: paling kerap satu notis bagi setiap anak dalam tempoh ini (minit). */
     private const INVITE_GAP = 15;
+    /** Anak memanggil ibu bapa untuk bermain: paling kerap satu notis dalam tempoh ini (minit). */
+    private const CALL_GAP = 3;
     /** Peringatan yang terlepas (cth. pelayan dimatikan) tidak dihantar selepas sekian jam. */
     private const LATE_HOURS = 2;
 
@@ -35,6 +37,7 @@ final class Notices
         'task' => ['🔧', 'menghantar tugasan untuk disemak', 'parent.recovery'],
         'shop' => ['🛍️', 'memohon ganjaran daripada kedai', 'parent.shop'],
         'talk' => ['💬', 'mahu berbual dengan ayah atau ibu', 'parent.home'],
+        'together' => ['🎮', 'mengajak bermain bersama', 'parent.play'],
         'reflection' => ['🌙', 'berkongsi muhasabah', 'parent.home'],
     ];
 
@@ -43,7 +46,8 @@ final class Notices
         defer(function () use ($familyId, $childId, $event) {
             [$icon, $text, $route] = self::PARENT_EVENTS[$event];
             $to = self::subscribed('parent', $familyId);
-            if (!$to || ($event === 'approval' && !self::claim($childId, 'approval', now()->subMinutes(self::APPROVAL_GAP)))) {
+            if (!$to || ($event === 'approval' && !self::claim($childId, 'approval', now()->subMinutes(self::APPROVAL_GAP)))
+                || ($event === 'together' && !self::claim($childId, 'call', now()->subMinutes(self::CALL_GAP)))) {
                 return;
             }
             $name = DB::value('SELECT name FROM users WHERE id = ?', [$childId]);
@@ -68,6 +72,8 @@ final class Notices
         'approved' => ['tugasan kamu sudah disahkan. Alhamdulillah! 🎉', 'child.home'],
         'mission_done' => ['misi kamu disahkan. Tahniah! 🎯', 'child.missions'],
         'shop' => ['permohonan ganjaran kamu sudah dijawab 🛍️', 'child.shop'],
+        'playtime' => ['kamu mendapat masa bermain bersama! 🎁', 'child.together'],
+        'together_parent' => ['ayah atau ibu mengajak kamu bermain bersama 🎮', 'child.together'],
         'together' => ['adik-beradik kamu mengajak bermain bersama 🎮', 'child.together'],
     ];
 
@@ -80,7 +86,7 @@ final class Notices
             $hour = now()->hour;
             foreach (self::subscribed('child', $familyId) as $u) {
                 if (in_array((int) $u['id'], $childIds, true) && !Boarding::current((int) $u['id'])
-                    && ($event !== 'together' || self::claim((int) $u['id'], 'together', now()->subMinutes(self::INVITE_GAP)))) {
+                    && (!in_array($event, ['together', 'together_parent'], true) || self::claim((int) $u['id'], 'together', now()->subMinutes(self::INVITE_GAP)))) {
                     Push::deliver((int) $u['id'], self::note('Ghiras Anak', "{$u['name']}, $text", $route, "$event-{$u['id']}", true)
                         + ['silent' => $hour >= self::NIGHT[0] || $hour < self::NIGHT[1]], 86400);
                 }
@@ -153,6 +159,12 @@ final class Notices
     }
 
     // ================== Bantuan ==================
+
+    /** Ada telefon ibu bapa yang akan menerima notis? */
+    public static function reachesParents(int $familyId): bool
+    {
+        return self::subscribed('parent', $familyId) !== [];
+    }
 
     /** Pengguna aktif yang mempunyai sekurang-kurangnya satu peranti berdaftar. */
     private static function subscribed(string $role, ?int $familyId = null): array

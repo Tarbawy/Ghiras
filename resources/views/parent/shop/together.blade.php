@@ -1,9 +1,9 @@
 @extends('layouts.app', ['title' => 'Main Bersama'])
 @section('content')
 @php use App\Services\Together; use App\Services\Duel; use App\Services\WordMatch; $old = session()->hasOldInput(); @endphp
-<a href="{{ route('parent.shop') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kedai GP</a>
-<h1 class="h4 my-2">🤝 Main bersama adik-beradik</h1>
-<p class="small text-muted">Penyertaan percuma dan hadiah datang daripada sistem, jadi GP anak yang kalah tidak berkurang. Hanya GP diberi, bukan XP, dan sasaran ganjaran tidak mengiranya. Dalam Kuiz Pantas, Dam Ular Ilmu dan Bina Masjid, setiap anak menerima soalan mengikut umurnya. Masa bermain dikira dalam <a href="{{ route('parent.games') }}">had masa sehari</a>.</p>
+<a href="{{ route('parent.play') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Main bersama</a>
+<h1 class="h4 my-2">⚙️ Tetapan Main bersama</h1>
+<p class="small text-muted">Penyertaan percuma dan hadiah datang daripada sistem, jadi GP anak yang kalah tidak berkurang. Hanya GP diberi, bukan XP, dan sasaran ganjaran tidak mengiranya. Dalam Kuiz Pantas, Dam Ular Ilmu dan Bina Masjid, setiap anak menerima soalan mengikut umurnya. Masa bermain dikira dalam <a href="{{ route('parent.games') }}">had masa sehari</a>, kecuali <a href="{{ route('parent.playtime') }}">masa yang anda anugerahkan</a>. Bermain dengan ibu bapa memberi anak GP yang sama; ibu bapa tidak menerima GP.</p>
 
 <form method="post" action="{{ route('parent.together') }}" class="g-card" style="max-width:680px">
     @csrf
@@ -34,7 +34,7 @@
         <div class="fw-semibold small">{{ Together::GAMES[$r['game']][0] }} {{ Together::GAMES[$r['game']][1] }} · {{ Together::topicName($r) }}@if($r['game'] === 'masjid') · {{ $r['won'] ? 'Siap' : 'Belum siap' }}@endif</div>
         <div class="small text-muted">{{ tarikh(substr($r['updated_at'], 0, 10), false, true) }}, {{ jam(substr($r['updated_at'], 11, 5)) }}</div>
         @foreach($r['players'] as $p)
-        <div class="small">{{ $p['avatar'] ?: '🧒' }} {{ $p['name'] }}{{ $r['game'] !== 'masjid' && $p['is_winner'] ? ' 🏆' : '' }} · {{ Duel::is($r['game']) ? "{$p['answered']} langkah" : (WordMatch::is($r['game']) ? "{$p['correct']} kata, {$p['score']} mata" : "{$p['correct']} betul daripada {$p['answered']}") }} · {{ $p['gp'] ? "+{$p['gp']} GP" : 'tiada GP' }}</div>
+        <div class="small">{{ $p['avatar'] ?: '🧒' }} {{ $p['name'] }}{{ $r['game'] !== 'masjid' && $p['is_winner'] ? ' 🏆' : '' }} · {{ Duel::is($r['game']) ? "{$p['answered']} langkah" : (WordMatch::is($r['game']) ? "{$p['correct']} kata, {$p['score']} mata" : "{$p['correct']} betul daripada {$p['answered']}") }} · {{ $p['gp'] ? "+{$p['gp']} GP" : ($p['kind'] === 'parent' ? 'ibu bapa' : 'tiada GP') }}</div>
         @endforeach
     </div>
     @empty

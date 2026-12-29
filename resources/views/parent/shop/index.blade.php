@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a href="{{ route('parent.shop.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tambah item</a>
     <a href="{{ route('parent.games') }}" class="btn btn-outline-primary">🎮 Had masa bermain{{ $gamesOn ? '' : ' (ditutup)' }}</a>
-    <a href="{{ route('parent.together') }}" class="btn btn-outline-primary">🤝 Main bersama</a>
+    <a href="{{ route('parent.play') }}" class="btn btn-outline-primary">🤝 Main bersama</a>
 </div>
 
 @if($pending)
